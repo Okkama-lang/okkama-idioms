@@ -2,7 +2,7 @@
 
 This project develops a programming model for Okkama: how to design and evolve software using the language's actual semantics.
 
-**Status: M0 (infrastructure only).** There are no newly approved principles, canonical examples, or installable skills here. Existing Okkama code and the draft style guide are inputs for discussion, not automatic precedent.
+**Status:** M0 infrastructure is complete. [OI-001 — Behavioral Objects](idioms/OI-001.md) is the first accepted idiom. There are no canonical examples or installable skills here. Existing Okkama code and the draft style guide are inputs for discussion, not automatic precedent.
 
 | Where | Purpose |
 |---|---|

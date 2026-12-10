@@ -1,0 +1,9 @@
+{
+  "kind": "idiom",
+  "id": "OI-001",
+  "title": "Behavioral Objects",
+  "status": "approved",
+  "revision": "1",
+  "references": [],
+  "decision": "DEC-0001"
+}
