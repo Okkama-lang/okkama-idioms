@@ -1,0 +1,8 @@
+{
+  "kind": "idiom",
+  "id": "OI-002",
+  "title": "Behavioral Autonomy",
+  "status": "proposed",
+  "revision": "1",
+  "references": ["OI-001"]
+}
