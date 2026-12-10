@@ -13,6 +13,8 @@ This project develops a programming model for Okkama: how to design and evolve s
 | [Effective Okkama](effective-okkama/README.md), [agent skill](skills/okkama/README.md) | Future derivatives of approved sources |
 | [Evaluation](evals/README.md) | Independent evaluation; no results yet |
 
+Track the work on the [project board](https://github.com/orgs/Okkama-lang/projects/2) (organisation members) or in the public [milestones](https://github.com/Okkama-lang/okkama-idioms/milestones).
+
 Start with the [open questions](programming-model/open-questions.md), [governance](GOVERNANCE.md), [source inventory](validation/sources.md), and [roadmap](ROADMAP.md). Submit new material using the [templates](templates/README.md). Run `python3 tools/validate.py` and `python3 -m unittest discover -s validation -v`.
 
 New material in this repository uses [MIT](LICENSE), matching the practical Okkama template. Upstream sources retain their existing licences; this repository links to them rather than importing them.
