@@ -1,0 +1,41 @@
+module upload_quota;
+import "io/stdout" take Stdout;
+
+role UploadAllowance {
+    accepts(current is int, incoming is int) is bool;
+}
+
+object StoragePlan does UploadAllowance {
+    has allowance is int;
+    has name is string;
+    StoragePlan(:allowance, :name);
+
+    accepts(current is int, incoming is int) is bool {
+        current + incoming <= allowance;
+    }
+
+    display_name() is string { name; }
+}
+
+object UploadGate {
+    has plan is UploadAllowance;
+    UploadGate(:plan);
+
+    decide(current is int, incoming is int) is string {
+        if plan.accepts(current, incoming) { return "accepted"; }
+        "waitlisted";
+    }
+}
+
+main() is int {
+    let entry = StoragePlan(allowance: 10, name: "entry");
+    let team = StoragePlan(allowance: 20, name: "team");
+    let small = UploadGate(plan: entry);
+    let large = UploadGate(plan: team);
+    let out = Stdout();
+    out.writeln(entry.display_name(), ": ", small.decide(7, 3));
+    out.writeln(entry.display_name(), ": ", small.decide(8, 3));
+    out.writeln(team.display_name(), ": ", large.decide(8, 3));
+    out.writeln(team.display_name(), ": ", large.decide(20, 0));
+    0;
+}

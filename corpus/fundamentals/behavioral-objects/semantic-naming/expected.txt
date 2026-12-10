@@ -1,0 +1,5 @@
+usd:150
+eur:80
+rub:900
+first-eur:0
+empty-usd:0

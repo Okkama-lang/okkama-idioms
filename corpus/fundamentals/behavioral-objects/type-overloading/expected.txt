@@ -1,0 +1,3 @@
+parcel:800
+pallet:6800
+pallet-same-weight:1400

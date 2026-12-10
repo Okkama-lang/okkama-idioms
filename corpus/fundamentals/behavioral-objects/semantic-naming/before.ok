@@ -1,0 +1,50 @@
+module semantic_naming_before;
+
+import "io/stdout" take Stdout;
+
+enum Currency = (usd, eur, rub);
+
+object Ledger {
+    has usd, eur, rub is int = 0;
+
+    Ledger();
+
+    add_usd(minor_units is int) is ^Ledger {
+        ^usd = usd + minor_units;
+    }
+
+    add_eur(minor_units is int) is ^Ledger {
+        ^eur = eur + minor_units;
+    }
+
+    add_rub(minor_units is int) is ^Ledger {
+        ^rub = rub + minor_units;
+    }
+
+    balance(currency is Currency) is int {
+        match currency {
+            case Currency.usd {
+                usd;
+            }
+            case Currency.eur {
+                eur;
+            }
+            case Currency.rub {
+                rub;
+            }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let empty = Ledger();
+    let first = empty.add_usd(125);
+    let all = first.add_eur(80).add_rub(900).add_usd(25);
+    out.writeln("usd:", all.balance(Currency.usd).string());
+    out.writeln("eur:", all.balance(Currency.eur).string());
+    out.writeln("rub:", all.balance(Currency.rub).string());
+    out.writeln("first-eur:", first.balance(Currency.eur).string());
+    out.writeln("empty-usd:", empty.balance(Currency.usd).string());
+    0;
+}

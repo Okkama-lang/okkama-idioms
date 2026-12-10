@@ -1,0 +1,4 @@
+entry: accepted
+entry: waitlisted
+team: accepted
+team: accepted

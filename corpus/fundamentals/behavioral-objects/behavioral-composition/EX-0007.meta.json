@@ -1,0 +1,14 @@
+{
+  "kind": "example",
+  "id": "EX-0007",
+  "title": "Behavioral Composition",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 macOS arm64 with the stdlib from the same release archive",
+  "rules": []
+}

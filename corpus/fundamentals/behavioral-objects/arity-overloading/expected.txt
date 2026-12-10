@@ -1,0 +1,4 @@
+one-default:5000
+one-explicit:5000
+three:15000
+two-one-hour:2500

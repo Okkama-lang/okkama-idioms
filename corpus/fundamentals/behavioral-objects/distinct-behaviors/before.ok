@@ -1,0 +1,60 @@
+module stock_position_before;
+
+import "io/stdout" take Stdout;
+
+object ReleaseRequest {
+    has quantity is int;
+
+    ReleaseRequest(quantity is int) {
+        self.quantity = quantity;
+    }
+
+    units() is int {
+        quantity;
+    }
+}
+
+object DispatchReceipt {
+    has quantity is int;
+
+    DispatchReceipt(quantity is int) {
+        self.quantity = quantity;
+    }
+
+    units() is int {
+        quantity;
+    }
+}
+
+object InventoryPosition {
+    has on_hand, reserved is int;
+
+    InventoryPosition(on_hand is int, reserved is int) {
+        self.on_hand = on_hand;
+        self.reserved = reserved;
+    }
+
+    close(request is ReleaseRequest) is InventoryPosition {
+        InventoryPosition(on_hand, reserved - request.units());
+    }
+
+    close(receipt is DispatchReceipt) is InventoryPosition {
+        InventoryPosition(on_hand - receipt.units(), reserved - receipt.units());
+    }
+
+    summary() is string {
+        on_hand.string() + "/" + reserved.string() + "/" + (on_hand - reserved).string();
+    }
+}
+
+main() is int {
+    let stock = InventoryPosition(20, 8);
+    let out = Stdout();
+    out.writeln("initial: ", stock.summary());
+    out.writeln("release 3: ", stock.close(ReleaseRequest(3)).summary());
+    out.writeln("dispatch 3: ", stock.close(DispatchReceipt(3)).summary());
+    out.writeln("release all: ", stock.close(ReleaseRequest(8)).summary());
+    out.writeln("dispatch all: ", stock.close(DispatchReceipt(8)).summary());
+    out.writeln("original: ", stock.summary());
+    0;
+}
