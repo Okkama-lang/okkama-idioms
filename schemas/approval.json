@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "approval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "id",
+    "title",
+    "revision",
+    "references",
+    "subject",
+    "subject_revision",
+    "outcome",
+    "author",
+    "evidence"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "approval"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^DEC-[0-9]{4,}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[A-Z]+-[0-9]{4,}$"
+    },
+    "subject_revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "outcome": {
+      "enum": [
+        "approved",
+        "rejected",
+        "deferred",
+        "superseded"
+      ]
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "^https://github[.]com/"
+    }
+  }
+}

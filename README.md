@@ -1,0 +1,18 @@
+# Okkama Idioms & Programming Model
+
+This project develops a programming model for Okkama: how to design and evolve software using the language's actual semantics.
+
+**Status: M0 (infrastructure only).** There are no newly approved principles, canonical examples, or installable skills here. Existing Okkama code and the draft style guide are inputs for discussion, not automatic precedent.
+
+| Where | Purpose |
+|---|---|
+| [Philosophy](philosophy/README.md), [programming model](programming-model/README.md) | Questions and eventually approved principles |
+| [Rules](rules/README.md), [idioms](idioms/README.md), [anti-patterns](anti-patterns/README.md) | Guidance with explicit scope and approval |
+| [Proposals](proposals/README.md), [decisions](decisions/README.md) | Proposals and the author's decision record |
+| [Corpus](corpus/README.md) | Verified examples, after the 0.8 pilot |
+| [Effective Okkama](effective-okkama/README.md), [agent skill](skills/okkama/README.md) | Future derivatives of approved sources |
+| [Evaluation](evals/README.md) | Independent evaluation; no results yet |
+
+Start with the [open questions](programming-model/open-questions.md), [governance](GOVERNANCE.md), [source inventory](validation/sources.md), and [roadmap](ROADMAP.md). Submit new material using the [templates](templates/README.md). Run `python3 tools/validate.py` and `python3 -m unittest discover -s validation -v`.
+
+New material in this repository uses [MIT](LICENSE), matching the practical Okkama template. Upstream sources retain their existing licences; this repository links to them rather than importing them.

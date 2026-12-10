@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "anti-pattern",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "id",
+    "title",
+    "status",
+    "revision",
+    "references"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "anti-pattern"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^ANTI-[0-9]{4,}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "under-discussion",
+        "reviewed",
+        "approved",
+        "rejected",
+        "deferred",
+        "superseded"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^DEC-[0-9]{4,}$"
+    }
+  }
+}

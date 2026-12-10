@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "example",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "id",
+    "title",
+    "status",
+    "revision",
+    "references",
+    "classification",
+    "mode",
+    "language_version",
+    "rules"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "example"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^EX-[0-9]{4,}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "under-discussion",
+        "reviewed",
+        "approved",
+        "rejected",
+        "deferred",
+        "superseded"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^DEC-[0-9]{4,}$"
+    },
+    "classification": {
+      "enum": [
+        "candidate",
+        "canonical"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "functional",
+        "compiler-rejection"
+      ]
+    },
+    "language_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "approval",
+  "id": "DEC-0001",
+  "title": "Replace with a descriptive title",
+  "revision": "1",
+  "references": [],
+  "subject": "PRIN-0001",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "Replace with the author's GitHub login",
+  "evidence": "https://github.com/OWNER/REPO/issues/1#issuecomment-000"
+}

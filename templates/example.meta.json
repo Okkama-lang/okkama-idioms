@@ -1,0 +1,12 @@
+{
+  "kind": "example",
+  "id": "EX-0001",
+  "title": "Replace with a descriptive title",
+  "status": "proposed",
+  "revision": "1",
+  "references": [],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Unverified",
+  "rules": []
+}

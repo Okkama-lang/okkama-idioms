@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "id",
+    "title",
+    "status",
+    "revision",
+    "references",
+    "strength",
+    "enforcement",
+    "principles",
+    "language_versions"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "rule"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^RULE-[0-9]{4,}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "under-discussion",
+        "reviewed",
+        "approved",
+        "rejected",
+        "deferred",
+        "superseded"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^DEC-[0-9]{4,}$"
+    },
+    "strength": {
+      "enum": [
+        "MUST",
+        "MUST NOT",
+        "SHOULD",
+        "SHOULD NOT",
+        "MAY"
+      ]
+    },
+    "enforcement": {
+      "enum": [
+        "compiler",
+        "lint",
+        "review",
+        "convention"
+      ]
+    },
+    "principles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]+-[0-9]{4,}$"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "language_versions": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
