@@ -1,0 +1,16 @@
+{
+  "kind": "approval",
+  "id": "DEC-0005",
+  "title": "Accept OI-007: Deferred Computation and Memoization",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003"
+  ],
+  "subject": "OI-007",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/64fd643fff3b5c8cf8b8d491a889950fe6505318/decisions/DEC-0005.md"
+}
