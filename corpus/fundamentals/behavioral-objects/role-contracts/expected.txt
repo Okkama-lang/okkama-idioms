@@ -2,3 +2,5 @@ entry: accepted
 entry: waitlisted
 team: accepted
 team: accepted
+team: accepted
+team: waitlisted

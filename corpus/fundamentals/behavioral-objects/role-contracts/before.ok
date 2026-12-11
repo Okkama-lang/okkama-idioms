@@ -33,5 +33,7 @@ main() is int {
     out.writeln(entry.display_name(), ": ", small.decide(8, 3));
     out.writeln(team.display_name(), ": ", large.decide(8, 3));
     out.writeln(team.display_name(), ": ", large.decide(20, 0));
+    out.writeln(team.display_name(), ": ", large.decide(19, 1));
+    out.writeln(team.display_name(), ": ", large.decide(20, 1));
     0;
 }
