@@ -1,6 +1,6 @@
-start:active:auto-renewal=enabled
-last-covered:active:auto-renewal=enabled
-first-expired:expired:auto-renewal=enabled
-after:expired:auto-renewal=enabled
-manual-active:active:auto-renewal=disabled
-manual-expired:expired:auto-renewal=disabled
+permitted-start:wait
+permitted-last-covered:wait
+permitted-first-expired:check-automatic-renewal-eligibility
+permitted-after:check-automatic-renewal-eligibility
+not-permitted-last-covered:wait
+not-permitted-first-expired:ask-for-consent
