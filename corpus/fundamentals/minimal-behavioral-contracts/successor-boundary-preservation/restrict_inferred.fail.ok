@@ -1,0 +1,14 @@
+module stored_value;
+
+object CreditRecipient {
+    CreditRecipient();
+    accept(account is Creditable) is void {}
+}
+
+main() is int {
+    let account is Creditable = BankAccount(balance: 20, limit: 100);
+    let evolved = account.credit(1);
+    CreditRecipient().accept(evolved);
+    evolved.debit(1);
+    0;
+}

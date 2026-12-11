@@ -1,0 +1,7 @@
+module stored_value;
+
+main() is int {
+    let account is Creditable = BankAccount(balance: 20, limit: 100);
+    account.debit(1);
+    0;
+}

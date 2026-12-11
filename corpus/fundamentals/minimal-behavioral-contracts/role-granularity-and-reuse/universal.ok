@@ -1,0 +1,62 @@
+module release_bulletin;
+
+import "io/stdout" take Stdout;
+
+enum BulletinFailure is Error = (blank, unsigned);
+
+role BulletinAccess {
+    render() is string;
+    signed() is bool;
+    publish() is string;
+}
+
+object Bulletin does BulletinAccess {
+    has body is string;
+    has signed_off is bool;
+
+    Bulletin(:body) {
+        confirm body != "" else throw BulletinFailure.blank;
+        self.signed_off = false;
+    }
+
+    render() is string { body; }
+
+    signed() is bool { signed_off; }
+
+    sign() is ^Bulletin { ^signed_off = true; }
+
+    publish() is string {
+        confirm signed_off else throw BulletinFailure.unsigned;
+        "Publication: " + self.render();
+    }
+}
+
+object Preview {
+    Preview();
+    prepare(bulletin is BulletinAccess) is string {
+        "Preview: " + bulletin.render();
+    }
+}
+
+object ProofPrinter {
+    ProofPrinter();
+    prepare(bulletin is BulletinAccess) is string {
+        "Proof: " + bulletin.render();
+    }
+}
+
+object ReviewDesk {
+    ReviewDesk();
+    classify(bulletin is BulletinAccess) is string {
+        let proof = bulletin.render();
+        if bulletin.signed() { return "ready for release: " + proof; }
+        "needs signature: " + proof;
+    }
+}
+
+object PublicationDesk {
+    PublicationDesk();
+    release(bulletin is BulletinAccess) is string {
+        bulletin.publish();
+    }
+}

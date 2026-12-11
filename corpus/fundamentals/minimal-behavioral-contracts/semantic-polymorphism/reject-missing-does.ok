@@ -1,0 +1,30 @@
+module workshop_area;
+
+import "io/stdout" take Stdout;
+
+object Panel {
+    has width_cm, height_cm is int;
+
+    Panel(:width_cm, :height_cm) {
+        if width_cm <= 0 || height_cm <= 0 { throw InvalidDimensions.nonpositive; }
+    }
+
+    area() is rat {
+        (width_cm * height_cm).rat();
+    }
+}
+
+object TileReport {
+    TileReport();
+
+    area_line(tile is PhysicalArea) is string {
+        "reported cm2: " + tile.area().string();
+    }
+}
+
+main() is int {
+    let panel = Panel(width_cm: 2, height_cm: 5);
+    Stdout().writeln("panel cm2: ", panel.area());
+    Stdout().writeln(TileReport().area_line(panel));
+    0;
+}

@@ -1,0 +1,24 @@
+module release_bulletin;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let draft = Bulletin(body: "East bridge reopens");
+    let signed = draft.sign();
+    let review = ReviewDesk();
+    let publication = PublicationDesk();
+    out.writeln(Preview().prepare(draft));
+    out.writeln(ProofPrinter().prepare(draft));
+    out.writeln(review.classify(draft));
+    out.writeln(review.classify(signed));
+    out.writeln(publication.release(signed));
+    out.writeln(try {
+        publication.release(draft);
+    } catch BulletinFailure.unsigned { "unsigned bulletin cannot publish"; });
+    out.writeln(try {
+        Bulletin(body: "");
+        "unexpected blank bulletin";
+    } catch BulletinFailure.blank { "blank bulletin rejected"; });
+    0;
+}

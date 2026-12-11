@@ -1,0 +1,12 @@
+top-up to capacity accepted
+over-capacity top-up rejected
+original cannot debit 41
+original can debit 40 after independent top-up
+spent result cannot debit 1
+transfers suspended
+transfers enabled
+transfers enabled
+concrete: transfers suspended
+suspended account rejects fare
+invalid opening units rejected
+zero top-up rejected

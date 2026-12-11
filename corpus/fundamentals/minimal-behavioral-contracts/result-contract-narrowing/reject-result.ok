@@ -1,0 +1,17 @@
+module edition_preview;
+
+import "io/stdout" take Stdout;
+
+object ExtraOperation {
+    ExtraOperation();
+
+    show(source is PreviewSource) is string {
+        let notice = source.open("hours");
+        notice.publish();
+    }
+}
+
+main() is int {
+    Stdout().writeln(ExtraOperation().show(NoticeCatalog()));
+    0;
+}

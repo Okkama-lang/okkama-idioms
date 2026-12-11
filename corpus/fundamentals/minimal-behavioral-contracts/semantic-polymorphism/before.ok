@@ -1,0 +1,26 @@
+module workshop_area;
+
+import "io/stdout" take Stdout;
+
+object TileImage does PhysicalArea {
+    has width_px, height_px is int;
+
+    TileImage(:width_px, :height_px) {
+        if width_px <= 0 || height_px <= 0 { throw InvalidDimensions.nonpositive; }
+    }
+
+    area() is rat {
+        (width_px * height_px).rat();
+    }
+}
+
+main() is int {
+    MaterialFixtures().show_tile_cases();
+    let tiles is @PhysicalArea = [
+        SquareTile(side_cm: 4),
+        TriangleTile(base_cm: 3, height_cm: 3),
+        TileImage(width_px: 3, height_px: 2)
+    ];
+    Stdout().writeln("material estimate cm2: ", MaterialEstimate().total_cm2(tiles));
+    0;
+}

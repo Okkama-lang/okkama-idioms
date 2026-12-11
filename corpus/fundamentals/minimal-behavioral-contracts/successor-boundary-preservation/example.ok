@@ -1,0 +1,52 @@
+module stored_value;
+
+import "io/stdout" take Stdout;
+
+object CreditScenarios {
+    CreditScenarios();
+
+    credited(account is Creditable) is string { "credited"; }
+
+    attempt(account is Creditable, amount is int) is string {
+        try {
+            self.credited(account.credit(amount));
+        }
+        catch AccountRejected.nonpositive { "nonpositive"; }
+        catch AccountRejected.capacity { "capacity"; };
+    }
+
+    opening(balance is int, limit is int) is string {
+        try {
+            let account = BankAccount(balance: balance, limit: limit);
+            "opened";
+        }
+        catch AccountRejected.invalid_opening { "invalid opening"; };
+    }
+
+    chain(original is Creditable) is void {
+        let partial = original.credit(30);
+        let full = partial.credit(50);
+        let out = Stdout();
+        out.writeln("chain reaches capacity: ", self.attempt(full, 1));
+        out.writeln("original can still credit 80: ", self.attempt(original, 80));
+        out.writeln("original cannot credit 81: ", self.attempt(original, 81));
+        out.writeln("partial can still credit 50: ", self.attempt(partial, 50));
+        out.writeln("partial cannot credit 51: ", self.attempt(partial, 51));
+        out.writeln("zero credit: ", self.attempt(original, 0));
+        out.writeln("negative credit: ", self.attempt(original, -1));
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let cases = CreditScenarios();
+    out.writeln("opened at capacity: ", cases.opening(100, 100));
+    out.writeln("negative opening balance: ", cases.opening(-1, 100));
+    out.writeln("opening above capacity: ", cases.opening(101, 100));
+    out.writeln("nonpositive capacity: ", cases.opening(0, 0));
+    let account = BankAccount(balance: 20, limit: 100);
+    cases.chain(account);
+    let debited = account.debit(20);
+    out.writeln("concrete debit frees capacity: ", cases.attempt(debited, 100));
+    0;
+}

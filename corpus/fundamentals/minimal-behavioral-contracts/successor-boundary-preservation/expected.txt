@@ -1,0 +1,12 @@
+opened at capacity: opened
+negative opening balance: invalid opening
+opening above capacity: invalid opening
+nonpositive capacity: invalid opening
+chain reaches capacity: capacity
+original can still credit 80: credited
+original cannot credit 81: capacity
+partial can still credit 50: credited
+partial cannot credit 51: capacity
+zero credit: nonpositive
+negative credit: nonpositive
+concrete debit frees capacity: credited

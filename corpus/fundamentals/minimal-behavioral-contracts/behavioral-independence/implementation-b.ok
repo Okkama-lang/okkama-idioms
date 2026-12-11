@@ -1,0 +1,20 @@
+module workshop_quota;
+
+object Quota does QuotaChecking {
+    has limit, consumed is int;
+
+    Quota(:limit, :consumed) {
+        if limit < 0 { throw InvalidQuota.limit; }
+        if consumed < 0 || consumed > limit { throw InvalidQuota.consumed; }
+    }
+
+    permits(requested is int) is bool {
+        requested > 0 && requested <= limit - consumed;
+    }
+
+    reserve(requested is int) is ^Quota {
+        if requested <= 0 { throw ReservationFailure.nonpositive; }
+        if !self.permits(requested) { throw ReservationFailure.unavailable; }
+        ^consumed = consumed + requested;
+    }
+}

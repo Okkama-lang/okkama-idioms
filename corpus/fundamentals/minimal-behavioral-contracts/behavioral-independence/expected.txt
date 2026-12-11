@@ -1,0 +1,17 @@
+5 of 6: accepted
+6 of 6: accepted
+7 of 6: rejected
+1 of 0: rejected
+zero limit, one requested: rejected
+zero requested: rejected
+negative requested: rejected
+negative limit rejected
+negative consumed rejected
+excess consumption rejected
+4 after booking 2: accepted
+5 after booking 2: rejected
+1 after booking remaining 4: rejected
+reservation past capacity rejected
+zero reservation rejected
+6 from original after bookings: accepted
+4 from intermediate after final booking: accepted

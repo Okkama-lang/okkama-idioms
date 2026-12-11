@@ -1,0 +1,41 @@
+module square_tile_layout;
+
+import "io/stdout" take Stdout;
+
+enum TileFailure is Error = (nonpositive_side);
+
+object Square {
+    has side is int;
+
+    Square(:side) {
+        confirm side > 0 else throw TileFailure.nonpositive_side;
+    }
+
+    area() is int { side * side; }
+}
+
+object SquareMosaic {
+    SquareMosaic();
+
+    coverage(tile is Square) is int { 4 * tile.area(); }
+}
+
+main() is int {
+    let out = Stdout();
+    let mosaic = SquareMosaic();
+    let unit = Square(side: 1);
+    let large = Square(side: 3);
+    out.writeln("unit area: ", unit.area().string());
+    out.writeln("larger area: ", large.area().string());
+    out.writeln("unit mosaic: ", mosaic.coverage(unit).string());
+    out.writeln("larger mosaic: ", mosaic.coverage(large).string());
+    out.writeln(try {
+        Square(side: 0);
+        "unexpected zero side";
+    } catch TileFailure.nonpositive_side { "zero side rejected"; });
+    out.writeln(try {
+        Square(side: -2);
+        "unexpected negative side";
+    } catch TileFailure.nonpositive_side { "negative side rejected"; });
+    0;
+}

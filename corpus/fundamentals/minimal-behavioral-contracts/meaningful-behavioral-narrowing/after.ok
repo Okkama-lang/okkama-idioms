@@ -1,0 +1,58 @@
+module publication_preview;
+
+import "io/stdout" take Stdout;
+
+enum DocumentFailure is Error = (empty_notice, missing_signature);
+
+role Renderable {
+    render() is string;
+}
+
+object Notice does Renderable {
+    has text is string;
+    has signature is string;
+
+    Notice(:text) {
+        confirm text != "" else throw DocumentFailure.empty_notice;
+        self.signature = "";
+    }
+
+    render() is string { text; }
+
+    sign(signer is string) is ^Notice {
+        ^signature = signer;
+    }
+
+    publish() is string {
+        confirm signature != "" else throw DocumentFailure.missing_signature;
+        "Public notice: " + text + " — " + signature;
+    }
+}
+
+object Teaser {
+    Teaser();
+
+    preview(notice is Renderable) is string {
+        "Preview: " + notice.render();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let draft = Notice(text: "Pool closed on Monday");
+    out.writeln(Teaser().preview(draft));
+    let signed = draft.sign("Facilities");
+    out.writeln(signed.publish());
+    out.writeln(try {
+        draft.publish();
+    } catch DocumentFailure.missing_signature {
+        "unsigned notice cannot publish";
+    });
+    out.writeln(try {
+        Notice(text: "");
+        "unexpected empty notice";
+    } catch DocumentFailure.empty_notice {
+        "empty notice rejected";
+    });
+    0;
+}

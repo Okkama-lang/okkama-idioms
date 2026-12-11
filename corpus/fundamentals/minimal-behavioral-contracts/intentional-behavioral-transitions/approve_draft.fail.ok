@@ -1,0 +1,7 @@
+module workshop_application;
+
+main() is int {
+    let draft is DraftApplication = DraftApplication(reference: 17, proposal: "woodworking");
+    draft.approve();
+    0;
+}

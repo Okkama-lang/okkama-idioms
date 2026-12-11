@@ -1,0 +1,28 @@
+module edition_preview;
+
+import "io/stdout" take Stdout;
+
+object PreviewPanel {
+    PreviewPanel();
+
+    display(source is PreviewSource, identifier is string) is string {
+        source.open(identifier).render();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let catalog = NoticeCatalog();
+    let panel = PreviewPanel();
+    out.writeln(panel.display(catalog, "hours"));
+    out.writeln(try {
+        panel.display(catalog, "missing");
+        "unknown notice accepted";
+    } catch PreviewFailure.missing { "unknown notice rejected"; });
+    out.writeln(try {
+        Notice(title: "");
+        "empty notice accepted";
+    } catch PreviewFailure.empty_title { "empty notice rejected"; });
+    out.writeln(BulletinEditor().prepare(catalog.for_bulletin("hours")));
+    0;
+}

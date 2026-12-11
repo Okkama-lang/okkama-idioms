@@ -1,0 +1,10 @@
+invalid opening: invalid reference
+blank submission: incomplete
+approved: book workshop 17: woodworking
+old draft still blank: incomplete
+rejection without reason: missing reason
+returned: return workshop 17: add a safety briefing
+intake, first of batch: true
+intake, last of batch: true
+intake, another batch: false
+revised and approved: book workshop 17: woodworking with briefing

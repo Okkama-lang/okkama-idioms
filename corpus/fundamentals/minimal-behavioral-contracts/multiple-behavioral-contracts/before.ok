@@ -1,0 +1,102 @@
+module account_contracts;
+
+import "io/stdout" take Stdout;
+
+enum AccountFailure is Error = (bad_opening, nonpositive, limit, funds, blocked);
+
+object StoredValue {
+    has units is int;
+    has accepting is bool;
+
+    StoredValue(:units) {
+        confirm 0 <= units && units <= 100 else throw AccountFailure.bad_opening;
+        self.accepting = true;
+    }
+
+    credit(amount is int) is ^StoredValue {
+        confirm accepting else throw AccountFailure.blocked;
+        confirm amount > 0 else throw AccountFailure.nonpositive;
+        confirm units + amount <= 100 else throw AccountFailure.limit;
+        ^units = units + amount;
+    }
+
+    debit(amount is int) is ^StoredValue {
+        confirm accepting else throw AccountFailure.blocked;
+        confirm amount > 0 else throw AccountFailure.nonpositive;
+        confirm amount <= units else throw AccountFailure.funds;
+        ^units = units - amount;
+    }
+
+    suspend() is ^StoredValue { ^accepting = false; }
+    resume() is ^StoredValue { ^accepting = true; }
+    accepts_transfers() is bool { accepting; }
+}
+
+object TopUpCounter {
+    TopUpCounter();
+    add(account is StoredValue, amount is int) is StoredValue {
+        let evolved = account.credit(amount); evolved;
+    }
+}
+object FareGate {
+    FareGate();
+    charge(account is StoredValue, amount is int) is StoredValue {
+        let evolved = account.debit(amount); evolved;
+    }
+}
+object TransferDesk {
+    TransferDesk();
+    suspend(account is StoredValue) is StoredValue { let evolved = account.suspend(); evolved; }
+    resume(account is StoredValue) is StoredValue { let evolved = account.resume(); evolved; }
+    decision(account is StoredValue) is string {
+        if account.accepts_transfers() { "transfers enabled"; }
+        else { "transfers suspended"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = StoredValue(units: 40);
+    let at_counter is StoredValue = original;
+    let at_gate is StoredValue = original;
+    let at_desk is StoredValue = original;
+    let counter = TopUpCounter();
+    let gate = FareGate();
+    let desk = TransferDesk();
+    let full = counter.add(at_counter, 60);
+    out.writeln("top-up to capacity accepted");
+    out.writeln(try {
+        let extra = counter.add(full, 1);
+        "unexpected over-capacity top-up";
+    } catch AccountFailure.limit { "over-capacity top-up rejected"; });
+    out.writeln(try {
+        let attempt = gate.charge(at_gate, 41);
+        "unexpected debit from original";
+    } catch AccountFailure.funds { "original cannot debit 41"; });
+    let spent = gate.charge(at_gate, 40);
+    out.writeln("original can debit 40 after independent top-up");
+    out.writeln(try {
+        let attempt = gate.charge(spent, 1);
+        "unexpected debit from empty";
+    } catch AccountFailure.funds { "spent result cannot debit 1"; });
+    let paused = desk.suspend(at_desk);
+    out.writeln(desk.decision(paused));
+    out.writeln(desk.decision(at_desk));
+    let resumed = desk.resume(paused);
+    out.writeln(desk.decision(resumed));
+    let concretely_suspended = original.suspend();
+    out.writeln("concrete: ", desk.decision(concretely_suspended));
+    out.writeln(try {
+        let attempt = concretely_suspended.debit(1);
+        "unexpected transfer on suspended account: " + desk.decision(attempt);
+    } catch AccountFailure.blocked { "suspended account rejects fare"; });
+    out.writeln(try {
+        StoredValue(units: 101);
+        "unexpected opening units";
+    } catch AccountFailure.bad_opening { "invalid opening units rejected"; });
+    out.writeln(try {
+        let attempt = counter.add(at_counter, 0);
+        "unexpected zero top-up";
+    } catch AccountFailure.nonpositive { "zero top-up rejected"; });
+    0;
+}

@@ -1,0 +1,8 @@
+module workshop_application;
+
+main() is int {
+    let draft is DraftApplication = DraftApplication(reference: 17, proposal: "woodworking");
+    let submitted = draft.submit();
+    submitted.belongs_to_batch(17, 20);
+    0;
+}

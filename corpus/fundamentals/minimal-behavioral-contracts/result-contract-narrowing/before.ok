@@ -1,0 +1,18 @@
+module edition_preview;
+
+role PreviewSource {
+    open(identifier is string) is Notice;
+}
+
+object NoticeCatalog does PreviewSource {
+    NoticeCatalog();
+
+    open(identifier is string) is Notice {
+        self.for_bulletin(identifier);
+    }
+
+    for_bulletin(identifier is string) is Notice {
+        if identifier != "hours" { throw PreviewFailure.missing; }
+        Notice(title: "Holiday hours");
+    }
+}
