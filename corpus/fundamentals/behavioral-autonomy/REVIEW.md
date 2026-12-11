@@ -22,3 +22,8 @@ The reviewer inspected all eight scenarios and independently replayed the exact 
 ## Limits and open questions
 
 Outputs establish agreement on the fixtures, not universal equivalence, ABI compatibility, or proof of idiomatic quality. The suite has not been replayed on the canonical 0.8 toolchain. An author question for a future case: when the threshold comes from a shared monetary or settlement contract rather than an operations preference, which object owns the rule? A second question: which externally promised invoice values should remain in its cap when pricing behavior evolves? Neither has been resolved or made normative in this PR.
+
+
+## Follow-up following the author's semantic review
+
+The independent review above remains tied to its original SHA. The follow-up clarifies EX-0010's saved preference contract and replays only its two changed variants. The EX-0008 and EX-0009 updates are explanatory; a separate direct-call probe demonstrates the different EX-0009 outcomes without changing the receipt oracle. The original independent review does not cover these changes.

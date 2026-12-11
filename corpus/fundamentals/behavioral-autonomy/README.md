@@ -6,7 +6,7 @@ These scenarios illustrate accepted [OI-002 — Behavioral Autonomy](../../../id
 |---|---|---|
 | EX-0008 | [State interpretation](state-interpretation/EX-0008.md) | A workshop asks for area; the rectangle interprets dimensions or coordinates. |
 | EX-0009 | [Behavioral invariants](behavioral-invariants/EX-0009.md) | The account owns the withdrawal checks and returns a successor only on success. |
-| EX-0010 | [Semantic queries](semantic-queries/EX-0010.md) | Expiry and a stored renewal-policy answer are behavior; an exposed cutoff is structural access. |
+| EX-0010 | [Semantic queries](semantic-queries/EX-0010.md) | Expiry and a saved automatic-renewal preference are behavior; an exposed cutoff is structural access. |
 | EX-0011 | [Representation through caps](representation-through-caps/EX-0011.md) | A directory exporter uses a deliberate projection while contact permission remains behavior. |
 | EX-0012 | [Representation independence](representation-independence/EX-0012.md) | Private naming becomes a composed object, with the same typed cap, role and literal consumer file. |
 | EX-0013 | [Representation misuse](representation-misuse/EX-0013.md) | Both render an invoice using the same cap; only the better collection path asks the invoice for the amount due. |
@@ -27,7 +27,7 @@ python3 tools/validate.py
 python3 -m unittest discover -s validation -v
 ```
 
-The runner uses one copy of the same `consumer.ok` for both builds in EX-0012 and EX-0014. In EX-0015 it builds and runs A (`before.ok`), B (`absorbed.ok`) and C (`after.ok`) separately. Each result is compared to its explicit `expected.txt`, not to the other program. All 17 checked and built; all 17 bytecode verifications and 34 exact-output JIT/interpreter comparisons passed. Repository metadata and its 10 tests passed separately. The hosted repository check does not substitute for the manual pinned replay.
+The runner uses one copy of the same `consumer.ok` for both builds in EX-0012 and EX-0014. In EX-0015 it builds and runs A (`before.ok`), B (`absorbed.ok`) and C (`after.ok`) separately. Each result is compared to its explicit `expected.txt`, not to the other program. The initial reviewed revision completed 17 checks and builds, 17 bytecode verifications, and 34 exact-output JIT/interpreter comparisons. After clarifying EX-0010, only that changed pair was replayed (two source checks, builds and bytecode checks, four exact-output comparisons); EX-0008 and EX-0009 changed in prose only. Repository metadata and its 10 tests passed separately. The hosted repository check does not substitute for the manual pinned replay.
 
 ## Oracle challenges
 

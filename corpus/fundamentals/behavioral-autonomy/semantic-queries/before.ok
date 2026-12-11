@@ -12,7 +12,7 @@ object Subscription {
         start_day + duration_days;
     }
 
-    renews_automatically() is bool {
+    auto_renewal_enabled() is bool {
         automatic_renewal;
     }
 }
@@ -27,7 +27,13 @@ object ServiceDesk {
         else {
             "active";
         };
-        lifecycle + ":" + subscription.renews_automatically().string();
+        let preference = if subscription.auto_renewal_enabled() {
+            "enabled";
+        }
+        else {
+            "disabled";
+        };
+        lifecycle + ":auto-renewal=" + preference;
     }
 }
 

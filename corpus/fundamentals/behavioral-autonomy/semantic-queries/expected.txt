@@ -1,6 +1,6 @@
-start:active:true
-last-covered:active:true
-first-expired:expired:true
-after:expired:true
-manual-active:active:false
-manual-expired:expired:false
+start:active:auto-renewal=enabled
+last-covered:active:auto-renewal=enabled
+first-expired:expired:auto-renewal=enabled
+after:expired:auto-renewal=enabled
+manual-active:active:auto-renewal=disabled
+manual-expired:expired:auto-renewal=disabled
