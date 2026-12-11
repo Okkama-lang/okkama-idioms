@@ -13,3 +13,7 @@
 ## Object Design and Computational Efficiency
 
 - [OI-007 — Deferred Computation and Memoization](OI-007.md) · Accepted ([decision](../decisions/DEC-0005.md)).
+
+## Encapsulation and Representation
+
+- [OI-009 — Minimal Representation Contracts](OI-009.md) · Accepted ([decision](../decisions/DEC-0006.md)).
