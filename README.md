@@ -2,7 +2,7 @@
 
 This project develops a programming model for Okkama: how to design and evolve software using the language's actual semantics.
 
-**Status:** M0 infrastructure is complete. Accepted idioms: [OI-001 — Behavioral Objects](idioms/OI-001.md), [OI-002 — Behavioral Autonomy](idioms/OI-002.md), [OI-003 — Valid by Construction](idioms/OI-003.md), [OI-004 — Semantic Constructors](idioms/OI-004.md), and [OI-007 — Deferred Computation and Memoization](idioms/OI-007.md). There are no canonical examples or installable skills here. Existing Okkama code and the draft style guide are inputs for discussion, not automatic precedent.
+**Status:** M0 infrastructure is complete. Accepted idioms: [OI-001 — Behavioral Objects](idioms/OI-001.md), [OI-002 — Behavioral Autonomy](idioms/OI-002.md), [OI-003 — Valid by Construction](idioms/OI-003.md), [OI-004 — Semantic Constructors](idioms/OI-004.md), [OI-007 — Deferred Computation and Memoization](idioms/OI-007.md), and [OI-009 — Minimal Representation Contracts](idioms/OI-009.md). There are no canonical examples or installable skills here. Existing Okkama code and the draft style guide are inputs for discussion, not automatic precedent.
 
 | Where | Purpose |
 |---|---|

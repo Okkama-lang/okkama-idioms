@@ -1,0 +1,14 @@
+{
+  "kind": "idiom",
+  "id": "OI-009",
+  "title": "Minimal Representation Contracts",
+  "status": "approved",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-004",
+    "OI-007"
+  ],
+  "decision": "DEC-0006"
+}
