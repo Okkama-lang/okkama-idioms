@@ -21,3 +21,7 @@
 ## Encapsulation and Behavioral Contracts
 
 - [OI-013 — Minimal Behavioral Contracts](OI-013.md) · Accepted ([decision](../decisions/DEC-0007.md)).
+
+## Object Design and State Evolution
+
+- [OI-014 — Semantic State Evolution](OI-014.md) · Accepted ([decision](../decisions/DEC-0008.md)).

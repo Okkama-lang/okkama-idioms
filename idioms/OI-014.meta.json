@@ -1,0 +1,16 @@
+{
+  "kind": "idiom",
+  "id": "OI-014",
+  "title": "Semantic State Evolution",
+  "status": "approved",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-004",
+    "OI-007",
+    "OI-013"
+  ],
+  "decision": "DEC-0008"
+}
