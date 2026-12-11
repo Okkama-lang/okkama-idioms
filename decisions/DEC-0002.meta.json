@@ -1,0 +1,14 @@
+{
+  "kind": "approval",
+  "id": "DEC-0002",
+  "title": "Accept OI-002: Behavioral Autonomy",
+  "revision": "1",
+  "references": [
+    "OI-001"
+  ],
+  "subject": "OI-002",
+  "subject_revision": "2",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/f84d0173bd1ed41366d0b249659824fe453c0440/decisions/DEC-0002.md"
+}
