@@ -1,0 +1,12 @@
+{
+  "kind": "idiom",
+  "id": "OI-003",
+  "title": "Valid by Construction",
+  "status": "approved",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002"
+  ],
+  "decision": "DEC-0003"
+}
