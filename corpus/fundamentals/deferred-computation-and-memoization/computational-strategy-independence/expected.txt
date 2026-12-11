@@ -1,0 +1,10 @@
+mixed postings: constructed
+mixed postings: statement 750
+mixed postings: reconciliation 750
+reversal: constructed
+reversal: statement -200
+reversal: reconciliation -200
+balanced: constructed
+balanced: statement 0
+balanced: reconciliation 0
+empty: construction rejected

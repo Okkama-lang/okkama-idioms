@@ -1,0 +1,22 @@
+module unnecessary_memoization;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    out.writeln("rectangle 3 by 4: " + Rectangle(width: 3, height: 4).area().string());
+    out.writeln("unit rectangle: " + Rectangle(width: 1, height: 1).area().string());
+    try {
+        Rectangle(width: 0, height: 4);
+        out.writeln("zero width: accepted");
+    }
+    catch InvalidRectangle.nonpositive_side {
+        out.writeln("zero width: rejected");
+    };
+
+    let edition = Bulletin(articles: ["ops", "wellbeing", "events"]);
+    out.writeln("printed labels: " + edition.labels().join(","));
+    out.writeln("later coverage check: " + edition.covers("ops").string());
+    out.writeln("empty edition: [" + Bulletin(articles: @string()).labels().join(",") + "]");
+    0;
+}

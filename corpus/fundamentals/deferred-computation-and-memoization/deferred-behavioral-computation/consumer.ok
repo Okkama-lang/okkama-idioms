@@ -1,0 +1,30 @@
+module optional_peak_report;
+
+import "io/stdout" take Stdout;
+
+object WeeklyReport {
+    WeeklyReport();
+
+    report(maximum is Maximum, include_peak is bool) is string {
+        if include_peak { "peak " + maximum.value().string(); }
+        else { "peak omitted"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    out.writeln("singleton: ", WeeklyReport().report(Maximum(values: [8]), true));
+    out.writeln("mixed: ", WeeklyReport().report(Maximum(values: [-6, 4, -2]), true));
+    out.writeln("negative: ", WeeklyReport().report(Maximum(values: [-9, -2, -5]), true));
+    out.writeln("ties: ", WeeklyReport().report(Maximum(values: [5, 1, 5]), true));
+    out.writeln("summary only: ", WeeklyReport().report(Maximum(values: [3, 7]), false));
+
+    let empty is @int = [];
+    let outcome = try {
+        Maximum(values: empty);
+        "accepted";
+    }
+    catch EmptyReadings.rejected { "rejected at construction"; };
+    out.writeln("empty: ", outcome);
+    0;
+}

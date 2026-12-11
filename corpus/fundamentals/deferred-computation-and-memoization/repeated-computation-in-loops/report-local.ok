@@ -1,0 +1,14 @@
+module temperature_peak_labels;
+
+import "io/stdout" take Stdout;
+
+object ReadingLabels {
+    ReadingLabels();
+
+    label_readings(readings is @int, maximum is Maximum) is void {
+        let peak = maximum.value();
+        for readings -> reading {
+            Stdout().writeln(reading.string(), ": ", (peak - reading).string(), " below peak");
+        }
+    }
+}

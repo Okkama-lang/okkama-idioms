@@ -1,0 +1,32 @@
+module parameter_dependent_computation;
+
+object Document {
+    has section, name is string;
+
+    Document(:section, :name);
+
+    cap IndexEntry {
+        section is string { section; }
+        name is string { name; }
+    }
+}
+
+object Catalog {
+    has documents is @Document;
+
+    Catalog(:documents);
+
+    search(query is string) is @string {
+        let index = self.prepare();
+        index[query] else @string();
+    }
+
+    hidden prepare() is %string:@string {
+        let empty is %string:@string = [:];
+        documents.reduce(empty) -> index, document {
+            let entry = document::IndexEntry;
+            let previous = index[entry::section] else @string();
+            index + [entry::section: previous + [entry::name]];
+        };
+    }
+}

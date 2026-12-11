@@ -1,0 +1,51 @@
+module cold_storage;
+
+import "io/stdout" take Stdout;
+
+enum MissingReadings is Error = (empty);
+
+object ColdStorageWindow {
+    has readings is @int;
+
+    ColdStorageWindow(:readings) {
+        confirm readings.size() > 0 else throw MissingReadings.empty;
+    }
+
+    coldest() is int {
+        once let coldest_reading = readings.reduce(readings[0]) -> lowest, reading {
+            if reading < lowest { reading; } else { lowest; };
+        };
+        coldest_reading;
+    }
+}
+
+object WindowReport {
+    WindowReport();
+
+    report(label is string, readings is @int) is void {
+        let out = Stdout();
+        try {
+            let window = ColdStorageWindow(readings: readings);
+            out.writeln(label, ": constructed");
+            try {
+                out.writeln(label, ": audit ", window.coldest().string());
+                out.writeln(label, ": shift handoff ", window.coldest().string());
+            }
+            catch MissingReadings.empty {
+                out.writeln(label, ": action rejected");
+            }
+        }
+        catch MissingReadings.empty {
+            out.writeln(label, ": construction rejected");
+        }
+    }
+}
+
+main() is int {
+    let report = WindowReport();
+    report.report("empty", []);
+    report.report("single", [-7]);
+    report.report("mixed", [3, -4, 1]);
+    report.report("negative with duplicates", [-2, -10, -10]);
+    0;
+}

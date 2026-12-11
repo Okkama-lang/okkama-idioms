@@ -1,0 +1,20 @@
+module weekly_order_totals;
+
+enum InvalidWeeklyOrders is Error = (empty, negative);
+
+object WeeklyOrders {
+    has units is @int;
+
+    WeeklyOrders(units is @int) {
+        confirm units.size() > 0 else throw InvalidWeeklyOrders.empty;
+        for units -> count {
+            confirm count >= 0 else throw InvalidWeeklyOrders.negative;
+        }
+        self.units = units;
+    }
+
+    total_units() is int {
+        once let total = units.reduce(0) -> sum, count { sum + count; };
+        total;
+    }
+}

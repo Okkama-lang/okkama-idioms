@@ -1,0 +1,34 @@
+module reconciliation_batch;
+
+import "io/stdout" take Stdout;
+
+object Reconciliation {
+    Reconciliation();
+
+    report(label is string, entries is @int) is void {
+        let batch = try {
+            PostingBatch(entries: entries);
+        }
+        catch InvalidBatch.no_entries {
+            Stdout().writeln(label, ": construction rejected");
+            return;
+        };
+        Stdout().writeln(label, ": constructed");
+        self.summarize(label, batch);
+    }
+
+    summarize(label is string, batch is BatchSummary) is void {
+        let out = Stdout();
+        out.writeln(label, ": statement ", batch.net_change().string());
+        out.writeln(label, ": reconciliation ", batch.net_change().string());
+    }
+}
+
+main() is int {
+    let reconciliation = Reconciliation();
+    reconciliation.report("mixed postings", [1200, -300, -150]);
+    reconciliation.report("reversal", [-200]);
+    reconciliation.report("balanced", [300, -300]);
+    reconciliation.report("empty", []);
+    0;
+}

@@ -1,0 +1,7 @@
+first acquisition: [2,3]
+first snapshot total: 5
+later acquisition: [8,-1,4]
+later snapshot total: 11
+earlier snapshot again: 5
+later snapshot again: 11
+empty snapshot: rejected

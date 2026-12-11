@@ -1,0 +1,15 @@
+module reject_parameter;
+
+object Lookup {
+    Lookup();
+
+    find(query is string) is string {
+        once let result = "Result for " + query;
+        result;
+    }
+}
+
+main() is int {
+    Lookup().find("ops");
+    0;
+}

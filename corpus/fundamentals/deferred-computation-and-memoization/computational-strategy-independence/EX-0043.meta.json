@@ -1,0 +1,18 @@
+{
+  "kind": "example",
+  "id": "EX-0043",
+  "title": "Computational Strategy Independence",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-004",
+    "OI-007"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlib",
+  "rules": []
+}

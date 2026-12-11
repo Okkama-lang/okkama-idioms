@@ -1,0 +1,10 @@
+mixed:
+-3: 8 below peak
+1: 4 below peak
+5: 0 below peak
+5: 0 below peak
+shift peak: 5
+negative singleton:
+-2: 0 below peak
+shift peak: -2
+empty: empty shift rejected

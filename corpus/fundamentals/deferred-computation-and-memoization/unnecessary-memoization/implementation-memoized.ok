@@ -1,0 +1,33 @@
+module unnecessary_memoization;
+
+enum InvalidRectangle is Error = (nonpositive_side);
+
+object Rectangle {
+    has width, height is int;
+
+    Rectangle(width, height is int) {
+        confirm width > 0 && height > 0 else throw InvalidRectangle.nonpositive_side;
+        self.width = width;
+        self.height = height;
+    }
+
+    area() is int {
+        once let result = width * height;
+        result;
+    }
+}
+
+object Bulletin {
+    has articles is @string;
+
+    Bulletin(:articles);
+
+    covers(topic is string) is bool {
+        articles.contains(topic);
+    }
+
+    labels() is @string {
+        once let result = articles.map() -> article { "Read: " + article; };
+        result;
+    }
+}

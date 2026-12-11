@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0037",
+  "title": "Repeated Computation in Loops",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-007",
+    "OI-003",
+    "OI-002"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlibs",
+  "rules": []
+}

@@ -1,0 +1,6 @@
+singleton: peak 8
+mixed: peak 4
+negative: peak -2
+ties: peak 5
+summary only: peak omitted
+empty: rejected at construction

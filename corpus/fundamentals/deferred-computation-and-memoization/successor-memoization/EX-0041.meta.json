@@ -1,0 +1,15 @@
+{
+  "kind": "example",
+  "id": "EX-0041",
+  "title": "Successor Memoization",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-003",
+    "OI-007"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlib",
+  "rules": []
+}
