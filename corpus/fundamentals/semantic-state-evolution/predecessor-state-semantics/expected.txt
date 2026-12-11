@@ -1,0 +1,9 @@
+partial: due=60; not settled
+exact: due=0; day 13
+zero payment: nonpositive
+negative payment: nonpositive
+overpayment: overpayment
+bad date: invalid day
+zero issue: invalid invoice
+partial kept: due=60; not settled
+original kept: due=100; not settled

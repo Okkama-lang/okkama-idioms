@@ -1,0 +1,14 @@
+module ledger_client;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let db = InventoryLedger();
+    let client = LedgerClient(ledger: db, deadline_ms: 20);
+    client.record("receive bolts");
+    client.record("issue bolts");
+    out.writeln("audit: ", db.audit_trail());
+    db.close();
+    0;
+}

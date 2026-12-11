@@ -1,0 +1,19 @@
+module ledger_client;
+
+object LedgerClient {
+    has ledger is InventoryLedger;
+    has deadline_ms is int;
+
+    LedgerClient(:ledger, :deadline_ms) {
+        confirm deadline_ms > 0 else throw ConnectorFailure.invalid_deadline;
+    }
+
+    record(entry is string) is void {
+        ledger.append(entry, deadline_ms);
+    }
+
+    retimed(deadline_ms is int) is ^LedgerClient {
+        confirm deadline_ms > 0 else throw ConnectorFailure.invalid_deadline;
+        ^deadline_ms = deadline_ms;
+    }
+}

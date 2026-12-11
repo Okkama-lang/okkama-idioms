@@ -1,0 +1,9 @@
+initial: 10-12
+invalid initial interval rejected
+reschedule forward: 14-16
+reschedule backward: 10-12
+empty target: rejected
+reversed target: rejected
+extension: 10-13
+earlier extension: rejected
+original remains: 10-12

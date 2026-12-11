@@ -1,0 +1,85 @@
+module quotation_evolution;
+
+import "io/stdout" take Stdout;
+
+enum QuoteRejected is Error = (invalid_terms, invalid_party, not_extended, not_independent);
+
+enum PrintRejected is Error = (incomplete_sheet);
+
+object QuoteSheet {
+    has reference, recipient is string;
+    has credits, first_day, cutoff_day is int;
+
+    QuoteSheet(:reference, :recipient, :credits, :first_day, :cutoff_day) {
+        confirm reference != "" && recipient != "" && credits > 0 &&
+            first_day >= 0 && first_day < cutoff_day else throw PrintRejected.incomplete_sheet;
+    }
+
+    rendered() is string {
+        "Quote " + reference + " for " + recipient +
+        " | " + credits.string() + " credits, valid from day " +
+        first_day.string() + " until day " + cutoff_day.string() + " (exclusive)";
+    }
+}
+
+object Quotation {
+    has reference, customer is string;
+    has price, issued, deadline is int;
+
+    Quotation(:reference, :customer, :price, :issued, :deadline) {
+        confirm reference != "" && customer != "" else throw QuoteRejected.invalid_party;
+        confirm price > 0 && issued >= 0 && issued < deadline else throw QuoteRejected.invalid_terms;
+    }
+
+    extended(until is int) is ^Quotation {
+        confirm until > deadline else throw QuoteRejected.not_extended;
+        ^deadline = until;
+    }
+
+    duplicated(new_reference is string, new_customer is string) is Quotation {
+        confirm new_reference != reference && new_customer != customer else throw QuoteRejected.not_independent;
+        Quotation(reference: new_reference, customer: new_customer, price: price, issued: issued, deadline: deadline);
+    }
+
+    prepared_sheet() is QuoteSheet {
+        QuoteSheet(
+            reference: reference, recipient: customer, credits: price,
+            first_day: issued, cutoff_day: deadline
+        );
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = Quotation(reference: "Q-41", customer: "North Mill", price: 1200, issued: 10, deadline: 20);
+    let extended = original.extended(25);
+    let second = extended.duplicated("Q-42", "East Mill");
+    out.writeln("original: ", original.prepared_sheet().rendered());
+    out.writeln("extended: ", extended.prepared_sheet().rendered());
+    out.writeln("another: ", second.prepared_sheet().rendered());
+    let second_extended = second.extended(27);
+    out.writeln("another evolved: ", second_extended.prepared_sheet().rendered());
+    out.writeln("first still: ", extended.prepared_sheet().rendered());
+    out.writeln(try {
+        extended.extended(25).prepared_sheet().rendered();
+    } catch QuoteRejected.not_extended { "same deadline rejected"; });
+    out.writeln(try {
+        extended.extended(19).prepared_sheet().rendered();
+    } catch QuoteRejected.not_extended { "earlier deadline rejected"; });
+    out.writeln(try {
+        extended.duplicated("Q-43", "").prepared_sheet().rendered();
+    } catch QuoteRejected.invalid_party { "empty new customer rejected"; });
+    out.writeln(try {
+        extended.duplicated("Q-41", "Other Mill").prepared_sheet().rendered();
+    } catch QuoteRejected.not_independent { "same reference rejected"; });
+    out.writeln(try {
+        Quotation(reference: "Q-44", customer: "West Mill", price: 1200, issued: 20, deadline: 20).prepared_sheet().rendered();
+    } catch QuoteRejected.invalid_terms { "empty validity period rejected"; });
+    out.writeln(try {
+        Quotation(reference: "Q-44", customer: "West Mill", price: 0, issued: 10, deadline: 20).prepared_sheet().rendered();
+    } catch QuoteRejected.invalid_terms { "nonpositive price rejected"; });
+    out.writeln(try {
+        QuoteSheet(reference: "Q-44", recipient: "", credits: 1200, first_day: 10, cutoff_day: 20).rendered();
+    } catch PrintRejected.incomplete_sheet { "incomplete print document rejected"; });
+    0;
+}

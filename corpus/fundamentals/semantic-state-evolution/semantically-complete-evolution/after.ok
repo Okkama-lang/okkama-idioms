@@ -1,0 +1,71 @@
+module booking_behavior;
+
+import "io/stdout" take Stdout;
+
+enum BookingRejected is Error = (interval, not_extended);
+
+object Booking {
+    has start, end is int;
+
+    Booking(:start, :end) {
+        confirm start < end else throw BookingRejected.interval;
+    }
+
+    cap ScheduleSlot {
+        start_time is int { start; }
+        end_time is int { end; }
+    }
+
+    rescheduled(next_start is int, next_end is int) is ^Booking {
+        confirm next_start < next_end else throw BookingRejected.interval;
+        ^start = next_start;
+        ^end = next_end;
+    }
+
+    extended(until is int) is ^Booking {
+        confirm until > end else throw BookingRejected.not_extended;
+        ^end = until;
+    }
+
+}
+
+object CalendarBoard {
+    CalendarBoard();
+
+    line(slot is Booking::ScheduleSlot) is string {
+        slot::start_time.string() + "-" + slot::end_time.string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let board = CalendarBoard();
+    let original = Booking(start: 10, end: 12);
+    out.writeln("initial: ", board.line(original::ScheduleSlot));
+    out.writeln(try {
+        Booking(start: 10, end: 10);
+        "invalid initial interval accepted";
+    } catch BookingRejected.interval { "invalid initial interval rejected"; });
+
+    let moved_forward = original.rescheduled(14, 16);
+    let moved_back = moved_forward.rescheduled(10, 12);
+    out.writeln("reschedule forward: ", board.line(moved_forward::ScheduleSlot));
+    out.writeln("reschedule backward: ", board.line(moved_back::ScheduleSlot));
+    out.writeln(try {
+        let moved = original.rescheduled(16, 16);
+        "empty target: " + board.line(moved::ScheduleSlot);
+    } catch BookingRejected.interval { "empty target: rejected"; });
+    out.writeln(try {
+        let moved = original.rescheduled(16, 14);
+        "reversed target: " + board.line(moved::ScheduleSlot);
+    } catch BookingRejected.interval { "reversed target: rejected"; });
+    let extended = original.extended(13);
+    out.writeln("extension: ", board.line(extended::ScheduleSlot));
+    out.writeln(try {
+        let moved = original.extended(11);
+        "earlier extension: " + board.line(moved::ScheduleSlot);
+    } catch BookingRejected.not_extended { "earlier extension: rejected"; });
+
+    out.writeln("original remains: ", board.line(original::ScheduleSlot));
+    0;
+}

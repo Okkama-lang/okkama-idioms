@@ -1,0 +1,99 @@
+module travel_evolution;
+
+import "io/stdout" take Stdout;
+
+enum PackageRejected is Error = (invalid_length, invalid_extension, already_comfort);
+
+object TravelPackage {
+    has nights is int;
+    has comfort is bool = false;
+
+    TravelPackage(:nights) {
+        confirm nights >= 1 && nights <= 7 else throw PackageRejected.invalid_length;
+    }
+
+    extended(extra is int) is ^TravelPackage {
+        confirm extra > 0 && extra <= 7 - nights else throw PackageRejected.invalid_extension;
+        ^nights = nights + extra;
+    }
+
+    upgraded_hotel() is ^TravelPackage {
+        confirm !comfort else throw PackageRejected.already_comfort;
+        ^comfort = true;
+    }
+
+    cap Quote {
+        length is int { nights; }
+        hotel is string { if comfort { "comfort"; } else { "standard"; }; }
+        total is int {
+            let nightly = if comfort { 130; } else { 100; };
+            nights * nightly;
+        }
+    }
+}
+
+object TravelDesk {
+    TravelDesk();
+
+    show(label is string, quote is TravelPackage::Quote) is void {
+        Stdout().writeln(label, ": ", quote::length.string(),
+            " nights; ", quote::hotel, "; ", quote::total.string(), " credits");
+    }
+
+    extension(package is TravelPackage, nights is int) is void {
+        try {
+            let extended = package.extended(nights);
+            self.show("extension", extended::Quote);
+        }
+        catch PackageRejected.invalid_extension { Stdout().writeln("extension: rejected"); };
+    }
+
+    upgrade(package is TravelPackage) is void {
+        try {
+            let upgraded = package.upgraded_hotel();
+            self.show("upgrade", upgraded::Quote);
+        }
+        catch PackageRejected.already_comfort { Stdout().writeln("upgrade: already comfort"); };
+    }
+
+    quote(nights is int) is void {
+        try {
+            let package = TravelPackage(nights: nights);
+            self.show("package", package::Quote);
+        }
+        catch PackageRejected.invalid_length { Stdout().writeln("package: invalid length"); };
+    }
+}
+
+main() is int {
+    let desk = TravelDesk();
+    let base = TravelPackage(nights: 3);
+    let comfortable = base.upgraded_hotel();
+    let extended = base.extended(2);
+    let premium = comfortable.extended(2);
+    desk.show("baseline", base::Quote);
+    desk.show("accommodation only", comfortable::Quote);
+    desk.show("duration only", extended::Quote);
+    desk.show("combined", premium::Quote);
+
+    // The combined alternative has been selected, and two later nights are accepted.
+    let penultimate = premium.extended(1);
+    let explicit = penultimate.extended(1);
+    let selected = premium;
+    for [1, 1] -> extra {
+        selected = selected.extended(extra);
+    }
+    desk.show("selected, explicit", explicit::Quote);
+    desk.show("selected, rebound", selected::Quote);
+    desk.show("combined retained", premium::Quote);
+    desk.show("accommodation retained", comfortable::Quote);
+    desk.show("duration retained", extended::Quote);
+    desk.show("baseline retained", base::Quote);
+    desk.extension(selected, 1);
+    desk.extension(base, 0);
+    desk.extension(base, -1);
+    desk.upgrade(premium);
+    desk.quote(0);
+    desk.quote(8);
+    0;
+}

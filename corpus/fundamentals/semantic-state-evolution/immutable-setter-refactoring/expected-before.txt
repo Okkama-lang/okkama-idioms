@@ -1,0 +1,11 @@
+original: Dock A/prepared
+relabeled: Dock B/prepared
+dispatched: Dock B/dispatched
+delivered: Dock B/delivered
+prepared-to-delivered: Dock A/delivered
+repeat dispatch: Dock B/dispatched
+delivered-to-dispatched: Dock B/dispatched
+late relabel: rejected
+invalid initial label rejected
+invalid replacement label rejected
+after attempts: Dock A/prepared, Dock B/dispatched, Dock B/delivered

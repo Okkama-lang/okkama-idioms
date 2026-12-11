@@ -1,0 +1,41 @@
+{
+  "cases": {
+    "EX-0064": ["semantic-continuity", [
+      ["quotation", ["example.ok"], "expected.txt"]
+    ]],
+    "EX-0065": ["immutable-setter-refactoring", [
+      ["setter", ["before.ok"], "expected-before.txt"],
+      ["actions", ["after.ok"], "expected-after.txt"]
+    ]],
+    "EX-0066": ["semantically-complete-evolution", [
+      ["boundaries", ["before.ok"], "expected-before.txt"],
+      ["reschedule", ["after.ok"], "expected-after.txt"]
+    ]],
+    "EX-0067": ["predecessor-state-semantics", [
+      ["stale-read", ["before.ok", "consumer.ok"], "expected-before.txt"],
+      ["derived-state", ["after.ok", "consumer.ok"], "expected.txt"],
+      ["measurement", ["measurement.ok"], "expected-measurement.txt"]
+    ]],
+    "EX-0068": ["object-state-versus-external-state", [
+      ["noop-successor", ["ledger.ok", "before.ok"], "expected.txt"],
+      ["ordinary-action", ["ledger.ok", "connector.ok", "after.ok"], "expected.txt"],
+      ["retiming", ["ledger.ok", "connector.ok", "retiming.ok"], "retiming.expected.txt"]
+    ]],
+    "EX-0069": ["meaningful-successor-consumption", [
+      ["stale-continuation", ["cart.ok", "before.ok"], "expected-before.txt"],
+      ["evolved-continuation", ["cart.ok", "after.ok"], "expected.txt"],
+      ["rebind", ["cart.ok", "rebind.ok"], "expected.txt"]
+    ]],
+    "EX-0070": ["sequential-and-alternative-evolution", [
+      ["travel", ["example.ok"], "expected.txt"]
+    ]],
+    "EX-0071": ["evolution-failure-and-external-effects", [
+      ["shipment", ["shipment.ok"], "expected.txt"]
+    ]]
+  },
+  "rejections": {
+    "EX-0069": [
+      [["cart.ok", "discard.fail.ok"], "discard.fail.ok", 5, "Successor action result must be used"]
+    ]
+  }
+}

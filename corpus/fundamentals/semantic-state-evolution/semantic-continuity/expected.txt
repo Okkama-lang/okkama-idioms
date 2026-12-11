@@ -1,0 +1,12 @@
+original: Quote Q-41 for North Mill | 1200 credits, valid from day 10 until day 20 (exclusive)
+extended: Quote Q-41 for North Mill | 1200 credits, valid from day 10 until day 25 (exclusive)
+another: Quote Q-42 for East Mill | 1200 credits, valid from day 10 until day 25 (exclusive)
+another evolved: Quote Q-42 for East Mill | 1200 credits, valid from day 10 until day 27 (exclusive)
+first still: Quote Q-41 for North Mill | 1200 credits, valid from day 10 until day 25 (exclusive)
+same deadline rejected
+earlier deadline rejected
+empty new customer rejected
+same reference rejected
+empty validity period rejected
+nonpositive price rejected
+incomplete print document rejected
