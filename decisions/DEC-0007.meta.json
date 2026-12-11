@@ -1,0 +1,17 @@
+{
+  "kind": "approval",
+  "id": "DEC-0007",
+  "title": "Accept OI-013: Minimal Behavioral Contracts",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-004",
+    "OI-009"
+  ],
+  "subject": "OI-013",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/09f61cb81d559651ae4b137413e8d88cac70e296/decisions/DEC-0007.md"
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "idiom",
+  "id": "OI-013",
+  "title": "Minimal Behavioral Contracts",
+  "status": "approved",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-004",
+    "OI-009"
+  ],
+  "decision": "DEC-0007"
+}

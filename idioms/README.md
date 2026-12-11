@@ -17,3 +17,7 @@
 ## Encapsulation and Representation
 
 - [OI-009 — Minimal Representation Contracts](OI-009.md) · Accepted ([decision](../decisions/DEC-0006.md)).
+
+## Encapsulation and Behavioral Contracts
+
+- [OI-013 — Minimal Behavioral Contracts](OI-013.md) · Accepted ([decision](../decisions/DEC-0007.md)).
