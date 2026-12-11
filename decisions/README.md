@@ -10,3 +10,4 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0004 — Accept OI-004: Semantic Constructors](DEC-0004.md).
 - [DEC-0005 — Accept OI-007: Deferred Computation and Memoization](DEC-0005.md).
 - [DEC-0006 — Accept OI-009: Minimal Representation Contracts](DEC-0006.md).
+- [DEC-0007 — Accept OI-013: Minimal Behavioral Contracts](DEC-0007.md).
