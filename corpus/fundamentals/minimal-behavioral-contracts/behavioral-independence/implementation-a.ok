@@ -1,0 +1,15 @@
+module workshop_quota;
+
+object Quota does QuotaChecking {
+    has remaining is int;
+
+    Quota(limit is int, consumed is int) {
+        if limit < 0 { throw InvalidQuota.limit; }
+        if consumed < 0 || consumed > limit { throw InvalidQuota.consumed; }
+        self.remaining = limit - consumed;
+    }
+
+    permits(requested is int) is bool {
+        requested > 0 && requested <= remaining;
+    }
+}

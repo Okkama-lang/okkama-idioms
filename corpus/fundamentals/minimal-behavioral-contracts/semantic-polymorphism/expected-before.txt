@@ -1,0 +1,7 @@
+square cm2: 16
+triangle cm2: 9/2
+tiles cm2: 41/2
+empty cm2: 0
+invalid square rejected
+invalid triangle rejected
+material estimate cm2: 53/2

@@ -1,0 +1,68 @@
+module workshop_application;
+
+enum ApplicationRejected is Error = (invalid_reference, incomplete, missing_reason);
+
+role ReviewWork {
+    approve() is ApprovedApplication;
+    reject(reason is string) is RejectedApplication;
+}
+
+object DraftApplication {
+    has reference is int;
+    has proposal is string;
+
+    DraftApplication(:reference, :proposal) {
+        confirm reference > 0 else throw ApplicationRejected.invalid_reference;
+    }
+    edit(new_proposal is string) is ^DraftApplication {
+        ^proposal = new_proposal;
+    }
+    submit() is ReviewWork {
+        SubmittedApplication(reference: reference, proposal: proposal);
+    }
+}
+
+object SubmittedApplication does ReviewWork {
+    has reference is int;
+    has proposal is string;
+    SubmittedApplication(:reference, :proposal) {
+        confirm reference > 0 else throw ApplicationRejected.invalid_reference;
+        confirm proposal != "" else throw ApplicationRejected.incomplete;
+    }
+    belongs_to_batch(lower is int, upper is int) is bool {
+        lower <= reference && reference <= upper;
+    }
+    approve() is ApprovedApplication {
+        ApprovedApplication(reference: reference, proposal: proposal);
+    }
+    reject(reason is string) is RejectedApplication {
+        RejectedApplication(reference: reference, reason: reason);
+    }
+}
+
+object ApprovedApplication {
+    has reference is int;
+    has proposal is string;
+    ApprovedApplication(:reference, :proposal) {
+        confirm reference > 0 else throw ApplicationRejected.invalid_reference;
+        confirm proposal != "" else throw ApplicationRejected.incomplete;
+    }
+    prepare_booking_request() is string {
+        "book workshop " + reference.string() + ": " + proposal;
+    }
+}
+
+object RejectedApplication {
+    has reference is int;
+    has reason is string;
+    RejectedApplication(:reference, :reason) {
+        confirm reference > 0 else throw ApplicationRejected.invalid_reference;
+        confirm reason != "" else throw ApplicationRejected.missing_reason;
+    }
+    feedback_notice() is string {
+        "return workshop " + reference.string() + ": " + reason;
+    }
+    revise(proposal is string) is DraftApplication {
+        DraftApplication(reference: reference, proposal: proposal);
+    }
+}

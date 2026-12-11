@@ -1,0 +1,6 @@
+unit area: 1
+larger area: 9
+unit mosaic: 4
+larger mosaic: 36
+zero side rejected
+negative side rejected

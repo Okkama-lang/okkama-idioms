@@ -1,0 +1,31 @@
+module edition_preview;
+
+enum PreviewFailure is Error = (empty_title, missing);
+
+role Renderable {
+    render() is string;
+}
+
+object Notice does Renderable {
+    has title is string;
+
+    Notice(:title) {
+        if title == "" { throw PreviewFailure.empty_title; }
+    }
+
+    render() is string {
+        "Notice: " + title;
+    }
+
+    publish() is string {
+        "Bulletin entry: " + title;
+    }
+}
+
+object BulletinEditor {
+    BulletinEditor();
+
+    prepare(notice is Notice) is string {
+        notice.render() + " / " + notice.publish();
+    }
+}

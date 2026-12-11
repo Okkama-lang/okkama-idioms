@@ -1,0 +1,26 @@
+module stored_value;
+
+enum AccountRejected is Error = (invalid_opening, nonpositive, capacity, insufficient);
+
+role Creditable {
+    credit(amount is int) is ^Creditable;
+}
+
+object BankAccount does Creditable {
+    has balance, limit is int;
+    BankAccount(:balance, :limit) {
+        confirm limit > 0 && balance >= 0 && balance <= limit else throw AccountRejected.invalid_opening;
+    }
+
+    credit(amount is int) is ^BankAccount {
+        confirm amount > 0 else throw AccountRejected.nonpositive;
+        confirm amount <= limit - balance else throw AccountRejected.capacity;
+        ^balance = balance + amount;
+    }
+
+    debit(amount is int) is ^BankAccount {
+        confirm amount > 0 else throw AccountRejected.nonpositive;
+        confirm amount <= balance else throw AccountRejected.insufficient;
+        ^balance = balance - amount;
+    }
+}

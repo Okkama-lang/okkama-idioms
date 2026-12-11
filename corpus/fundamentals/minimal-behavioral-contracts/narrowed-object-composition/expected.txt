@@ -1,0 +1,9 @@
+zero session allowance: session: invalid allowance
+session full, account still has room: session: allowance
+original session has 60 left: contributed
+partial session has 40 left: contributed
+partial session rejects 41: session: allowance
+zero contribution: account: nonpositive
+remaining session 50, remaining account 30: account: capacity
+credit exactly to account capacity: account: capacity
+original account still has room for 80: credited

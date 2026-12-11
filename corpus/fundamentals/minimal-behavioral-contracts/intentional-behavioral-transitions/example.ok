@@ -1,0 +1,45 @@
+module workshop_application;
+
+import "io/stdout" take Stdout;
+
+object WorkshopScenarios {
+    WorkshopScenarios();
+
+    submit(draft is DraftApplication) is string {
+        try { draft.submit().approve().prepare_booking_request(); }
+        catch ApplicationRejected.incomplete { "incomplete"; };
+    }
+
+    start(reference is int) is string {
+        try { self.submit(DraftApplication(reference: reference, proposal: "")); }
+        catch ApplicationRejected.invalid_reference { "invalid reference"; };
+    }
+
+    return_to_author(review is ReviewWork, reason is string) is string {
+        try { review.reject(reason).feedback_notice(); }
+        catch ApplicationRejected.missing_reason { "missing reason"; };
+    }
+}
+
+main() is int {
+    let cases = WorkshopScenarios();
+    let out = Stdout();
+    out.writeln("invalid opening: ", cases.start(0));
+    let blank is DraftApplication = DraftApplication(reference: 17, proposal: "");
+    out.writeln("blank submission: ", cases.submit(blank));
+    let ready = blank.edit("woodworking");
+    let submitted = ready.submit();
+    let approved = submitted.approve();
+    out.writeln("approved: ", approved.prepare_booking_request());
+    out.writeln("old draft still blank: ", cases.submit(blank));
+    out.writeln("rejection without reason: ", cases.return_to_author(submitted, ""));
+    let rejected = submitted.reject("add a safety briefing");
+    out.writeln("returned: ", rejected.feedback_notice());
+    let received = SubmittedApplication(reference: 17, proposal: "woodworking");
+    out.writeln("intake, first of batch: ", received.belongs_to_batch(17, 20).string());
+    out.writeln("intake, last of batch: ", received.belongs_to_batch(12, 17).string());
+    out.writeln("intake, another batch: ", received.belongs_to_batch(18, 20).string());
+    let revised = rejected.revise("woodworking with briefing");
+    out.writeln("revised and approved: ", cases.submit(revised));
+    0;
+}

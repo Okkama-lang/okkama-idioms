@@ -1,0 +1,67 @@
+module workshop_area;
+
+import "io/stdout" take Stdout;
+
+enum InvalidDimensions is Error = (nonpositive);
+
+role PhysicalArea {
+    area() is rat;
+}
+
+object SquareTile does PhysicalArea {
+    has side_cm is int;
+
+    SquareTile(:side_cm) {
+        if side_cm <= 0 { throw InvalidDimensions.nonpositive; }
+    }
+
+    area() is rat {
+        (side_cm * side_cm).rat();
+    }
+}
+
+object TriangleTile does PhysicalArea {
+    has base_cm, height_cm is int;
+
+    TriangleTile(:base_cm, :height_cm) {
+        if base_cm <= 0 || height_cm <= 0 { throw InvalidDimensions.nonpositive; }
+    }
+
+    area() is rat {
+        base_cm * height_cm / 2;
+    }
+}
+
+object MaterialEstimate {
+    MaterialEstimate();
+
+    total_cm2(tiles is @PhysicalArea) is rat {
+        let total = tiles.reduce(0.rat()) -> sum, tile { sum + tile.area(); };
+        total;
+    }
+}
+
+object MaterialFixtures {
+    MaterialFixtures();
+
+    show_tile_cases() is void {
+        let out = Stdout();
+        let estimate = MaterialEstimate();
+        let square = SquareTile(side_cm: 4);
+        let triangle = TriangleTile(base_cm: 3, height_cm: 3);
+        out.writeln("square cm2: ", square.area());
+        out.writeln("triangle cm2: ", triangle.area());
+        let tiles is @PhysicalArea = [square, triangle];
+        let empty is @PhysicalArea = [];
+        out.writeln("tiles cm2: ", estimate.total_cm2(tiles));
+        out.writeln("empty cm2: ", estimate.total_cm2(empty));
+        out.writeln(try {
+            SquareTile(side_cm: 0);
+            "invalid square accepted";
+        } catch InvalidDimensions.nonpositive { "invalid square rejected"; });
+        out.writeln(try {
+            TriangleTile(base_cm: 3, height_cm: -1);
+            "invalid triangle accepted";
+        } catch InvalidDimensions.nonpositive { "invalid triangle rejected"; });
+    }
+}

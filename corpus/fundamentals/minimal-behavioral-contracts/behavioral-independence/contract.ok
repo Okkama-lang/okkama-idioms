@@ -1,0 +1,7 @@
+module workshop_quota;
+
+enum InvalidQuota is Error = (limit, consumed);
+
+role QuotaChecking {
+    permits(requested is int) is bool;
+}

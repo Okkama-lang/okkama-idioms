@@ -1,0 +1,16 @@
+module stored_value;
+
+import "io/stdout" take Stdout;
+
+object ContributionReceipt {
+    ContributionReceipt();
+    received(session is FundingSession) is string { "contribution accepted"; }
+}
+
+main() is int {
+    let narrowed is Creditable = BankAccount(balance: 20, limit: 100);
+    let session = FundingSession(account: narrowed, allowance: 60);
+    let evolved = session.contribute(60);
+    Stdout().writeln(ContributionReceipt().received(evolved));
+    0;
+}

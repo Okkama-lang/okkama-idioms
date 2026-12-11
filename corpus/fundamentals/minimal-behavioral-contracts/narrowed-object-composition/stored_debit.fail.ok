@@ -1,0 +1,24 @@
+module stored_value;
+
+enum SessionRejected is Error = (invalid_allowance, allowance);
+
+object FundingSession {
+    has account is Creditable;
+    has allowance is int;
+    has contributed is int = 0;
+    FundingSession(:account, :allowance) {
+        confirm allowance > 0 else throw SessionRejected.invalid_allowance;
+    }
+
+    refund_unrelated(amount is int) is ^FundingSession {
+        ^account = account.debit(amount);
+    }
+
+    contribute(amount is int) is ^FundingSession {
+        confirm amount <= allowance - contributed else throw SessionRejected.allowance;
+        ^account = account.credit(amount);
+        ^contributed = contributed + amount;
+    }
+}
+
+main() is int { 0; }

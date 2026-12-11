@@ -1,0 +1,39 @@
+module workshop_quota;
+
+import "io/stdout" take Stdout;
+
+object SeatRequest {
+    SeatRequest();
+
+    decision(quota is QuotaChecking, seats is int) is string {
+        if quota.permits(seats): "accepted" else: "rejected";
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let request = SeatRequest();
+    let partial = Quota(limit: 10, consumed: 4);
+    let exhausted = Quota(limit: 10, consumed: 10);
+    let zero_limit = Quota(limit: 0, consumed: 0);
+    out.writeln("5 of 6: ", request.decision(partial, 5));
+    out.writeln("6 of 6: ", request.decision(partial, 6));
+    out.writeln("7 of 6: ", request.decision(partial, 7));
+    out.writeln("1 of 0: ", request.decision(exhausted, 1));
+    out.writeln("zero limit, one requested: ", request.decision(zero_limit, 1));
+    out.writeln("zero requested: ", request.decision(partial, 0));
+    out.writeln("negative requested: ", request.decision(partial, -1));
+    out.writeln(try {
+        Quota(limit: -1, consumed: 0);
+        "negative limit accepted";
+    } catch InvalidQuota.limit { "negative limit rejected"; });
+    out.writeln(try {
+        Quota(limit: 10, consumed: -1);
+        "negative consumed accepted";
+    } catch InvalidQuota.consumed { "negative consumed rejected"; });
+    out.writeln(try {
+        Quota(limit: 10, consumed: 11);
+        "excess consumption accepted";
+    } catch InvalidQuota.consumed { "excess consumption rejected"; });
+    0;
+}

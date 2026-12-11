@@ -1,0 +1,49 @@
+module stored_value;
+
+import "io/stdout" take Stdout;
+
+object FundingScenarios {
+    FundingScenarios();
+
+    credited(session is FundingSession) is string { "contributed"; }
+    account_credited(account is Creditable) is string { "credited"; }
+
+    attempt(session is FundingSession, amount is int) is string {
+        try { self.credited(session.contribute(amount)); }
+        catch AccountRejected.nonpositive { "account: nonpositive"; }
+        catch SessionRejected.allowance { "session: allowance"; }
+        catch AccountRejected.capacity { "account: capacity"; };
+    }
+
+    opening(account is BankAccount, allowance is int) is string {
+        try { self.credited(FundingSession(account: account, allowance: allowance)); }
+        catch SessionRejected.invalid_allowance { "session: invalid allowance"; };
+    }
+
+    account_attempt(account is Creditable, amount is int) is string {
+        try { self.account_credited(account.credit(amount)); }
+        catch AccountRejected.capacity { "account: capacity"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let cases = FundingScenarios();
+    let account = BankAccount(balance: 20, limit: 100);
+    out.writeln("zero session allowance: ", cases.opening(account, 0));
+    let root = FundingSession(account: account, allowance: 60);
+    let partial = root.contribute(20);
+    let full = partial.contribute(40);
+    out.writeln("session full, account still has room: ", cases.attempt(full, 1));
+    out.writeln("original session has 60 left: ", cases.attempt(root, 60));
+    out.writeln("partial session has 40 left: ", cases.attempt(partial, 40));
+    out.writeln("partial session rejects 41: ", cases.attempt(partial, 41));
+    out.writeln("zero contribution: ", cases.attempt(root, 0));
+    let account_first = FundingSession(account: account, allowance: 100);
+    let account_partial = account_first.contribute(50);
+    out.writeln("remaining session 50, remaining account 30: ", cases.attempt(account_partial, 31));
+    let account_full = account_partial.contribute(30);
+    out.writeln("credit exactly to account capacity: ", cases.attempt(account_full, 1));
+    out.writeln("original account still has room for 80: ", cases.account_attempt(account, 80));
+    0;
+}

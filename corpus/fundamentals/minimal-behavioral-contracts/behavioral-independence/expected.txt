@@ -1,0 +1,10 @@
+5 of 6: accepted
+6 of 6: accepted
+7 of 6: rejected
+1 of 0: rejected
+zero limit, one requested: rejected
+zero requested: rejected
+negative requested: rejected
+negative limit rejected
+negative consumed rejected
+excess consumption rejected
