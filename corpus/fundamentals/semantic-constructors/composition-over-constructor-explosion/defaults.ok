@@ -1,0 +1,94 @@
+module client_construction;
+
+import "cell" take Cell;
+import "io/stdout" take Stdout;
+
+enum InvalidClient is Error = (timeout, retry_budget);
+enum Endpoint = (ready, flaky, down);
+
+object DirectTransport {
+    DirectTransport();
+
+    request(endpoint is Endpoint, timeout_ms is int, attempt is int) is bool {
+        Stdout().writeln("direct attempt ", attempt.string(), " timeout ", timeout_ms.string(), " ms");
+        match endpoint {
+            case Endpoint.ready { true; }
+            case Endpoint.flaky { attempt >= 2; }
+            case Endpoint.down { false; }
+        }
+    }
+}
+
+object UserAgent {
+    has timeout, retries is int;
+
+    UserAgent(timeout_ms is int = 10, retry_budget is int = 0) {
+        confirm timeout_ms > 0 else throw InvalidClient.timeout;
+        confirm retry_budget >= 0 else throw InvalidClient.retry_budget;
+        timeout = timeout_ms;
+        retries = retry_budget;
+    }
+
+    fetch(endpoint is Endpoint) is string {
+        let transport = DirectTransport();
+        let attempt_number = Cell(1);
+        loop {
+            let attempt = attempt_number.value();
+            last "reply" if transport.request(endpoint, timeout, attempt);
+            last "unavailable" if attempt > retries;
+            attempt_number.replace(attempt + 1);
+        };
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    run(label is string, client is UserAgent, endpoint is Endpoint) is void {
+        let out = Stdout();
+        out.writeln(label, ": constructed");
+        let result = client.fetch(endpoint);
+        out.writeln(label, ": ", result);
+    }
+
+    bad_timeout() is string {
+        try {
+            UserAgent(timeout_ms: 0);
+            "constructed";
+        }
+        catch InvalidClient.timeout { "invalid timeout"; };
+    }
+
+    bad_timeout_with_retry() is string {
+        try {
+            UserAgent(timeout_ms: 0, retry_budget: 1);
+            "constructed";
+        }
+        catch InvalidClient.timeout { "invalid timeout with retry"; };
+    }
+
+    bad_budget() is string {
+        try {
+            UserAgent(retry_budget: -1);
+            "constructed";
+        }
+        catch InvalidClient.retry_budget { "invalid retry budget"; };
+    }
+}
+
+main() is int {
+    let fixture = Fixture();
+    let standard = UserAgent();
+    let limited = UserAgent(timeout_ms: 6);
+    let retrying = UserAgent(retry_budget: 1);
+
+    fixture.run("ready", standard, Endpoint.ready);
+    fixture.run("flaky without retry", limited, Endpoint.flaky);
+    fixture.run("flaky with retry", retrying, Endpoint.flaky);
+    fixture.run("down with retry", retrying, Endpoint.down);
+    fixture.run("ready with retry", retrying, Endpoint.ready);
+    Stdout().writeln(fixture.bad_timeout());
+    Stdout().writeln(fixture.bad_timeout_with_retry());
+    Stdout().writeln(fixture.bad_budget());
+    0;
+}

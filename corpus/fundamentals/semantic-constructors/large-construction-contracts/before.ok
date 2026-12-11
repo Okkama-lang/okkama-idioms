@@ -1,0 +1,104 @@
+module request_context;
+
+import "io/stdout" take Stdout;
+
+enum InvalidRequestContext is Error = (identity, target, payload, interval, billing_route);
+
+object RequestContext {
+    has request_id, correlation_id, method, path, host, scheme is string;
+    has client_address, user_agent, locale, content_type is string;
+    has content_length, received_at, deadline is int;
+    has tenant, principal is string;
+    has invoice_route is string;
+
+    RequestContext(
+        :request_id, :correlation_id, :method, :path, :host, :scheme,
+        :client_address, :user_agent, :locale, :content_type, :content_length,
+        :received_at, :deadline, :tenant, :principal, :invoice_route
+    ) {
+        confirm request_id != "" && correlation_id != "" && tenant != "" && principal != ""
+            else throw InvalidRequestContext.identity;
+        confirm method != "" && path != "" && host != "" && (scheme == "http" || scheme == "https")
+            else throw InvalidRequestContext.target;
+        confirm content_length >= 0 else throw InvalidRequestContext.payload;
+        confirm received_at >= 0 && deadline > received_at else throw InvalidRequestContext.interval;
+        confirm invoice_route != "" else throw InvalidRequestContext.billing_route;
+    }
+
+    in_scope(tenant, principal is string) is bool {
+        self.tenant == tenant && self.principal == principal;
+    }
+
+    live_at(tick is int) is bool {
+        received_at <= tick && tick < deadline;
+    }
+
+    body_fits(max_bytes is int) is bool {
+        content_length <= max_bytes;
+    }
+
+    cap Trace {
+        request is string { request_id; }
+        correlation is string { correlation_id; }
+        client is string { client_address; }
+        agent is string { user_agent; }
+    }
+
+    cap RequestSummary {
+        target is string { method + " " + scheme + "://" + host + path; }
+        locale_tag is string { locale; }
+        media_type is string { content_type; }
+    }
+}
+
+object RequestFixture {
+    RequestFixture();
+
+    upload(length, end_tick is int, invoice_route is string) is RequestContext {
+        RequestContext(
+            request_id: "req-7", correlation_id: "trace-3",
+            method: "POST", path: "/files", host: "files.example", scheme: "https",
+            client_address: "192.0.2.7", user_agent: "DocsUploader/1",
+            locale: "en-GB", content_type: "application/pdf", content_length: length,
+            received_at: 100, deadline: end_tick, tenant: "studio", principal: "ada",
+            invoice_route: invoice_route
+        );
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let fixture = RequestFixture();
+    let request = fixture.upload(512, 130, "monthly");
+    let trace = request::Trace;
+    let summary = request::RequestSummary;
+    out.writeln("trace: ", trace::request, " / ", trace::correlation, " / ", trace::client, " / ", trace::agent);
+    out.writeln("summary: ", summary::target, " / ", summary::locale_tag, " / ", summary::media_type);
+    out.writeln("scope: ", request.in_scope("studio", "ada").string(), " / ",
+        request.in_scope("other", "ada").string(), " / ", request.in_scope("studio", "bea").string());
+    out.writeln("live at 99/100/129/130: ", request.live_at(99).string(), " / ",
+        request.live_at(100).string(), " / ", request.live_at(129).string(), " / ", request.live_at(130).string());
+    out.writeln("body fits 511/512: ", request.body_fits(511).string(), " / ", request.body_fits(512).string());
+    try {
+        fixture.upload(-1, 130, "monthly");
+        out.writeln("negative body: accepted");
+    }
+    catch InvalidRequestContext.payload {
+        out.writeln("negative body: rejected");
+    };
+    try {
+        fixture.upload(512, 100, "monthly");
+        out.writeln("empty interval: accepted");
+    }
+    catch InvalidRequestContext.interval {
+        out.writeln("empty interval: rejected");
+    };
+    try {
+        fixture.upload(512, 130, "");
+        out.writeln("without billing setup: accepted");
+    }
+    catch InvalidRequestContext.billing_route {
+        out.writeln("without billing setup: rejected");
+    };
+    0;
+}

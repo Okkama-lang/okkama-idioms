@@ -1,0 +1,19 @@
+module image_region;
+
+enum InvalidRegion is Error = (nonpositive_dimensions);
+
+object ImageRegion {
+    has left, top, width, height is int;
+
+    ImageRegion(:left, :top, :width, :height) {
+        confirm width > 0 && height > 0 else throw InvalidRegion.nonpositive_dimensions;
+    }
+
+    area() is int {
+        width * height;
+    }
+
+    contains(x, y is int) is bool {
+        x >= left && x - left < width && y >= top && y - top < height;
+    }
+}

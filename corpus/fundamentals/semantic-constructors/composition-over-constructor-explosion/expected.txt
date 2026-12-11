@@ -1,0 +1,20 @@
+ready: constructed
+direct attempt 1 timeout 10 ms
+ready: reply
+flaky without retry: constructed
+direct attempt 1 timeout 6 ms
+flaky without retry: unavailable
+flaky with retry: constructed
+direct attempt 1 timeout 10 ms
+direct attempt 2 timeout 10 ms
+flaky with retry: reply
+down with retry: constructed
+direct attempt 1 timeout 10 ms
+direct attempt 2 timeout 10 ms
+down with retry: unavailable
+ready with retry: constructed
+direct attempt 1 timeout 10 ms
+ready with retry: reply
+invalid timeout
+invalid timeout with retry
+invalid retry budget

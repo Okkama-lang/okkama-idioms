@@ -1,0 +1,37 @@
+module retry_policy;
+
+import "io/stdout" take Stdout;
+
+object PolicyFixture {
+    PolicyFixture();
+
+    rejected(label is string, attempts is int) is void {
+        let policy = try {
+            RetryPolicy(max_attempts: attempts);
+        }
+        catch InvalidRetryPolicy.nonpositive_limit {
+            Stdout().writeln(label, ": construction-rejected");
+            return;
+        };
+        Stdout().writeln(label, ": construction-accepted");
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let max_attempts = 3;
+    let policy = RetryPolicy(max_attempts: max_attempts);
+    out.writeln("negative attempt: ", policy.permits(-1).string());
+    out.writeln("zero attempt: ", policy.permits(0).string());
+    out.writeln("first attempt: ", policy.permits(1).string());
+    out.writeln("last attempt: ", policy.permits(3).string());
+    out.writeln("next attempt: ", policy.permits(4).string());
+    let single_attempt = 1;
+    let single = RetryPolicy(max_attempts: single_attempt);
+    out.writeln("single attempt: ", single.permits(1).string());
+    out.writeln("single next attempt: ", single.permits(2).string());
+    let fixture = PolicyFixture();
+    fixture.rejected("zero limit", 0);
+    fixture.rejected("negative limit", -1);
+    0;
+}

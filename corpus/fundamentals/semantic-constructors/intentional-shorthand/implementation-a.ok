@@ -1,0 +1,15 @@
+module retry_policy;
+
+enum InvalidRetryPolicy is Error = (nonpositive_limit);
+
+object RetryPolicy {
+    has max_attempts is int;
+
+    RetryPolicy(:max_attempts) {
+        confirm max_attempts > 0 else throw InvalidRetryPolicy.nonpositive_limit;
+    }
+
+    permits(attempt is int) is bool {
+        attempt > 0 && attempt <= max_attempts;
+    }
+}

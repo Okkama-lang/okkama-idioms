@@ -1,0 +1,23 @@
+module image_region;
+
+enum InvalidRegion is Error = (nonpositive_dimensions);
+
+object ImageRegion {
+    has min_x, min_y, limit_x, limit_y is int;
+
+    ImageRegion(left, top, width, height is int) {
+        confirm width > 0 && height > 0 else throw InvalidRegion.nonpositive_dimensions;
+        self.min_x = left;
+        self.min_y = top;
+        self.limit_x = left + width;
+        self.limit_y = top + height;
+    }
+
+    area() is int {
+        (limit_x - min_x) * (limit_y - min_y);
+    }
+
+    contains(x, y is int) is bool {
+        x >= min_x && x < limit_x && y >= min_y && y < limit_y;
+    }
+}

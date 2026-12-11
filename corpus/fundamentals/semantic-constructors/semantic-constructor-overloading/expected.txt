@@ -1,0 +1,16 @@
+scheduled end 9 => false
+scheduled end 10 => true
+scheduled end 11 => true
+scheduled end 14 => true
+scheduled end 15 => false
+scheduled end 16 => false
+elapsed time 9 => false
+elapsed time 10 => true
+elapsed time 11 => true
+elapsed time 14 => true
+elapsed time 15 => false
+elapsed time 16 => false
+equal endpoints: rejected
+reversed endpoints: rejected
+zero duration: rejected
+negative duration: rejected

@@ -1,0 +1,8 @@
+trace: req-7 / trace-3 / 192.0.2.7 / DocsUploader/1
+summary: POST https://files.example/files / en-GB / application/pdf
+scope: true / false / false
+live at 99/100/129/130: false / true / true / false
+body fits 511/512: false / true
+negative body: rejected
+empty interval: rejected
+without billing setup: rejected

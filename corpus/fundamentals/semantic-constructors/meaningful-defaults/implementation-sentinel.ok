@@ -1,0 +1,20 @@
+module meaningful_defaults;
+
+enum InvalidPage is Error = (page, size);
+
+object PageRequest {
+    has first, past is int;
+
+    PageRequest(page is int, size is int = -1) {
+        confirm page > 0 else throw InvalidPage.page;
+        let effective = if size == -1 { 25; } else { size; };
+        confirm effective > 0 else throw InvalidPage.size;
+        let offset = (page - 1) * effective;
+        first = offset;
+        past = offset + effective;
+    }
+
+    includes(index is int) is bool {
+        index >= first && index < past;
+    }
+}

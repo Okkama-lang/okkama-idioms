@@ -1,0 +1,73 @@
+module semantic_constructor_overloading;
+
+import "io/stdout" take Stdout;
+import "time/clock" take Instant;
+import "time/duration" take Duration;
+
+enum InvalidWindow is Error = (not_positive);
+
+object TimeWindow {
+    has opens, closes is Instant;
+
+    TimeWindow(start, end is Instant) {
+        confirm end > start else throw InvalidWindow.not_positive;
+        opens = start;
+        closes = end;
+    }
+
+    TimeWindow(start is Instant, duration is Duration) {
+        let end = start + duration;
+        confirm end > start else throw InvalidWindow.not_positive;
+        opens = start;
+        closes = end;
+    }
+
+    admits(instant is Instant) is bool {
+        opens <= instant && instant < closes;
+    }
+}
+
+object Cases {
+    Cases();
+
+    at(seconds is int) is Instant {
+        Instant(origin: Duration(seconds: seconds.rat()));
+    }
+
+    show(label is string, window is TimeWindow) is void {
+        for [9, 10, 11, 14, 15, 16] -> seconds {
+            Stdout().writeln(label, " ", seconds.string(), " => ", window.admits(self.at(seconds)).string());
+        }
+    }
+
+    endpoints(label is string, start, end is Instant) is void {
+        let window = try { TimeWindow(start: start, end: end); }
+            catch InvalidWindow.not_positive {
+                Stdout().writeln(label, ": rejected");
+                return;
+            };
+        Stdout().writeln(label, ": accepted, admits start:", window.admits(start).string());
+    }
+
+    elapsed(label is string, start is Instant, duration is Duration) is void {
+        let window = try { TimeWindow(start: start, duration: duration); }
+            catch InvalidWindow.not_positive {
+                Stdout().writeln(label, ": rejected");
+                return;
+            };
+        Stdout().writeln(label, ": accepted, admits start:", window.admits(start).string());
+    }
+}
+
+main() is int {
+    let cases = Cases();
+    // One caller has a scheduled end; another has a fixed allocation of time.
+    let start = cases.at(10);
+    cases.show("scheduled end", TimeWindow(start: start, end: cases.at(15)));
+    cases.show("elapsed time", TimeWindow(start: start, duration: Duration(seconds: 5.rat())));
+    cases.endpoints("equal endpoints", start, cases.at(10));
+    cases.endpoints("reversed endpoints", start, cases.at(9));
+    cases.elapsed("zero duration", start, Duration(seconds: 0.rat()));
+    cases.elapsed("negative duration", start, Duration(seconds: -1.rat()));
+    0;
+}

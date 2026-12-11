@@ -1,0 +1,14 @@
+module client_construction;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let relay = UserAgent(transport: RelayTransport(), retry_policy: RetryBudget(additional_attempts: 0), timeout_ms: 6);
+    let out = Stdout();
+    out.writeln("relay: constructed");
+    let flaky = relay.fetch(Endpoint.flaky);
+    out.writeln("flaky via relay: ", flaky);
+    let down = relay.fetch(Endpoint.down);
+    out.writeln("down via relay: ", down);
+    0;
+}

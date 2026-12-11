@@ -1,0 +1,9 @@
+negative attempt: false
+zero attempt: false
+first attempt: true
+last attempt: true
+next attempt: false
+single attempt: true
+single next attempt: false
+zero limit: construction-rejected
+negative limit: construction-rejected
