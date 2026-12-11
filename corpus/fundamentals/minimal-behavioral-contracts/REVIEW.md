@@ -1,5 +1,7 @@
 # OI-013 candidate verification and independent review
 
+> Current disposition and replay counts: [author-side corrections and independent re-review](#author-side-corrections-and-independent-re-review-oi-ir-08). The original review is retained below for traceability.
+
 **Reviewed implementation:** [c43619d84956362778e3afcf8a4c9a563b0d67da](https://github.com/Okkama-lang/okkama-idioms/commit/c43619d84956362778e3afcf8a4c9a563b0d67da). This record is separate from that implementation revision. It does not authorize canonical classification.
 
 ## Replay results
@@ -46,3 +48,17 @@ Twelve temporary faulty variants were detected on both candidate versions and bo
 | EX-0063 initially mirrored the full public interface of each state in another role; an intermediate intake receipt exposed data for presentation. | Retain only `ReviewWork`, which excludes a real intake decision about batch membership. Use concrete types when their whole contract is appropriate and construct distinct valid objects on submission, approval, return and revision. |
 
 All cases retain `proposed/candidate`. No additional language decision was needed for these examples. No language specification, compiler/runtime/linter, earlier corpus, skill, or release/canonical gate was changed. The author and collaborator still need to review the PR. A released pinned 0.8 compiler and stdlib, their recorded replay, review of that exact revision, and author approval are still required for canonical classification.
+
+## Author-side corrections and independent re-review (OI-IR-08)
+
+**Reviewed corrected sources:** [fc5f89071c5479b9bdcb4a4542de32d6c47a83ef](https://github.com/Okkama-lang/okkama-idioms/commit/fc5f89071c5479b9bdcb4a4542de32d6c47a83ef). This section supersedes the prior review's conclusion for EX-0058 and EX-0059; the earlier section remains evidence of the earlier revision only. The eight other scenario directories are unchanged.
+
+- **EX-0058:** Removed the redundant `PixelArea` role and its `does` declaration. The concrete `TileImage` is sufficient for its one pixel-area interaction. Legitimate heterogeneous `PhysicalArea` aggregation, the intentionally wrong mixed-unit variant and the nominal-conformance specimen are unchanged. Both stdout oracles are unchanged: the intentionally wrong estimate remains 53/2, while the corrected path reports 41/2 cm² and 6 px² separately. In a temporary copy, trying to put `TileImage` back into `@PhysicalArea` was rejected on both compilers with `Array element must be PhysicalArea, got TileImage`.
+- **EX-0059:** Added an actual seat-reservation operation, not an illustrative extra method. The booking flow uses concrete `Quota.reserve` to evolve capacity from six to four to zero and rejects invalid requests at the operation. The preliminary `SeatRequest` can ask only `permits`, not reserve; this is real narrowing, unlike the full-interface `Shape` mirror in EX-0055. One physical `consumer.ok` exercises both stores, using the unchanged constructor and verifying the original and intermediate quotas remain unchanged. The narrow reservation specimen rejects on both implementations with one intended diagnostic. Temporary controls caught excluding the exact fit, removing the reserve capacity guard, or reusing stale state in either successor implementation. Changing the role signature rejected the unchanged consumer. No temporary controls are committed.
+
+Each official macOS arm64 Okkama/Sparrow 0.7.4 and 0.7.5 release with its own bundled standard library passed **21 source checks, 21 builds, 21 bytecode checks, 42 exact outputs across JIT/interpreter, and 13 focused compiler rejections** (11 existing checks plus the same quota specimen run with both implementations). The catalogue validator and all 10 unit tests passed. EX-0059 shared SHA-256 values at the corrected revision:
+
+- `consumer.ok`: `53936447c7b35c5de382d45400e4893a3194d6ad8ccc3d67bf066c0d95410eb8`.
+- `contract.ok`: `7c5c369b07885302efea192bf356f7d72cb298a95ba4f068369233baf5d96b73`.
+
+**Reviewer:** OI-IR-08, independent of the two corrections. **Disposition:** no blockers in the two corrected scenarios; retain candidate classification. From a fresh Git archive of the pinned correction commit, the reviewer independently reproduced the full matrix on both verified release kits, the shared file hashes, and the validator and unit-test results. The reviewer also verified that the eight accepted scenario directories remained byte-for-byte unchanged. The original review does not grandfather the two revised designs, and this review does not authorize canonical classification or merge.
