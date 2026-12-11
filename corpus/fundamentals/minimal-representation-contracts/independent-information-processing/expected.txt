@@ -1,0 +1,7 @@
+empty: USD 0 | EUR 0
+all: USD 50 | EUR 17
+EUR only: USD 0 | EUR 17
+equal USD threshold: false
+above USD threshold: true
+different currency: false
+payment rejected: nonpositive

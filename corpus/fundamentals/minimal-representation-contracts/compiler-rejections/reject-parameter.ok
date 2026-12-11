@@ -1,0 +1,33 @@
+module cap_boundary;
+
+import "io/stdout" take Stdout;
+
+object Label {
+    has title, note is string;
+    Label(:title, :note);
+
+    internal_line() is string { note; }
+
+    cap Listing {
+        title(prefix is string) is string { prefix + title; }
+    }
+
+    cap Record {
+        title is string { title; }
+        note is string { note; }
+    }
+}
+
+object ListingPrinter {
+    ListingPrinter();
+
+    render(row is Label::Listing) is string {
+        row::title;
+    }
+}
+
+main() is int {
+    let label = Label(title: "Public title", note: "Inventory note");
+    Stdout().writeln(ListingPrinter().render(label::Listing));
+    0;
+}

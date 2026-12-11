@@ -1,0 +1,34 @@
+module workshop_catalogue;
+
+enum InvalidWorkshop is Error = (code, amount);
+
+enum WorkshopPrice = (complimentary, priced(cents is int));
+
+object Workshop {
+    has catalogue_code is string;
+    has price is WorkshopPrice;
+
+    Workshop(code is string, cents is int) {
+        if code == "" { throw InvalidWorkshop.code; }
+        if cents < 0 { throw InvalidWorkshop.amount; }
+        self.catalogue_code = code;
+        self.price = if cents == 0 { WorkshopPrice.complimentary; } else { WorkshopPrice.priced(cents); };
+    }
+
+    requires_payment() is bool {
+        match price {
+            case WorkshopPrice.complimentary { false; }
+            case WorkshopPrice.priced(_) { true; }
+        };
+    }
+
+    cap Catalogue {
+        code is string { catalogue_code; }
+        fee_cents is int {
+            match price {
+                case WorkshopPrice.complimentary { 0; }
+                case WorkshopPrice.priced(cents) { cents; }
+            };
+        }
+    }
+}

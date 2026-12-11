@@ -1,0 +1,40 @@
+module payment_threshold;
+
+enum InvalidPayment is Error = (negative);
+
+role ThresholdComparing {
+    exceeds(threshold is int, denomination is string) is bool;
+}
+
+object Payment does ThresholdComparing {
+    has ledger_debit is int;
+    has currency is string;
+
+    Payment(minor_units is int, currency is string) {
+        confirm minor_units >= 0 else throw InvalidPayment.negative;
+        self.currency = currency;
+        self.ledger_debit = 0 - minor_units;
+    }
+
+    exceeds(threshold is int, denomination is string) is bool {
+        currency == denomination && 0 - ledger_debit > threshold;
+    }
+
+    cap Summary {
+        amount is int { 0 - ledger_debit; }
+        currency is string { currency; }
+    }
+}
+
+object NotificationPolicy {
+    has threshold is int;
+    has currency is string;
+
+    NotificationPolicy(:threshold, :currency);
+
+    decision(payment is ThresholdComparing) is string {
+        if payment.exceeds(threshold, currency) {
+            "notify";
+        } else { "no notification"; };
+    }
+}

@@ -1,0 +1,5 @@
+Ada @ /ada.svg
+Mo @ /default.svg
+Audit: Mo @ /default.svg / mo@example.invalid / blocked: true
+Ada sign-in: true
+Mo sign-in: false

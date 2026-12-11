@@ -1,0 +1,6 @@
+action 107 | statement A due 107
+action 98 | statement B due 100
+action 100 | statement C due 110
+action 110 | statement D due 110
+invoice rejected: empty
+invoice rejected: nonpositive line

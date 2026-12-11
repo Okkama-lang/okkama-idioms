@@ -1,0 +1,54 @@
+module minimal_consumer_representation;
+
+import "io/stdout" take Stdout;
+
+object User {
+    has display, avatar_path, account_email is string;
+    has suspended is bool;
+
+    User(:display, :avatar_path, :account_email, :suspended);
+
+    may_sign_in() is bool { !suspended; }
+
+    cap Profile {
+        name is string { display; }
+        avatar is string { avatar_path; }
+    }
+
+    cap AccountExport {
+        name is string { display; }
+        avatar is string { avatar_path; }
+        email is string { account_email; }
+        blocked is bool { suspended; }
+    }
+}
+
+object ProfileRenderer {
+    ProfileRenderer();
+
+    render(profile is User::Profile) is string {
+        profile::name + " @ " + profile::email;
+    }
+}
+
+object AccountAudit {
+    AccountAudit();
+
+    row(record is User::AccountExport) is string {
+        record::name + " @ " + record::avatar + " / " + record::email
+            + " / blocked: " + record::blocked.string();
+    }
+}
+
+main() is int {
+    let ada = User(display: "Ada", avatar_path: "/ada.svg", account_email: "ada@example.invalid", suspended: false);
+    let mo = User(display: "Mo", avatar_path: "/default.svg", account_email: "mo@example.invalid", suspended: true);
+    let renderer = ProfileRenderer();
+    let out = Stdout();
+    out.writeln(renderer.render(ada::Profile));
+    out.writeln(renderer.render(mo::Profile));
+    out.writeln("Audit: ", AccountAudit().row(mo::AccountExport));
+    out.writeln("Ada sign-in: ", ada.may_sign_in());
+    out.writeln("Mo sign-in: ", mo.may_sign_in());
+    0;
+}

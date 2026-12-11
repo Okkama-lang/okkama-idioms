@@ -1,0 +1,52 @@
+module multiple_representations;
+
+import "io/stdout" take Stdout;
+
+object Customer {
+    has individual, address, reference is string;
+
+    Customer(:individual, :address, :reference);
+
+    cap Record {
+        name is string { individual; }
+        email is string { address; }
+        billing_ref is string { reference; }
+    }
+}
+
+object DeliveryLabel {
+    DeliveryLabel();
+
+    render(contact is Customer::Record) is string {
+        contact::name + " <" + contact::email + ">";
+    }
+}
+
+object DirectoryLine {
+    DirectoryLine();
+
+    render(contact is Customer::Record) is string {
+        contact::email + " (" + contact::name + ")";
+    }
+}
+
+object Invoice {
+    Invoice();
+
+    header(bill_to is Customer::Record) is string {
+        "Bill " + bill_to::name + " / " + bill_to::billing_ref;
+    }
+}
+
+main() is int {
+    let ada = Customer(individual: "Ada Lovelace", address: "ada@example.invalid", reference: "B-17");
+    let noor = Customer(individual: "Noor Al-Rashid", address: "noor@example.invalid", reference: "B-20");
+    let out = Stdout();
+    out.writeln(DeliveryLabel().render(ada::Record));
+    out.writeln(DirectoryLine().render(ada::Record));
+    out.writeln(Invoice().header(ada::Record));
+    out.writeln(DeliveryLabel().render(noor::Record));
+    out.writeln(DirectoryLine().render(noor::Record));
+    out.writeln(Invoice().header(noor::Record));
+    0;
+}

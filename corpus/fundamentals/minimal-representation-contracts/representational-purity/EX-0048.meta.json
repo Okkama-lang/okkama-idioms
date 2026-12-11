@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0048",
+  "title": "Representational Purity",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-009",
+    "OI-007",
+    "OI-003"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlibs",
+  "rules": []
+}

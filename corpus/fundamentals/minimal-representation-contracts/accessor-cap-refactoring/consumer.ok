@@ -1,0 +1,31 @@
+module subscription_access;
+
+import "io/stdout" take Stdout;
+
+object Fixture {
+    Fixture();
+
+    construction(opening is int, closing is int) is string {
+        try {
+            let subscription = Subscription(opening: opening, closing: closing);
+            "valid: " + Admission().decision(subscription, opening);
+        }
+        catch InvalidSubscription.invalid_period { "invalid period"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let subscription = Subscription(opening: 10, closing: 13);
+    let gate = Admission();
+    out.writeln("before: ", gate.decision(subscription, 9));
+    out.writeln("opening: ", gate.decision(subscription, 10));
+    out.writeln("within: ", gate.decision(subscription, 12));
+    out.writeln("closing: ", gate.decision(subscription, 13));
+    out.writeln("after: ", gate.decision(subscription, 14));
+    out.writeln("one day from zero: ", Fixture().construction(0, 1));
+    out.writeln("empty: ", Fixture().construction(10, 10));
+    out.writeln("reversed: ", Fixture().construction(11, 10));
+    out.writeln("negative opening: ", Fixture().construction(-1, 2));
+    0;
+}

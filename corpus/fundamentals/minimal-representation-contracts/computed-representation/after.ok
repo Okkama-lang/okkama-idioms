@@ -1,0 +1,54 @@
+module computed_representation;
+
+import "io/stdout" take Stdout;
+
+enum InvalidAttendee is Error = (badge, name);
+
+object Attendee {
+    has badge_number is int;
+    has given, family is string;
+
+    Attendee(badge is int, given is string, family is string) {
+        if badge <= 0 { throw InvalidAttendee.badge; }
+        if given == "" { throw InvalidAttendee.name; }
+        self.badge_number = badge;
+        self.given = given;
+        self.family = family;
+    }
+
+    cap Badge {
+        number is int { badge_number; }
+        name is string {
+            if family == "" { given; } else { given + " " + family; };
+        }
+    }
+}
+
+object BadgePrinter {
+    BadgePrinter();
+
+    render(badge is Attendee::Badge) is string {
+        let name = badge::name;
+        badge::number.string() + ": " + name;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let ada = Attendee(badge: 17, given: "Ada", family: "Lovelace");
+    let soma = Attendee(badge: 1, given: "Soma", family: "");
+    let printer = BadgePrinter();
+    out.writeln(printer.render(ada::Badge));
+    out.writeln(printer.render(soma::Badge));
+    let missing_name = try {
+        Attendee(badge: 2, given: "", family: "");
+        "unexpected admission";
+    } catch InvalidAttendee.name { "no given name"; };
+    let bad_badge = try {
+        Attendee(badge: 0, given: "Soma", family: "");
+        "unexpected admission";
+    } catch InvalidAttendee.badge { "nonpositive badge number"; };
+    out.writeln(missing_name);
+    out.writeln(bad_badge);
+    0;
+}

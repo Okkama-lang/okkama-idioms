@@ -1,0 +1,35 @@
+module payment_threshold;
+
+import "io/stdout" take Stdout;
+
+object FinancialReport {
+    FinancialReport();
+
+    row(summary is Payment::Summary) is string {
+        summary::amount.string() + " " + summary::currency;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let policy = NotificationPolicy(threshold: 100, currency: "USD");
+    let report = FinancialReport();
+    let below = Payment(minor_units: 99, currency: "USD");
+    let exact = Payment(minor_units: 100, currency: "USD");
+    let above = Payment(minor_units: 101, currency: "USD");
+    let other_currency = Payment(minor_units: 150, currency: "EUR");
+    let zero = Payment(minor_units: 0, currency: "USD");
+
+    out.writeln("below: ", report.row(below::Summary), " | ", policy.decision(below));
+    out.writeln("exact: ", report.row(exact::Summary), " | ", policy.decision(exact));
+    out.writeln("above: ", report.row(above::Summary), " | ", policy.decision(above));
+    out.writeln("currency mismatch: ", report.row(other_currency::Summary), " | ", policy.decision(other_currency));
+    out.writeln("zero: ", report.row(zero::Summary), " | ", policy.decision(zero));
+    let invalid = try {
+        let payment = Payment(minor_units: -1, currency: "USD");
+        "accepted " + report.row(payment::Summary);
+    }
+    catch InvalidPayment.negative { "negative"; };
+    out.writeln("invalid: ", invalid);
+    0;
+}

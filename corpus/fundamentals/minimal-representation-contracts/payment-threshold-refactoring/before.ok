@@ -1,0 +1,31 @@
+module payment_threshold;
+
+enum InvalidPayment is Error = (negative);
+
+object Payment {
+    has minor_units is int;
+    has currency is string;
+
+    Payment(:minor_units, :currency) {
+        confirm minor_units >= 0 else throw InvalidPayment.negative;
+    }
+
+    cap Summary {
+        amount is int { minor_units; }
+        currency is string { currency; }
+    }
+}
+
+object NotificationPolicy {
+    has threshold is int;
+    has currency is string;
+
+    NotificationPolicy(:threshold, :currency);
+
+    decision(payment is Payment) is string {
+        let summary = payment::Summary;
+        if summary::currency == currency && summary::amount > threshold {
+            "notify";
+        } else { "no notification"; };
+    }
+}

@@ -1,0 +1,72 @@
+module warehouse_report;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum StockFeedFailure is Error = (unavailable);
+
+// Deterministic stand-in for a live stock service. Negative stock marks an outage,
+// never a successful acquisition.
+object StockFeed {
+    has stock is Atomic<int>;
+
+    StockFeed(:stock);
+
+    acquire() is int {
+        Stdout().writeln("feed: acquire");
+        let current = stock.value();
+        confirm current >= 0 else throw StockFeedFailure.unavailable;
+        current;
+    }
+}
+
+object StockCard {
+    has label is string;
+    has count is int;
+
+    StockCard(label is string, count is int) {
+        confirm count >= 0;
+        self.label = label;
+        self.count = count;
+    }
+
+    cap ReportRow {
+        product is string { label; }
+        available is int { count; }
+    }
+}
+
+object StockReport {
+    StockReport();
+
+    render(row is StockCard::ReportRow) is string {
+        row::product + ": " + row::available.string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let state = Atomic(7);
+    let feed = StockFeed(stock: state);
+    let report = StockReport();
+
+    let first = StockCard(label: "Belt", count: feed.acquire());
+    out.writeln(report.render(first::ReportRow));
+    out.writeln(report.render(first::ReportRow));
+    state.replace(4);
+    out.writeln(report.render(first::ReportRow));
+    let later = StockCard(label: "Belt", count: feed.acquire());
+    out.writeln(report.render(later::ReportRow));
+    state.replace(-1);
+    try {
+        StockCard(label: "Belt", count: feed.acquire());
+        out.writeln("refresh succeeded");
+    }
+    catch StockFeedFailure.unavailable {
+        out.writeln("refresh failed: feed unavailable");
+    };
+    out.writeln(report.render(first::ReportRow));
+    out.writeln(report.render(later::ReportRow));
+    state.close();
+    0;
+}
