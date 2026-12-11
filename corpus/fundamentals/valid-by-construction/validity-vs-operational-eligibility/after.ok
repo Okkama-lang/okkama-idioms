@@ -13,8 +13,8 @@ object Account {
         confirm available >= 0 else throw InvalidAccount.initial_balance;
     }
 
-    balance() is int {
-        available;
+    cap Balance {
+        amount is int { available; }
     }
 
     withdraw(amount is int) is ^Account {
@@ -35,12 +35,15 @@ object AccountSample {
             Stdout().writeln(label, ": constructor:initial balance");
             return;
         };
-        Stdout().writeln(label, ": constructed:", account.balance().string());
+        let balance = account::Balance;
+        Stdout().writeln(label, ": constructed:", balance::amount.string());
     }
 
     withdraw(label is string, account is Account, amount is int) is void {
         let result = try {
-            "successor:" + account.withdraw(amount).balance().string();
+            let successor = account.withdraw(amount);
+            let balance = successor::Balance;
+            "successor:" + balance::amount.string();
         }
         catch WithdrawalRejected.nonpositive {
             "operation:nonpositive";
@@ -63,7 +66,8 @@ main() is int {
     sample.withdraw("too large", account, 11);
     sample.withdraw("zero amount", account, 0);
     sample.withdraw("negative amount", account, -1);
-    Stdout().writeln("original after outcomes: ", account.balance().string());
+    let original_balance = account::Balance;
+    Stdout().writeln("original after outcomes: ", original_balance::amount.string());
     let empty = account.withdraw(10);
     sample.withdraw("withdraw from empty successor", empty, 1);
     0;
