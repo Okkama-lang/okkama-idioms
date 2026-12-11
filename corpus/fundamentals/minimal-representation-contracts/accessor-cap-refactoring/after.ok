@@ -1,0 +1,29 @@
+module subscription_access;
+
+enum InvalidSubscription is Error = (invalid_period);
+
+role AccessPeriod {
+    active_on(day is int) is bool;
+}
+
+object Subscription does AccessPeriod {
+    has opening, closing is int;
+
+    Subscription(:opening, :closing) {
+        confirm opening >= 0 && opening < closing else throw InvalidSubscription.invalid_period;
+    }
+
+    active_on(day is int) is bool {
+        opening <= day && day < closing;
+    }
+}
+
+object Admission {
+    Admission();
+
+    decision(subscription is AccessPeriod, day is int) is string {
+        if subscription.active_on(day) {
+            "admit";
+        } else { "deny"; };
+    }
+}

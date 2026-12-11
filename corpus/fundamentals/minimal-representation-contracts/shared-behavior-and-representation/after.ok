@@ -1,0 +1,83 @@
+module invoice_statement;
+
+import "io/stdout" take Stdout;
+
+enum InvalidInvoice is Error = (empty, nonpositive_line);
+
+// Owns the policy for converting line amounts to the final amount due.
+object InvoiceCharges {
+    has amounts is @int;
+
+    InvoiceCharges(amounts is @int) {
+        confirm amounts.size() > 0 else throw InvalidInvoice.empty;
+        for amounts -> amount {
+            confirm amount > 0 else throw InvalidInvoice.nonpositive_line;
+        }
+
+        self.amounts = amounts;
+    }
+
+    total() is int {
+        let subtotal = amounts.reduce(0) -> sum, amount { sum + amount; };
+        let net = if subtotal >= 100 { subtotal - 10; } else { subtotal; };
+        let delivery = if net >= 100 { 0; } else { 8; };
+        net + delivery;
+    }
+}
+
+object Invoice {
+    has number is string;
+    has charges is InvoiceCharges;
+
+    Invoice(number is string, amounts is @int) {
+        self.number = number;
+        self.charges = InvoiceCharges(amounts: amounts);
+    }
+
+    total() is int { charges.total(); }
+
+    cap Statement {
+        number is string { number; }
+        amount_due is int { charges.total(); }
+    }
+}
+
+object InvoicePrinter {
+    InvoicePrinter();
+
+    line(statement is Invoice::Statement) is string {
+        statement::number + " due " + statement::amount_due.string();
+    }
+}
+
+object InvoiceScenarios {
+    InvoiceScenarios();
+
+    show(invoice is Invoice) is void {
+        Stdout().writeln("action ", invoice.total().string(), " | statement ", InvoicePrinter().line(invoice::Statement));
+    }
+
+    report(amounts is @int) is void {
+        try {
+            Invoice(number: "invalid", amounts: amounts);
+            Stdout().writeln("invalid invoice accepted");
+        }
+        catch InvalidInvoice.empty {
+            Stdout().writeln("invoice rejected: empty");
+        }
+        catch InvalidInvoice.nonpositive_line {
+            Stdout().writeln("invoice rejected: nonpositive line");
+        };
+    }
+}
+
+main() is int {
+    let scenarios = InvoiceScenarios();
+    scenarios.show(Invoice(number: "A", amounts: [49, 50]));
+    scenarios.show(Invoice(number: "B", amounts: [45, 55]));
+    scenarios.show(Invoice(number: "C", amounts: [70, 40]));
+    scenarios.show(Invoice(number: "D", amounts: [72, 48]));
+    scenarios.report(@int());
+    scenarios.report([45, 0]);
+    0;
+}

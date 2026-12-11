@@ -1,0 +1,6 @@
+WOOD-1 / 0 cents
+WOOD-2 / 2750 cents
+complimentary collects payment: false
+paid collects payment: true
+negative fee rejected
+empty code rejected

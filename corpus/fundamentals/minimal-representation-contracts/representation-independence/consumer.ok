@@ -1,0 +1,35 @@
+module workshop_catalogue;
+
+import "io/stdout" take Stdout;
+
+object CatalogueRenderer {
+    CatalogueRenderer();
+
+    row(item is Workshop::Catalogue) is string {
+        let code is string = item::code;
+        let fee is int = item::fee_cents;
+        code + " / " + fee.string() + " cents";
+    }
+}
+
+main() is int {
+    let complimentary = Workshop(code: "WOOD-1", cents: 0);
+    let paid = Workshop(code: "WOOD-2", cents: 2750);
+    let out = Stdout();
+    let renderer = CatalogueRenderer();
+    out.writeln(renderer.row(complimentary::Catalogue));
+    out.writeln(renderer.row(paid::Catalogue));
+    out.writeln("complimentary collects payment: ", complimentary.requires_payment());
+    out.writeln("paid collects payment: ", paid.requires_payment());
+    let invalid_amount = try {
+        Workshop(code: "WOOD-3", cents: -1);
+        "unexpected acceptance";
+    } catch InvalidWorkshop.amount { "negative fee rejected"; };
+    let invalid_code = try {
+        Workshop(code: "", cents: 0);
+        "unexpected acceptance";
+    } catch InvalidWorkshop.code { "empty code rejected"; };
+    out.writeln(invalid_amount);
+    out.writeln(invalid_code);
+    0;
+}

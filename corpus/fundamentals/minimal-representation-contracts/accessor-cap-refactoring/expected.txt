@@ -1,0 +1,9 @@
+before: deny
+opening: admit
+within: admit
+closing: deny
+after: deny
+one day from zero: valid: admit
+empty: invalid period
+reversed: invalid period
+negative opening: invalid period

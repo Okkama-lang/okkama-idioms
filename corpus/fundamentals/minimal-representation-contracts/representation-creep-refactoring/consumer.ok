@@ -1,0 +1,65 @@
+module stock_reservation;
+
+import "io/stdout" take Stdout;
+
+object PhysicalCountReport {
+    PhysicalCountReport();
+
+    row(sheet is Stock::CountSheet) is string {
+        sheet::item + " on hand=" + sheet::on_hand.string();
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    attempt(desk is ReservationDesk, stock is Stock, requested is int) is string {
+        try {
+            let successor = desk.reserve(stock, requested);
+            "reserved | " + PhysicalCountReport().row(successor::CountSheet);
+        }
+        catch ReservationRejected.nonpositive { "nonpositive"; }
+        catch ReservationRejected.unavailable { "unavailable"; };
+    }
+
+    direct(stock is Stock, requested is int) is string {
+        try {
+            let successor = stock.reserve(requested);
+            "reserved | " + PhysicalCountReport().row(successor::CountSheet);
+        }
+        catch ReservationRejected.nonpositive { "nonpositive"; }
+        catch ReservationRejected.unavailable { "unavailable"; };
+    }
+
+    construction(on_hand is int, held is int) is string {
+        try {
+            let stock = Stock(item: "bolts", on_hand: on_hand, held: held);
+            PhysicalCountReport().row(stock::CountSheet);
+        }
+        catch InvalidStock.invalid_quantity { "invalid quantities"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let desk = ReservationDesk();
+    let report = PhysicalCountReport();
+    let original = Stock(item: "bolts", on_hand: 10, held: 2);
+    let partial = desk.reserve(original, 3);
+    let full = desk.reserve(partial, 5);
+    out.writeln("initial: ", report.row(original::CountSheet));
+    out.writeln("partial: ", report.row(partial::CountSheet));
+    out.writeln("exact: ", report.row(full::CountSheet));
+    out.writeln("too large after partial: ", Fixture().attempt(desk, partial, 6));
+    out.writeln("nothing left after exact: ", Fixture().direct(full, 1));
+    out.writeln("original still has eight free: ", Fixture().direct(original, 8));
+    out.writeln("partial still has five free: ", Fixture().direct(partial, 5));
+    out.writeln("direct above boundary: ", Fixture().direct(original, 9));
+    out.writeln("zero at desk: ", Fixture().attempt(desk, original, 0));
+    out.writeln("negative directly: ", Fixture().direct(original, -1));
+    out.writeln("empty stock: ", Fixture().construction(0, 0));
+    out.writeln("negative count: ", Fixture().construction(-1, 0));
+    out.writeln("negative hold: ", Fixture().construction(1, -1));
+    out.writeln("over-held: ", Fixture().construction(1, 2));
+    0;
+}

@@ -1,0 +1,6 @@
+below: 99 USD | no notification
+exact: 100 USD | no notification
+above: 101 USD | notify
+currency mismatch: 150 EUR | no notification
+zero: 0 USD | no notification
+invalid: negative

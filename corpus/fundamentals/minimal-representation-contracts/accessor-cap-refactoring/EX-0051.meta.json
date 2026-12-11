@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0051",
+  "title": "Accessor Cap Refactoring",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-009",
+    "OI-002",
+    "OI-004"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 and 0.7.5 macOS arm64; matching bundled stdlib with each release",
+  "rules": []
+}

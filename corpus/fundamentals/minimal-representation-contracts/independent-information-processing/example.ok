@@ -1,0 +1,63 @@
+module payment_ledger;
+
+import "io/stdout" take Stdout;
+
+enum Currency = (usd, eur);
+enum InvalidPayment is Error = (nonpositive);
+
+object Payment {
+    has amount is int;
+    has unit is Currency;
+
+    Payment(amount is int, unit is Currency) {
+        confirm amount > 0 else throw InvalidPayment.nonpositive;
+        self.amount = amount;
+        self.unit = unit;
+    }
+
+    exceeds(threshold is int, currency is Currency) is bool {
+        unit == currency && amount > threshold;
+    }
+
+    cap Summary {
+        amount is int { amount; }
+        currency is Currency { unit; }
+    }
+}
+
+object CurrencyLedger {
+    CurrencyLedger();
+
+    total(rows is @Payment::Summary, currency is Currency) is int {
+        rows.reduce(0) -> amount, row {
+            if row::currency == currency { amount + row::amount; } else { amount; };
+        };
+    }
+
+    render(rows is @Payment::Summary) is string {
+        "USD " + self.total(rows, Currency.usd).string() + " | EUR " + self.total(rows, Currency.eur).string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let first = Payment(amount: 25, unit: Currency.usd);
+    let repeated = Payment(amount: 25, unit: Currency.usd);
+    let third = Payment(amount: 17, unit: Currency.eur);
+    let ledger = CurrencyLedger();
+    let empty is @Payment::Summary = [];
+    out.writeln("empty: ", ledger.render(empty));
+    out.writeln("all: ", ledger.render([first::Summary, repeated::Summary, third::Summary]));
+    out.writeln("EUR only: ", ledger.render([third::Summary]));
+    out.writeln("equal USD threshold: ", first.exceeds(25, Currency.usd).string());
+    out.writeln("above USD threshold: ", first.exceeds(24, Currency.usd).string());
+    out.writeln("different currency: ", first.exceeds(1, Currency.eur).string());
+    try {
+        Payment(amount: 0, unit: Currency.usd);
+        out.writeln("invalid payment accepted");
+    }
+    catch InvalidPayment.nonpositive {
+        out.writeln("payment rejected: nonpositive");
+    };
+    0;
+}

@@ -1,0 +1,24 @@
+module workshop_catalogue;
+
+enum InvalidWorkshop is Error = (code, amount);
+
+object Workshop {
+    has catalogue_code is string;
+    has amount_cents is int;
+
+    Workshop(code is string, cents is int) {
+        if code == "" { throw InvalidWorkshop.code; }
+        if cents < 0 { throw InvalidWorkshop.amount; }
+        self.catalogue_code = code;
+        self.amount_cents = cents;
+    }
+
+    requires_payment() is bool {
+        amount_cents > 0;
+    }
+
+    cap Catalogue {
+        code is string { catalogue_code; }
+        fee_cents is int { amount_cents; }
+    }
+}

@@ -1,0 +1,14 @@
+initial: bolts on hand=10
+partial: bolts on hand=10
+exact: bolts on hand=10
+too large after partial: unavailable
+nothing left after exact: unavailable
+original still has eight free: reserved | bolts on hand=10
+partial still has five free: reserved | bolts on hand=10
+direct above boundary: unavailable
+zero at desk: nonpositive
+negative directly: nonpositive
+empty stock: bolts on hand=0
+negative count: invalid quantities
+negative hold: invalid quantities
+over-held: invalid quantities

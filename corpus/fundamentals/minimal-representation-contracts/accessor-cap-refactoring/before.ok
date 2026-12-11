@@ -1,0 +1,27 @@
+module subscription_access;
+
+enum InvalidSubscription is Error = (invalid_period);
+
+object Subscription {
+    has opening, closing is int;
+
+    Subscription(:opening, :closing) {
+        confirm opening >= 0 && opening < closing else throw InvalidSubscription.invalid_period;
+    }
+
+    cap Period {
+        starts_at is int { opening; }
+        ends_at is int { closing; }
+    }
+}
+
+object Admission {
+    Admission();
+
+    decision(subscription is Subscription, day is int) is string {
+        let period = subscription::Period;
+        if period::starts_at <= day && day < period::ends_at {
+            "admit";
+        } else { "deny"; };
+    }
+}

@@ -1,0 +1,36 @@
+module stock_reservation;
+
+enum InvalidStock is Error = (invalid_quantity);
+enum ReservationRejected is Error = (nonpositive, unavailable);
+
+object Stock {
+    has item is string;
+    has on_hand, held is int;
+
+    Stock(:item, :on_hand, :held) {
+        confirm on_hand >= 0 && held >= 0 && held <= on_hand else throw InvalidStock.invalid_quantity;
+    }
+
+    reserve(requested is int) is ^Stock {
+        confirm requested > 0 else throw ReservationRejected.nonpositive;
+        confirm requested <= on_hand - held else throw ReservationRejected.unavailable;
+        ^held = held + requested;
+    }
+
+    cap CountSheet {
+        item is string { item; }
+        on_hand is int { on_hand; }
+        held is int { held; }
+    }
+}
+
+object ReservationDesk {
+    ReservationDesk();
+
+    reserve(stock is Stock, requested is int) is Stock {
+        let sheet = stock::CountSheet;
+        confirm requested > 0 else throw ReservationRejected.nonpositive;
+        confirm requested <= sheet::on_hand - sheet::held else throw ReservationRejected.unavailable;
+        stock.reserve(requested);
+    }
+}
