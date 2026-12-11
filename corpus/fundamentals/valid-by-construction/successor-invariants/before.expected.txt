@@ -1,0 +1,8 @@
+initial: constructed:10
+negative initial: constructor:negative initial
+remove five: successor:5
+remove ten from original: successor:0
+remove eleven from original: successor:-1
+remove zero: operation:nonpositive
+remove negative: operation:nonpositive
+original after outcomes: 10

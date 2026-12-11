@@ -1,0 +1,10 @@
+positive initial: constructed:10
+zero initial: constructed:0
+negative initial: constructor:initial balance
+partial withdrawal: successor:6
+exact withdrawal: successor:0
+too large: operation:insufficient
+zero amount: operation:nonpositive
+negative amount: operation:nonpositive
+original after outcomes: 10
+withdraw from empty successor: operation:insufficient

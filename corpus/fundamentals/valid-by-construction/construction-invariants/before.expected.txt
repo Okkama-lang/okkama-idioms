@@ -1,0 +1,12 @@
+form:positive:area:12
+direct:positive:area:12
+form:zero-width:rejected
+direct:zero-width:area:0
+form:zero-height:rejected
+direct:zero-height:area:0
+form:negative-width:rejected
+direct:negative-width:area:-8
+form:negative-height:rejected
+direct:negative-height:area:-12
+form:both-invalid:rejected
+direct:both-invalid:area:6

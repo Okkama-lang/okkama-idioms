@@ -1,0 +1,14 @@
+{
+  "kind": "example",
+  "id": "EX-0017",
+  "title": "Delayed Validation",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-003"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 macOS arm64 with the stdlib from the same release archive",
+  "rules": []
+}

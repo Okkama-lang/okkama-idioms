@@ -1,0 +1,13 @@
+empty:construction-rejected
+single:constructed
+single:minimum:7
+single:maximum:7
+mixed:constructed
+mixed:minimum:-4
+mixed:maximum:8
+negative:constructed
+negative:minimum:-9
+negative:maximum:-2
+repeated:constructed
+repeated:minimum:3
+repeated:maximum:3

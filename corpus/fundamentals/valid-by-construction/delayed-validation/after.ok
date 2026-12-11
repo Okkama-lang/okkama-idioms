@@ -1,0 +1,68 @@
+module delayed_validation_after;
+
+import "io/stdout" take Stdout;
+
+enum EmptySeries is Error = (empty);
+
+object Series {
+    has values is @int;
+
+    Series(values is @int) {
+        confirm values.size() > 0 else throw EmptySeries.empty;
+        self.values = values;
+    }
+
+    minimum() is int {
+        values.reduce(values[0]) -> smallest, value {
+            if value < smallest {
+                value;
+            }
+            else {
+                smallest;
+            };
+        };
+    }
+
+    maximum() is int {
+        values.reduce(values[0]) -> largest, value {
+            if value > largest {
+                value;
+            }
+            else {
+                largest;
+            };
+        };
+    }
+}
+
+object Examples {
+    Examples();
+
+    show(label is string, values is @int) is void {
+        let out = Stdout();
+        try {
+            let series = Series(values);
+            out.writeln(label + ":constructed");
+            try {
+                out.writeln(label + ":minimum:" + series.minimum().string());
+                out.writeln(label + ":maximum:" + series.maximum().string());
+            }
+            catch EmptySeries.empty {
+                out.writeln(label + ":action-rejected");
+            }
+        }
+        catch EmptySeries.empty {
+            out.writeln(label + ":construction-rejected");
+        }
+    }
+}
+
+main() is int {
+    let examples = Examples();
+    examples.show("empty", []);
+    examples.show("single", [7]);
+    examples.show("mixed", [8, -4, 2, 5]);
+    examples.show("negative", [-6, -2, -9]);
+    examples.show("repeated", [3, 3, 3]);
+    0;
+}

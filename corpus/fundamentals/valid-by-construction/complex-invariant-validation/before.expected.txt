@@ -1,0 +1,10 @@
+empty: constructed, arcs=0
+singleton: constructed, arcs=0
+diamond: constructed, arcs=4
+repeated arcs: constructed, arcs=2
+disconnected DAG: constructed, arcs=2
+self-loop: constructed, arcs=1
+multi-vertex cycle: constructed, arcs=3
+disconnected cycle: constructed, arcs=3
+negative endpoint: constructor:invalid endpoint
+endpoint at vertex count: constructor:invalid endpoint

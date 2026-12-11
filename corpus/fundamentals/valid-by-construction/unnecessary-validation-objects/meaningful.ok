@@ -1,0 +1,64 @@
+module unnecessary_validation_objects_meaningful;
+
+import "io/stdout" take Stdout;
+
+enum RejectedDimensions is Error = (nonpositive);
+
+object Length {
+    has centimeters is int;
+
+    Length(centimeters is int) {
+        confirm centimeters > 0 else throw RejectedDimensions.nonpositive;
+        self.centimeters = centimeters;
+    }
+
+    area_with(other is Length) is int {
+        other.area_with(centimeters);
+    }
+
+    area_with(crossing_cm is int) is int {
+        confirm crossing_cm > 0 else throw RejectedDimensions.nonpositive;
+        centimeters * crossing_cm;
+    }
+
+    scaled(factor is int) is Length {
+        confirm factor > 0 else throw RejectedDimensions.nonpositive;
+        Length(centimeters * factor);
+    }
+}
+
+object Rectangle {
+    has width, height is Length;
+
+    Rectangle(:width, :height);
+
+    area() is int {
+        width.area_with(height);
+    }
+}
+
+// A display asks for an area, never for the representation of a side.
+object Examples {
+    Examples();
+
+    line(label is string, width, height is int) is void {
+        let result = try {
+            "area-cm2:" + Rectangle(width: Length(width), height: Length(height)).area().string();
+        }
+        catch RejectedDimensions.nonpositive {
+            "rejected";
+        };
+        Stdout().writeln(label + ":" + result);
+    }
+}
+
+main() is int {
+    let examples = Examples();
+    examples.line("panel", 3, 4);
+    examples.line("rotated", 4, 3);
+    examples.line("strip", 1, 6);
+    examples.line("zero", 0, 4);
+    examples.line("negative", 1, -6);
+    Stdout().writeln("scaled-area-cm2:" + Length(3).scaled(2).area_with(Length(4)).string());
+    0;
+}

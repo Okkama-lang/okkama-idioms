@@ -1,0 +1,53 @@
+module unnecessary_validation_objects_after;
+
+import "io/stdout" take Stdout;
+
+enum RejectedDimensions is Error = (nonpositive);
+
+object Rectangle {
+    has width, height is int;
+
+    Rectangle(width, height is int) {
+        confirm width > 0 && height > 0 else throw RejectedDimensions.nonpositive;
+        self.width = width;
+        self.height = height;
+    }
+
+    area() is int {
+        width * height;
+    }
+}
+
+// A display asks for an area, never for the representation of a side.
+object Examples {
+    Examples();
+
+    area_result(rectangle is Rectangle) is string {
+        try {
+            "area-cm2:" + rectangle.area().string();
+        }
+        catch RejectedDimensions.nonpositive {
+            "action-rejected";
+        };
+    }
+
+    line(label is string, width, height is int) is void {
+        let result = try {
+            self.area_result(Rectangle(width, height));
+        }
+        catch RejectedDimensions.nonpositive {
+            "rejected";
+        };
+        Stdout().writeln(label + ":" + result);
+    }
+}
+
+main() is int {
+    let examples = Examples();
+    examples.line("panel", 3, 4);
+    examples.line("rotated", 4, 3);
+    examples.line("strip", 1, 6);
+    examples.line("zero", 0, 4);
+    examples.line("negative", 1, -6);
+    0;
+}

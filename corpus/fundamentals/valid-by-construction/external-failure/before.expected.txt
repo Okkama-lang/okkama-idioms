@@ -1,0 +1,19 @@
+available:
+effect: probe
+constructed
+effect: request
+reply within 10 ms
+finished
+unavailable:
+effect: probe
+construction-unavailable
+becomes-unavailable:
+effect: probe
+constructed
+effect: request
+request-unavailable
+finished
+invalid-configuration-up:
+construction-invalid-timeout
+invalid-configuration-down:
+construction-invalid-timeout
