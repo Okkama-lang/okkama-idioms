@@ -1,0 +1,19 @@
+{
+  "kind": "approval",
+  "id": "DEC-0008",
+  "title": "Accept OI-014: Semantic State Evolution",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-004",
+    "OI-007",
+    "OI-013"
+  ],
+  "subject": "OI-014",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/7849b7ca04df0b409682b94404393cf7b10bf200/decisions/DEC-0008.md"
+}
