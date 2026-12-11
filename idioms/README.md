@@ -9,3 +9,7 @@
 - [OI-003 — Valid by Construction](OI-003.md) · Accepted ([decision](../decisions/DEC-0003.md)).
 
 - [OI-004 — Semantic Constructors](OI-004.md) · Accepted ([decision](../decisions/DEC-0004.md)).
+
+## Object Design and Computational Efficiency
+
+- [OI-007 — Deferred Computation and Memoization](OI-007.md) · Accepted ([decision](../decisions/DEC-0005.md)).

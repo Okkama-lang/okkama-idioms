@@ -1,0 +1,13 @@
+{
+  "kind": "idiom",
+  "id": "OI-007",
+  "title": "Deferred Computation and Memoization",
+  "status": "approved",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003"
+  ],
+  "decision": "DEC-0005"
+}

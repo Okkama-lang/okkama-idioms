@@ -8,3 +8,4 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0002 — Accept OI-002: Behavioral Autonomy](DEC-0002.md).
 - [DEC-0003 — Accept OI-003: Valid by Construction](DEC-0003.md).
 - [DEC-0004 — Accept OI-004: Semantic Constructors](DEC-0004.md).
+- [DEC-0005 — Accept OI-007: Deferred Computation and Memoization](DEC-0005.md).
