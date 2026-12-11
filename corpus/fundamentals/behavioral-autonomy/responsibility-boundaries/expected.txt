@@ -1,0 +1,4 @@
+below: skip
+equal: skip
+above: notify
+same payment, higher threshold: skip

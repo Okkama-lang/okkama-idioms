@@ -1,0 +1,51 @@
+module customer_export_after;
+
+import "io/stdout" take Stdout;
+
+role NoticeConsent {
+    accepts_notices() is bool;
+}
+
+object Customer does NoticeConsent {
+    has given, family is string;
+    has account_number is int;
+    has opt_in is bool;
+
+    Customer(:given, :family, :account_number, :opt_in);
+
+    accepts_notices() is bool { opt_in; }
+
+    cap ExportRow {
+        number is int { account_number; }
+        display_name is string { given + " " + family; }
+    }
+}
+
+object ExportAdapter {
+    ExportAdapter();
+
+    export_row(row is Customer::ExportRow) is string {
+        row::number.string() + "|" + row::display_name;
+    }
+}
+
+
+object NoticeReporter {
+    NoticeReporter();
+
+    report_notice(consent is NoticeConsent) is string {
+        if consent.accepts_notices() { "enabled"; } else { "disabled"; };
+    }
+}
+
+
+main() is int {
+    let ada = Customer(given: "Ada", family: "Lovelace", account_number: 902, opt_in: true);
+    let noor = Customer(given: "Noor", family: "Al-Rashid", account_number: 903, opt_in: false);
+    let out = Stdout();
+    out.writeln("export: ", ExportAdapter().export_row(ada::ExportRow));
+    out.writeln("export: ", ExportAdapter().export_row(noor::ExportRow));
+    out.writeln("first notices: ", NoticeReporter().report_notice(ada));
+    out.writeln("second notices: ", NoticeReporter().report_notice(noor));
+    0;
+}

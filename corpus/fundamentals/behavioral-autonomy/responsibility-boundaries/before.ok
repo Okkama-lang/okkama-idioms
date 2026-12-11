@@ -1,0 +1,40 @@
+module payment_alert;
+
+import "io/stdout" take Stdout;
+
+object Payment {
+    has captured_cents is int;
+
+    Payment(:captured_cents);
+
+    amount() is int {
+        captured_cents;
+    }
+}
+
+object NotificationPolicy {
+    has threshold_cents is int;
+
+    NotificationPolicy(:threshold_cents);
+
+    message(payment is Payment) is string {
+        if payment.amount() > threshold_cents {
+            return "notify";
+        }
+        "skip";
+    }
+}
+
+main() is int {
+    let ordinary = NotificationPolicy(threshold_cents: 10000);
+    let quiet = NotificationPolicy(threshold_cents: 12000);
+    let low = Payment(captured_cents: 9999);
+    let equal = Payment(captured_cents: 10000);
+    let high = Payment(captured_cents: 10001);
+    let out = Stdout();
+    out.writeln("below: ", ordinary.message(low));
+    out.writeln("equal: ", ordinary.message(equal));
+    out.writeln("above: ", ordinary.message(high));
+    out.writeln("same payment, higher threshold: ", quiet.message(high));
+    0;
+}

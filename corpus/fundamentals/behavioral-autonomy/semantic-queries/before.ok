@@ -1,0 +1,46 @@
+module semantic_queries_before;
+
+import "io/stdout" take Stdout;
+
+object Subscription {
+    has start_day, duration_days is int;
+    has customer_permission is bool;
+
+    Subscription(:start_day, :duration_days, :customer_permission);
+
+    period_mark() is int {
+        start_day + duration_days;
+    }
+
+    permits_automatic_renewal() is bool {
+        customer_permission;
+    }
+}
+
+object RenewalCoordinator {
+    RenewalCoordinator();
+
+    next_step(subscription is Subscription, day is int) is string {
+        if !(day >= subscription.period_mark()) {
+            return "wait";
+        }
+        if subscription.permits_automatic_renewal() {
+            return "check-automatic-renewal-eligibility";
+        }
+        "ask-for-consent";
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let coordinator = RenewalCoordinator();
+    let permitted = Subscription(start_day: 10, duration_days: 5, customer_permission: true);
+    let not_permitted = Subscription(start_day: 10, duration_days: 5, customer_permission: false);
+    out.writeln("permitted-start:", coordinator.next_step(permitted, 10));
+    out.writeln("permitted-last-covered:", coordinator.next_step(permitted, 14));
+    out.writeln("permitted-first-expired:", coordinator.next_step(permitted, 15));
+    out.writeln("permitted-after:", coordinator.next_step(permitted, 16));
+    out.writeln("not-permitted-last-covered:", coordinator.next_step(not_permitted, 14));
+    out.writeln("not-permitted-first-expired:", coordinator.next_step(not_permitted, 15));
+    0;
+}

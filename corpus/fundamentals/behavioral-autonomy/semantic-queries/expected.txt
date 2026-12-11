@@ -1,0 +1,6 @@
+permitted-start:wait
+permitted-last-covered:wait
+permitted-first-expired:check-automatic-renewal-eligibility
+permitted-after:check-automatic-renewal-eligibility
+not-permitted-last-covered:wait
+not-permitted-first-expired:ask-for-consent

@@ -1,0 +1,38 @@
+module state_interpretation_before;
+
+import "io/stdout" take Stdout;
+
+object Rectangle {
+    has stored_width, stored_height is int;
+
+    Rectangle(left, bottom, right, top is int) {
+        self.stored_width = right - left;
+        self.stored_height = top - bottom;
+    }
+
+    width() is int {
+        stored_width;
+    }
+
+    height() is int {
+        stored_height;
+    }
+}
+
+object CuttingEstimate {
+    CuttingEstimate();
+
+    area_required(rectangle is Rectangle) is int {
+        rectangle.width() * rectangle.height();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let estimate = CuttingEstimate();
+    out.writeln("panel:", estimate.area_required(Rectangle(0, 0, 3, 4)).string());
+    out.writeln("translated:", estimate.area_required(Rectangle(-4, 6, -1, 10)).string());
+    out.writeln("strip:", estimate.area_required(Rectangle(4, 2, 7, 3)).string());
+    out.writeln("flat:", estimate.area_required(Rectangle(-1, 4, 5, 4)).string());
+    0;
+}

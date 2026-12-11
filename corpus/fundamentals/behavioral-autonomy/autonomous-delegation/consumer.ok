@@ -1,0 +1,16 @@
+module insurance_quote;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let standard = Policy(insured_dollars: 1000, coastal: false, bundled: false);
+    let coastal = Policy(insured_dollars: 1000, coastal: true, bundled: false);
+    let bundle = Policy(insured_dollars: 1000, coastal: false, bundled: true);
+    let both = Policy(insured_dollars: 2000, coastal: true, bundled: true);
+    out.writeln("standard: ", standard.premium().string());
+    out.writeln("coastal: ", coastal.premium().string());
+    out.writeln("bundle: ", bundle.premium().string());
+    out.writeln("both: ", both.premium().string());
+    0;
+}

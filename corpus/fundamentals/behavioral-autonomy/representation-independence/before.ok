@@ -1,0 +1,16 @@
+module directory_entry;
+
+role DirectorySearch {
+    matches_family(family is string) is bool;
+}
+
+object DirectoryEntry does DirectorySearch {
+    has given, family is string;
+    DirectoryEntry(:given, :family);
+
+    matches_family(query is string) is bool { family == query; }
+
+    cap Listing {
+        display_name is string { given + " " + family; }
+    }
+}
