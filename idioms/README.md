@@ -7,3 +7,5 @@
 - [OI-002 — Behavioral Autonomy](OI-002.md) · Accepted ([decision](../decisions/DEC-0002.md)).
 
 - [OI-003 — Valid by Construction](OI-003.md) · Accepted ([decision](../decisions/DEC-0003.md)).
+
+- [OI-004 — Semantic Constructors](OI-004.md) · Accepted ([decision](../decisions/DEC-0004.md)).
