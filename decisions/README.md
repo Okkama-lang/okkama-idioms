@@ -6,3 +6,4 @@ Use the approval template only after an explicit author decision. Pin the subjec
 
 - [DEC-0001 — Accept OI-001: Behavioral Objects](DEC-0001.md).
 - [DEC-0002 — Accept OI-002: Behavioral Autonomy](DEC-0002.md).
+- [DEC-0003 — Accept OI-003: Valid by Construction](DEC-0003.md).
