@@ -1,0 +1,44 @@
+module invoice_document_after;
+
+import "io/stdout" take Stdout;
+
+object Invoice {
+    has positions is @int;
+    has discount, tax is int;
+    Invoice(:positions, :discount, :tax);
+
+    total() is int {
+        let subtotal = positions.reduce(0) -> sum, cents { sum + cents; };
+        subtotal - discount + tax;
+    }
+
+    cap Document {
+        line_amounts is @int { positions; }
+        discount_amount is int { discount; }
+        tax_amount is int { tax; }
+    }
+}
+
+object DocumentRenderer {
+    DocumentRenderer();
+
+    render_document(document is Invoice::Document) is string {
+        let lines = document::line_amounts.map() -> cents { cents.string(); };
+        lines.join(",") + " discount=" + document::discount_amount.string() + " tax=" + document::tax_amount.string();
+    }
+}
+
+
+main() is int {
+    let ordinary = Invoice(positions: [1200, 800], discount: 150, tax: 160);
+    let no_adjustments = Invoice(positions: [499], discount: 0, tax: 0);
+    let no_charge = Invoice(positions: [300, 200], discount: 500, tax: 0);
+    let out = Stdout();
+    out.writeln("document: ", DocumentRenderer().render_document(ordinary::Document));
+    out.writeln("document: ", DocumentRenderer().render_document(no_adjustments::Document));
+    out.writeln("document: ", DocumentRenderer().render_document(no_charge::Document));
+    out.writeln("charge: ", ordinary.total().string());
+    out.writeln("charge: ", no_adjustments.total().string());
+    out.writeln("charge: ", no_charge.total().string());
+    0;
+}

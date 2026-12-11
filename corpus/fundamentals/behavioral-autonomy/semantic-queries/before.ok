@@ -1,0 +1,46 @@
+module semantic_queries_before;
+
+import "io/stdout" take Stdout;
+
+object Subscription {
+    has start_day, duration_days is int;
+    has automatic_renewal is bool;
+
+    Subscription(:start_day, :duration_days, :automatic_renewal);
+
+    period_mark() is int {
+        start_day + duration_days;
+    }
+
+    renews_automatically() is bool {
+        automatic_renewal;
+    }
+}
+
+object ServiceDesk {
+    ServiceDesk();
+
+    status_on(subscription is Subscription, day is int) is string {
+        let lifecycle = if day >= subscription.period_mark() {
+            "expired";
+        }
+        else {
+            "active";
+        };
+        lifecycle + ":" + subscription.renews_automatically().string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let desk = ServiceDesk();
+    let automatic = Subscription(start_day: 10, duration_days: 5, automatic_renewal: true);
+    let manual = Subscription(start_day: 10, duration_days: 5, automatic_renewal: false);
+    out.writeln("start:", desk.status_on(automatic, 10));
+    out.writeln("last-covered:", desk.status_on(automatic, 14));
+    out.writeln("first-expired:", desk.status_on(automatic, 15));
+    out.writeln("after:", desk.status_on(automatic, 16));
+    out.writeln("manual-active:", desk.status_on(manual, 14));
+    out.writeln("manual-expired:", desk.status_on(manual, 15));
+    0;
+}

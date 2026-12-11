@@ -1,0 +1,9 @@
+partial:70
+original:100
+exact:accepted:0
+above:rejected:insufficient
+zero:rejected:nonpositive
+negative:rejected:nonpositive
+after-rejection:70
+retry:accepted:0
+one-from-empty:rejected:insufficient

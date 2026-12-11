@@ -1,0 +1,6 @@
+start:active:true
+last-covered:active:true
+first-expired:expired:true
+after:expired:true
+manual-active:active:false
+manual-expired:expired:false

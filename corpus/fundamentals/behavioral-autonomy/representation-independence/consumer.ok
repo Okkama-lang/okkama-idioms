@@ -1,0 +1,33 @@
+module directory_entry;
+
+import "io/stdout" take Stdout;
+
+object DirectoryClient {
+    DirectoryClient();
+
+    render(view is DirectoryEntry::Listing) is string {
+        view::display_name;
+    }
+}
+
+
+object SearchReporter {
+    SearchReporter();
+
+    family_match(entry is DirectorySearch, query is string) is string {
+        if entry.matches_family(query) { "match"; } else { "no match"; };
+    }
+}
+
+
+main() is int {
+    let ada = DirectoryEntry(given: "Ada", family: "Lovelace");
+    let noor = DirectoryEntry(given: "Noor", family: "Al-Rashid");
+    let out = Stdout();
+    out.writeln("listing: ", DirectoryClient().render(ada::Listing));
+    out.writeln("listing: ", DirectoryClient().render(noor::Listing));
+    out.writeln("Ada, Lovelace: ", SearchReporter().family_match(ada, "Lovelace"));
+    out.writeln("Noor, Al-Rashid: ", SearchReporter().family_match(noor, "Al-Rashid"));
+    out.writeln("Noor, Rashid: ", SearchReporter().family_match(noor, "Rashid"));
+    0;
+}

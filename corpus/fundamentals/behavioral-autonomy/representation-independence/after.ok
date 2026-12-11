@@ -1,0 +1,27 @@
+module directory_entry;
+
+role DirectorySearch {
+    matches_family(family is string) is bool;
+}
+
+hidden object PersonName {
+    has given, family is string;
+    PersonName(:given, :family);
+
+    display_name() is string { given + " " + family; }
+    matches_family(query is string) is bool { family == query; }
+}
+
+object DirectoryEntry does DirectorySearch {
+    has name is PersonName;
+
+    DirectoryEntry(given is string, family is string) {
+        self.name = PersonName(given: given, family: family);
+    }
+
+    matches_family(query is string) is bool { name.matches_family(query); }
+
+    cap Listing {
+        display_name is string { name.display_name(); }
+    }
+}

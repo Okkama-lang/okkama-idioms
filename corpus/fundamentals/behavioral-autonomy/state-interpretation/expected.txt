@@ -1,0 +1,4 @@
+panel:12
+translated:12
+strip:3
+flat:0

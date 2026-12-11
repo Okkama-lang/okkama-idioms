@@ -1,0 +1,14 @@
+{
+  "kind": "example",
+  "id": "EX-0008",
+  "title": "State Interpretation",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-002"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 macOS arm64 with the stdlib from the same release archive",
+  "rules": []
+}

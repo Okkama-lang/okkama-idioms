@@ -1,0 +1,39 @@
+module insurance_quote;
+
+hidden object ExposureCharge {
+    ExposureCharge();
+
+    cents(insured_dollars is int, coastal is bool) is int {
+        let surcharge = if coastal {
+            500;
+        }
+        else {
+            0;
+        };
+        insured_dollars * 2 + surcharge;
+    }
+}
+
+hidden object BundleCredit {
+    BundleCredit();
+
+    cents(bundled is bool) is int {
+        if bundled {
+            return 250;
+        }
+        0;
+    }
+}
+
+object Policy {
+    has insured_dollars is int;
+    has coastal, bundled is bool;
+    has exposure = ExposureCharge();
+    has credit = BundleCredit();
+
+    Policy(:insured_dollars, :coastal, :bundled);
+
+    premium() is int {
+        2000 + exposure.cents(insured_dollars, coastal) - credit.cents(bundled);
+    }
+}

@@ -1,0 +1,4 @@
+export: 902|Ada Lovelace
+export: 903|Noor Al-Rashid
+first notices: enabled
+second notices: disabled

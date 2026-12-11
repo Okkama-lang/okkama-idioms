@@ -1,0 +1,64 @@
+module behavioral_invariants_after;
+
+import "io/stdout" take Stdout;
+
+enum WithdrawalRejected is Error = (nonpositive, insufficient);
+
+object Account {
+    has available is int;
+
+    Account(:available);
+
+    balance() is int {
+        available;
+    }
+
+    withdraw(amount is int) is ^Account {
+        confirm amount > 0 else throw WithdrawalRejected.nonpositive;
+        confirm amount <= available else throw WithdrawalRejected.insufficient;
+        ^available = available - amount;
+    }
+}
+
+object CashDesk {
+    CashDesk();
+
+    withdraw(account is Account, amount is int) is Account {
+        account.withdraw(amount);
+    }
+}
+
+object Receipt {
+    Receipt();
+
+    line(desk is CashDesk, account is Account, amount is int) is string {
+        try {
+            "accepted:" + desk.withdraw(account, amount).balance().string();
+        }
+        catch WithdrawalRejected.nonpositive {
+            "rejected:nonpositive";
+        }
+        catch WithdrawalRejected.insufficient {
+            "rejected:insufficient";
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let desk = CashDesk();
+    let receipt = Receipt();
+    let initial = Account(available: 100);
+    let first = desk.withdraw(initial, 30);
+    out.writeln("partial:", first.balance().string());
+    out.writeln("original:", initial.balance().string());
+    out.writeln("exact:", receipt.line(desk, first, 70));
+    out.writeln("above:", receipt.line(desk, first, 71));
+    out.writeln("zero:", receipt.line(desk, first, 0));
+    out.writeln("negative:", receipt.line(desk, first, -1));
+    out.writeln("after-rejection:", first.balance().string());
+    out.writeln("retry:", receipt.line(desk, first, 70));
+    let empty = desk.withdraw(first, 70);
+    out.writeln("one-from-empty:", receipt.line(desk, empty, 1));
+    0;
+}

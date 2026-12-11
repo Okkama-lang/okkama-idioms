@@ -1,0 +1,4 @@
+standard: 4000
+coastal: 4500
+bundle: 3750
+both: 6250

@@ -1,0 +1,6 @@
+document: 1200,800 discount=150 tax=160
+document: 499 discount=0 tax=0
+document: 300,200 discount=500 tax=0
+charge: 2010
+charge: 499
+charge: 0
