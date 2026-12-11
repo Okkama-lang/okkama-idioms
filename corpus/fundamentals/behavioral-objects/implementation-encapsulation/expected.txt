@@ -1,0 +1,6 @@
+1 g: 325 cents
+499 g: 325 cents
+500 g: 325 cents
+501 g: 450 cents
+1000 g: 450 cents
+1001 g: 575 cents

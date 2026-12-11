@@ -1,0 +1,27 @@
+module arity_overloading_before;
+
+import "io/stdout" take Stdout;
+
+object RoomTariff {
+    has per_room_hour is int;
+
+    RoomTariff(:per_room_hour);
+
+    quote_one_room(hours is int) is int {
+        self.quote_rooms(hours, 1);
+    }
+
+    quote_rooms(hours, rooms is int) is int {
+        per_room_hour * hours * rooms;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let tariff = RoomTariff(per_room_hour: 1250);
+    out.writeln("one-default:", tariff.quote_one_room(4).string());
+    out.writeln("one-explicit:", tariff.quote_rooms(4, 1).string());
+    out.writeln("three:", tariff.quote_rooms(4, 3).string());
+    out.writeln("two-one-hour:", tariff.quote_rooms(1, 2).string());
+    0;
+}

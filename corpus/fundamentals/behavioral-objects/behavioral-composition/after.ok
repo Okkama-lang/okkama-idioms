@@ -1,0 +1,42 @@
+module parcel_quote;
+import "io/stdout" take Stdout;
+
+hidden object DeliveryTariff {
+    DeliveryTariff();
+
+    cents(weight is int) is int {
+        if weight <= 2 { return 450; }
+        450 + (weight - 2) * 120;
+    }
+}
+
+hidden object ProtectivePacking {
+    ProtectivePacking();
+
+    cents(fragile is bool) is int {
+        if fragile { return 175; }
+        0;
+    }
+}
+
+object ParcelQuote {
+    has delivery = DeliveryTariff();
+    has packing = ProtectivePacking();
+
+    ParcelQuote();
+
+    cents(weight is int, fragile is bool) is int {
+        delivery.cents(weight) + packing.cents(fragile);
+    }
+}
+
+main() is int {
+    let quote = ParcelQuote();
+    let out = Stdout();
+    out.writeln("light: ", quote.cents(1, false).string());
+    out.writeln("cutoff: ", quote.cents(2, false).string());
+    out.writeln("over: ", quote.cents(3, false).string());
+    out.writeln("fragile: ", quote.cents(2, true).string());
+    out.writeln("both: ", quote.cents(5, true).string());
+    0;
+}

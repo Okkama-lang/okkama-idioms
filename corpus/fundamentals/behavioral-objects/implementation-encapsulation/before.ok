@@ -1,0 +1,25 @@
+module parcel_quote_before;
+
+import "io/stdout" take Stdout;
+
+object ParcelTariff {
+    ParcelTariff();
+
+    rounded_steps(grams is int) is int {
+        ((grams + 499) / 500).int();
+    }
+
+    price_steps(steps is int) is int {
+        325 + (steps - 1) * 125;
+    }
+}
+
+main() is int {
+    let tariff = ParcelTariff();
+    let out = Stdout();
+    for [1, 499, 500, 501, 1000, 1001] -> grams {
+        let cents = tariff.price_steps(tariff.rounded_steps(grams));
+        out.writeln(grams.string(), " g: ", cents.string(), " cents");
+    }
+    0;
+}

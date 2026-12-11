@@ -1,0 +1,5 @@
+light: 450
+cutoff: 450
+over: 570
+fragile: 625
+both: 985

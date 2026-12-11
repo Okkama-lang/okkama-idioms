@@ -1,0 +1,51 @@
+module type_overloading_after;
+
+import "io/stdout" take Stdout;
+
+object Parcel {
+    has grams is int;
+
+    Parcel(:grams);
+
+    weight_in_grams() is int {
+        grams;
+    }
+}
+
+object Pallet {
+    has payload_grams, tare_grams is int;
+
+    Pallet(:payload_grams, :tare_grams);
+
+    weight_in_grams() is int {
+        payload_grams + tare_grams;
+    }
+}
+
+object DepotTariff {
+    DepotTariff();
+
+    quote(item is Parcel) is int {
+        self.shipping_minor_units(item.weight_in_grams(), 200);
+    }
+
+    quote(item is Pallet) is int {
+        self.shipping_minor_units(item.weight_in_grams(), 800);
+    }
+
+    hidden shipping_minor_units(grams, handling_fee is int) is int {
+        handling_fee + 2 * grams;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let tariff = DepotTariff();
+    let small = Parcel(grams: 300);
+    let large = Pallet(payload_grams: 2500, tare_grams: 500);
+    let light = Pallet(payload_grams: 100, tare_grams: 200);
+    out.writeln("parcel:", tariff.quote(small).string());
+    out.writeln("pallet:", tariff.quote(large).string());
+    out.writeln("pallet-same-weight:", tariff.quote(light).string());
+    0;
+}
