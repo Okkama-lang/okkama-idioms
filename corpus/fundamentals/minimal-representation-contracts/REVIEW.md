@@ -29,3 +29,13 @@ Temporary changes were made in disposable copies, not committed. Both release ki
 ## Limits
 
 No Linux, Okkama 0.8, canonical classification, or production compatibility claim. Checks establish these fixtures' outputs and compiler diagnostics, not the correctness of every cap or a universal guarantee of purity.
+
+## Independent architecture review
+
+**Reviewer:** OI-IR-06, independent of implementation. **Reviewed snapshot:** [`26ecf0355a23adc4c94971b15b4bc9cac4952d24`](https://github.com/Okkama-lang/okkama-idioms/commit/26ecf0355a23adc4c94971b15b4bc9cac4952d24). **Disposition:** no blocking findings; recommend as candidates, not for canonical promotion.
+
+The reviewer used a fresh source archive of the exact commit and separately extracted both checksum-verified macOS arm64 release kits. They reproduced all 21 builds and SPB checks, 42 candidate stdout comparisons, the legal control in both modes, and all three focused rejections per release. The shared-source hashes matched. Catalog validation (7 templates, 65 records), 10 unit tests, the clean diff check and ten proposed/candidate metadata records passed.
+
+Two preliminary findings were resolved before this exact revision: EX-0044 preserves the existing AccountExport and demonstrates its separate audit use, while narrowing only the renderer's interface; EX-0049's printer accepts Statement only, with code that requires Invoice moved into the scenario fixture. The review also confirmed that EX-0050 preserves a legitimate report cap, EX-0051 explicitly removes an unjustified period cap, and EX-0052 trims the stock report without weakening the invariant on direct reservation. EX-0053 aggregates for an independent cross-payment report, and does not implement Payment's threshold behavior inside the ledger.
+
+This record was added after review; the examples, oracles and replay tool did not change after the reviewed snapshot. Author review and the pinned 0.8 canonical workflow are separate.
