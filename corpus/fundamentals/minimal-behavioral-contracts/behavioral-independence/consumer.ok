@@ -35,5 +35,22 @@ main() is int {
         Quota(limit: 10, consumed: 11);
         "excess consumption accepted";
     } catch InvalidQuota.consumed { "excess consumption rejected"; });
+    // The booking flow commits seats through the concrete contract; its
+    // preliminary queries still go through SeatRequest and QuotaChecking.
+    let booked = partial.reserve(2);
+    out.writeln("4 after booking 2: ", request.decision(booked, 4));
+    out.writeln("5 after booking 2: ", request.decision(booked, 5));
+    let full = booked.reserve(4);
+    out.writeln("1 after booking remaining 4: ", request.decision(full, 1));
+    out.writeln(try {
+        let unexpected = full.reserve(1);
+        "reservation past capacity accepted, one more: " + request.decision(unexpected, 1);
+    } catch ReservationFailure.unavailable { "reservation past capacity rejected"; });
+    out.writeln(try {
+        let unexpected = partial.reserve(0);
+        "zero reservation accepted, one more: " + request.decision(unexpected, 1);
+    } catch ReservationFailure.nonpositive { "zero reservation rejected"; });
+    out.writeln("6 from original after bookings: ", request.decision(partial, 6));
+    out.writeln("4 from intermediate after final booking: ", request.decision(booked, 4));
     0;
 }

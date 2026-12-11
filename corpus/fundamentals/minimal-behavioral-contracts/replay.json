@@ -232,6 +232,28 @@
         "Role \"Renderable\" has no action \"publish\""
       ]
     ],
+    "EX-0059": [
+      [
+        [
+          "contract.ok",
+          "implementation-a.ok",
+          "reject-preliminary-reservation.ok"
+        ],
+        "reject-preliminary-reservation.ok",
+        5,
+        "Role \"QuotaChecking\" has no action \"reserve\""
+      ],
+      [
+        [
+          "contract.ok",
+          "implementation-b.ok",
+          "reject-preliminary-reservation.ok"
+        ],
+        "reject-preliminary-reservation.ok",
+        5,
+        "Role \"QuotaChecking\" has no action \"reserve\""
+      ]
+    ],
     "EX-0060": [
       [
         [

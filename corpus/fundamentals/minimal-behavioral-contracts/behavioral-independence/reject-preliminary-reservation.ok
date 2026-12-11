@@ -1,0 +1,7 @@
+module workshop_quota;
+
+main() is int {
+    let quota is QuotaChecking = Quota(limit: 10, consumed: 4);
+    let next_quota = quota.reserve(1);
+    0;
+}

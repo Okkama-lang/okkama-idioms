@@ -11,4 +11,10 @@ object Quota does QuotaChecking {
     permits(requested is int) is bool {
         requested > 0 && requested <= limit - consumed;
     }
+
+    reserve(requested is int) is ^Quota {
+        if requested <= 0 { throw ReservationFailure.nonpositive; }
+        if !self.permits(requested) { throw ReservationFailure.unavailable; }
+        ^consumed = consumed + requested;
+    }
 }

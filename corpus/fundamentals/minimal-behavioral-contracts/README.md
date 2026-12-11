@@ -8,8 +8,8 @@
 | EX-0055 | [Unnecessary abstraction](unnecessary-abstraction/EX-0055.md) | Keep the concrete square when there is no independent contract to abstract. |
 | EX-0056 | [Multiple behavioral contracts](multiple-behavioral-contracts/EX-0056.md) | Narrow the same starting account differently for different consumers; successors don't update other references. |
 | EX-0057 | [Role granularity and reuse](role-granularity-and-reuse/EX-0057.md) | Share one rendering contract; allow legitimate overlap with a cohesive review contract. |
-| EX-0058 | [Semantic polymorphism](semantic-polymorphism/EX-0058.md) | Aggregate areas in the same units; a matching signature and explicit conformance don't make different units interchangeable. |
-| EX-0059 | [Behavioral independence](behavioral-independence/EX-0059.md) | Change quota storage without changing construction, the role, or the shared consumer. |
+| EX-0058 | [Semantic polymorphism](semantic-polymorphism/EX-0058.md) | Use a role for physical areas in the same units; keep the unrelated pixel-area operation on the concrete image. |
+| EX-0059 | [Behavioral independence](behavioral-independence/EX-0059.md) | Let preliminary checks see only eligibility, while booking can reserve seats; keep both contracts when quota storage changes. |
 | EX-0060 | [Result contract narrowing](result-contract-narrowing/EX-0060.md) | A one-action source can widen access via its result; return a narrower role when that is enough. |
 | EX-0061 | [Successor boundary preservation](successor-boundary-preservation/EX-0061.md) | Inferred successor results preserve the restricted behavioral interface. |
 | EX-0062 | [Narrowed object composition](narrowed-object-composition/EX-0062.md) | Evolve a composed collaborator through its narrow role while preserving both objects' policies. |
