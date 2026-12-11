@@ -1,0 +1,39 @@
+module subscription_contracts;
+
+enum InvalidSubscription is Error = (customer, plan, start, term, price);
+
+role SubscriptionAccess {
+    active_on(day is int) is bool;
+}
+
+object Subscription does SubscriptionAccess {
+    has customer_ref, plan_label is string;
+    has start_day, duration_days, quoted_cents is int;
+
+    Subscription(customer is string, plan is string, starts_day is int, term_days is int, cycle_price_cents is int) {
+        confirm customer != "" else throw InvalidSubscription.customer;
+        confirm plan != "" else throw InvalidSubscription.plan;
+        confirm starts_day >= 0 else throw InvalidSubscription.start;
+        confirm term_days > 0 else throw InvalidSubscription.term;
+        confirm cycle_price_cents >= 0 else throw InvalidSubscription.price;
+        customer_ref = customer;
+        plan_label = plan;
+        start_day = starts_day;
+        duration_days = term_days;
+        quoted_cents = cycle_price_cents;
+    }
+
+    active_on(day is int) is bool {
+        day >= start_day && day - start_day < duration_days;
+    }
+
+    cap Summary {
+        account_ref is string { customer_ref; }
+        plan_name is string { plan_label; }
+    }
+
+    cap BillingView {
+        account_ref is string { customer_ref; }
+        cycle_charge_cents is int { quoted_cents; }
+    }
+}

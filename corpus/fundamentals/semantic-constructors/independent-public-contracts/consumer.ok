@@ -1,0 +1,82 @@
+module subscription_contracts;
+
+import "io/stdout" take Stdout;
+
+object AccessDesk {
+    AccessDesk();
+
+    admit(access is SubscriptionAccess, day is int) is string {
+        if access.active_on(day) { "granted"; } else { "denied"; };
+    }
+}
+
+object CustomerSummary {
+    CustomerSummary();
+
+    render(summary is Subscription::Summary) is string {
+        let account is string = summary::account_ref;
+        let plan is string = summary::plan_name;
+        account + " / " + plan;
+    }
+}
+
+object BillingStatement {
+    BillingStatement();
+
+    render(line is Subscription::BillingView) is string {
+        let account is string = line::account_ref;
+        let amount is int = line::cycle_charge_cents;
+        account + " / " + amount.string() + " cents";
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    probe(label is string, customer is string, plan is string, start is int, term is int, price is int) is void {
+        let outcome = try {
+            Subscription(customer: customer, plan: plan, starts_day: start, term_days: term, cycle_price_cents: price);
+            "constructed";
+        }
+        catch InvalidSubscription.customer { "invalid customer"; }
+        catch InvalidSubscription.plan { "invalid plan"; }
+        catch InvalidSubscription.start { "invalid start"; }
+        catch InvalidSubscription.term { "invalid term"; }
+        catch InvalidSubscription.price { "invalid price"; };
+        Stdout().writeln(label, ": ", outcome);
+    }
+}
+
+main() is int {
+    let short_term = Subscription(
+        customer: "member-42", plan: "studio", starts_day: 10, term_days: 7, cycle_price_cents: 2400
+    );
+    let long_term = Subscription(
+        customer: "member-42", plan: "studio", starts_day: 10, term_days: 10, cycle_price_cents: 3100
+    );
+    let out = Stdout();
+    let desk = AccessDesk();
+    out.writeln("short term day 9: ", desk.admit(short_term, 9));
+    out.writeln("short term day 10: ", desk.admit(short_term, 10));
+    out.writeln("short term day 16: ", desk.admit(short_term, 16));
+    out.writeln("short term day 17: ", desk.admit(short_term, 17));
+    out.writeln("long term day 17: ", desk.admit(long_term, 17));
+    out.writeln("long term day 19: ", desk.admit(long_term, 19));
+    out.writeln("long term day 20: ", desk.admit(long_term, 20));
+    let summary = CustomerSummary();
+    out.writeln("short summary: ", summary.render(short_term::Summary));
+    out.writeln("long summary: ", summary.render(long_term::Summary));
+    let bill = BillingStatement();
+    out.writeln("short billing: ", bill.render(short_term::BillingView));
+    out.writeln("long billing: ", bill.render(long_term::BillingView));
+
+    let fixture = Fixture();
+    fixture.probe("first day / free", "member-42", "studio", 0, 1, 0);
+    fixture.probe("empty customer", "", "studio", 0, 1, 0);
+    fixture.probe("empty plan", "member-42", "", 0, 1, 0);
+    fixture.probe("negative start", "member-42", "studio", -1, 1, 0);
+    fixture.probe("zero term", "member-42", "studio", 0, 0, 0);
+    fixture.probe("negative term", "member-42", "studio", 0, -1, 0);
+    fixture.probe("negative price", "member-42", "studio", 0, 1, -1);
+    0;
+}

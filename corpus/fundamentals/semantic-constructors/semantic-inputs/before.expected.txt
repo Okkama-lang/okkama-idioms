@@ -1,0 +1,22 @@
+page 1 size 20 -1: false
+page 1 size 20 0: true
+page 1 size 20 19: true
+page 1 size 20 20: false
+page 3 size 20 39: false
+page 3 size 20 40: true
+page 3 size 20 50: true
+page 3 size 20 59: true
+page 3 size 20 60: false
+page 3 size 20 75: false
+page 2 size 3 2: false
+page 2 size 3 3: true
+page 2 size 3 5: true
+page 2 size 3 6: false
+page 2 size 1 0: false
+page 2 size 1 1: true
+page 2 size 1 2: false
+zero page: invalid page
+negative page: invalid page
+zero size: invalid size
+negative size: invalid size
+inconsistent offset: inconsistent offset

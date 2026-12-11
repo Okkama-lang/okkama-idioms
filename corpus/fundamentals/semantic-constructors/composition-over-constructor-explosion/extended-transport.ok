@@ -1,0 +1,16 @@
+module client_construction;
+
+import "io/stdout" take Stdout;
+
+object RelayTransport does Transport {
+    RelayTransport();
+
+    request(endpoint is Endpoint, timeout_ms is int, attempt is int) is bool {
+        Stdout().writeln("relay attempt ", attempt.string(), " timeout ", timeout_ms.string(), " ms");
+        match endpoint {
+            case Endpoint.ready { true; }
+            case Endpoint.flaky { true; }
+            case Endpoint.down { false; }
+        }
+    }
+}

@@ -1,0 +1,45 @@
+module meaningful_defaults;
+
+import "io/stdout" take Stdout;
+
+object PageSamples {
+    PageSamples();
+
+    membership(label is string, request is PageRequest, positions is @int) is void {
+        let results is @string = positions.map() -> position {
+            request.includes(position).string();
+        };
+        Stdout().writeln(label, ": ", results.join(","));
+    }
+
+    explicit_size(label is string, size is int) is void {
+        let request = try { PageRequest(page: 3, size: size); }
+            catch InvalidPage.size {
+                Stdout().writeln(label, ": rejected(size)");
+                return;
+            };
+        if request.includes(50) {
+            Stdout().writeln(label, ": accepted at index 50");
+        } else {
+            Stdout().writeln(label, ": accepted without index 50");
+        }
+    }
+}
+
+main() is int {
+    let samples = PageSamples();
+    let default_probes = [49, 50, 74, 100, 149, 150];
+    samples.membership("omitted", PageRequest(page: 3), default_probes);
+    samples.membership("explicit 25", PageRequest(page: 3, size: 25), default_probes);
+    samples.membership("explicit 10", PageRequest(page: 3, size: 10), [19, 20, 29, 30]);
+    samples.explicit_size("zero", 0);
+    samples.explicit_size("minus one", -1);
+    samples.explicit_size("other negative", -2);
+    let invalid_page = try {
+        let unused = PageRequest(page: 0);
+        "accepted";
+    }
+    catch InvalidPage.page { "rejected(page)"; };
+    Stdout().writeln("zero page: ", invalid_page);
+    0;
+}

@@ -1,0 +1,116 @@
+module named_arguments;
+
+import "io/stdout" take Stdout;
+import "time/clock" take Instant;
+import "time/duration" take Duration;
+
+enum InvalidRetry is Error = (schedule, read_budget);
+enum InvalidFence is Error = (negative);
+
+object RetrySchedule {
+    has first_delay_ms, increase_ms, ceiling_ms, retries is int;
+
+    RetrySchedule(first_delay_ms, increase_ms, ceiling_ms, retries is int) {
+        confirm first_delay_ms > 0 && increase_ms > 0 && ceiling_ms >= first_delay_ms && retries > 0
+            else throw InvalidRetry.schedule;
+        self.first_delay_ms = first_delay_ms;
+        self.increase_ms = increase_ms;
+        self.ceiling_ms = ceiling_ms;
+        self.retries = retries;
+    }
+
+    // A rejected retry has no delay, not a delay of zero.
+    wait_for(retry is int) is Maybe<int> {
+        if retry < 1 || retry > retries {
+            return Maybe<int>.none;
+        }
+        let delay = first_delay_ms + (retry - 1) * increase_ms;
+        if delay > ceiling_ms { Maybe.some(ceiling_ms); }
+        else { Maybe.some(delay); };
+    }
+}
+
+object ReadBudget {
+    has reads, bytes is int;
+
+    ReadBudget(max_reads, max_bytes is int) {
+        confirm max_reads > 0 && max_bytes > 0 else throw InvalidRetry.read_budget;
+        reads = max_reads;
+        bytes = max_bytes;
+    }
+
+    allows(cumulative_reads, cumulative_bytes is int) is bool {
+        cumulative_reads >= 0 && cumulative_reads <= reads &&
+            cumulative_bytes >= 0 && cumulative_bytes <= bytes;
+    }
+}
+
+object SequenceFence {
+    has first_sequence is int;
+
+    SequenceFence(:first_sequence) {
+        confirm first_sequence >= 0 else throw InvalidFence.negative;
+    }
+
+    allows(sequence is int) is bool {
+        sequence >= first_sequence;
+    }
+}
+
+object Cases {
+    Cases();
+
+    show(label is string, schedule is RetrySchedule) is void {
+        let out = Stdout();
+        for [0, 1, 2, 3, 4, 5] -> retry {
+            let decision = match schedule.wait_for(retry) {
+                case Maybe.some(delay) { delay.string() + "ms"; }
+                case Maybe.none { "denied"; }
+            };
+            out.writeln(label, " ", retry.string(), " => ", decision);
+        }
+    }
+}
+
+object Expiry {
+    has deadline is Instant;
+
+    Expiry(start is Instant, lifetime is Duration) {
+        deadline = start + lifetime;
+    }
+
+    reached(now is Instant) is bool {
+        now >= deadline;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let minute = Duration(60.rat());
+    let start = Instant(origin: Duration(seconds: 0.rat()));
+    out.writeln("duration arithmetic: ", (minute + Duration(30.rat())).nanoseconds().string());
+
+    // Position is clear with two different typed values: shift epoch by a duration.
+    // This constructor's behavior is an expiry check, not a timestamp getter.
+    let expiry = Expiry(start, minute);
+    out.writeln("expiry: ", expiry.reached(start).string(), "/", expiry.reached(start + minute).string());
+
+    let budget = ReadBudget(max_reads: 3, max_bytes: 5000);
+    out.writeln("read budget: ", budget.allows(3, 5000).string(), "/",
+        budget.allows(4, 5000).string(), "/", budget.allows(3, 5001).string());
+
+    let cases = Cases();
+    cases.show("positional", RetrySchedule(100, 150, 400, 4));
+    cases.show("named", RetrySchedule(first_delay_ms: 100, increase_ms: 150, ceiling_ms: 400, retries: 4));
+
+    let rejected = try {
+        let unused = RetrySchedule(first_delay_ms: 401, increase_ms: 150, ceiling_ms: 400, retries: 4);
+        "accepted";
+    }
+    catch InvalidRetry.schedule { "rejected"; };
+    out.writeln("invalid schedule: ", rejected);
+
+    let fence = SequenceFence(first_sequence: 8);
+    out.writeln("sequence fence: ", fence.allows(7).string(), "/", fence.allows(8).string());
+    0;
+}

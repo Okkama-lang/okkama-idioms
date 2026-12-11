@@ -1,0 +1,46 @@
+module image_region;
+
+import "io/stdout" take Stdout;
+
+object RegionFixture {
+    RegionFixture();
+
+    rejected_dimensions(label is string, width, height is int) is void {
+        let region = try {
+            ImageRegion(left: 10, top: 20, width: width, height: height);
+        }
+        catch InvalidRegion.nonpositive_dimensions {
+            Stdout().writeln(label, ": construction-rejected");
+            return;
+        };
+        Stdout().writeln(label, ": construction-accepted");
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let region = ImageRegion(left: 10, top: 20, width: 100, height: 50);
+    out.writeln("area: ", region.area().string());
+    out.writeln("inside: ", region.contains(x: 50, y: 40).string());
+    out.writeln("left edge: ", region.contains(x: 10, y: 40).string());
+    out.writeln("top edge: ", region.contains(x: 50, y: 20).string());
+    out.writeln("right edge: ", region.contains(x: 110, y: 40).string());
+    out.writeln("bottom edge: ", region.contains(x: 50, y: 70).string());
+    out.writeln("origin corner: ", region.contains(x: 10, y: 20).string());
+    out.writeln("last inside corner: ", region.contains(x: 109, y: 69).string());
+    out.writeln("exclusive corner: ", region.contains(x: 110, y: 70).string());
+    out.writeln("outside left: ", region.contains(x: 9, y: 40).string());
+    out.writeln("outside top: ", region.contains(x: 50, y: 19).string());
+    out.writeln("outside right: ", region.contains(x: 111, y: 40).string());
+    out.writeln("outside bottom: ", region.contains(x: 50, y: 71).string());
+    let unit = ImageRegion(left: -3, top: -2, width: 1, height: 1);
+    out.writeln("unit area: ", unit.area().string());
+    out.writeln("negative origin: ", unit.contains(x: -3, y: -2).string());
+    out.writeln("unit right edge: ", unit.contains(x: -2, y: -2).string());
+    let fixture = RegionFixture();
+    fixture.rejected_dimensions("zero width", 0, 50);
+    fixture.rejected_dimensions("negative width", -1, 50);
+    fixture.rejected_dimensions("zero height", 100, 0);
+    fixture.rejected_dimensions("negative height", 100, -1);
+    0;
+}

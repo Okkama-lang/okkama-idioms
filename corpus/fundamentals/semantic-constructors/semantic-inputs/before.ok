@@ -1,0 +1,64 @@
+module page_window;
+
+import "io/stdout" take Stdout;
+
+enum InvalidPageWindow is Error = (page, size, offset);
+
+object PageWindow {
+    has start, count is int;
+
+    PageWindow(page, size, offset is int) {
+        confirm page > 0 else throw InvalidPageWindow.page;
+        confirm size > 0 else throw InvalidPageWindow.size;
+        confirm offset == (page - 1) * size else throw InvalidPageWindow.offset;
+        self.start = offset;
+        self.count = size;
+    }
+
+    contains(index is int) is bool {
+        index >= start && index - start < count;
+    }
+}
+
+object PageFixture {
+    PageFixture();
+
+    show(label is string, window is PageWindow, indices is @int) is void {
+        for indices -> index {
+            Stdout().writeln(label, " ", index.string() + ": " + window.contains(index).string());
+        }
+    }
+
+    rejected(label is string, page, size, offset is int) is void {
+        let window = try {
+            PageWindow(page: page, size: size, offset: offset);
+        }
+        catch InvalidPageWindow.page {
+            Stdout().writeln(label, ": invalid page");
+            return;
+        }
+        catch InvalidPageWindow.size {
+            Stdout().writeln(label, ": invalid size");
+            return;
+        }
+        catch InvalidPageWindow.offset {
+            Stdout().writeln(label, ": inconsistent offset");
+            return;
+        };
+        Stdout().writeln(label, ": construction-accepted");
+    }
+}
+
+main() is int {
+    let fixture = PageFixture();
+    fixture.show("page 1 size 20", PageWindow(page: 1, size: 20, offset: 0), [-1, 0, 19, 20]);
+    fixture.show("page 3 size 20", PageWindow(page: 3, size: 20, offset: 40), [39, 40, 50, 59, 60, 75]);
+    fixture.show("page 2 size 3", PageWindow(page: 2, size: 3, offset: 3), [2, 3, 5, 6]);
+    fixture.show("page 2 size 1", PageWindow(page: 2, size: 1, offset: 1), [0, 1, 2]);
+    fixture.rejected("zero page", 0, 20, 0);
+    fixture.rejected("negative page", -1, 20, 0);
+    fixture.rejected("zero size", 1, 0, 0);
+    fixture.rejected("negative size", 1, -1, 0);
+    fixture.rejected("inconsistent offset", 3, 20, 75);
+    0;
+}

@@ -1,0 +1,17 @@
+duration arithmetic: 90000000000
+expiry: false/true
+read budget: true/false/false
+positional 0 => denied
+positional 1 => 100ms
+positional 2 => 250ms
+positional 3 => 400ms
+positional 4 => 400ms
+positional 5 => denied
+named 0 => denied
+named 1 => 100ms
+named 2 => 250ms
+named 3 => 400ms
+named 4 => 400ms
+named 5 => denied
+invalid schedule: rejected
+sequence fence: false/true

@@ -1,0 +1,64 @@
+module client_construction;
+
+import "cell" take Cell;
+import "io/stdout" take Stdout;
+
+enum InvalidClient is Error = (timeout, retry_budget);
+enum Endpoint = (ready, flaky, down);
+
+role Transport {
+    request(endpoint is Endpoint, timeout_ms is int, attempt is int) is bool;
+}
+
+role RetryPolicy {
+    retry_after(failed_attempt is int) is bool;
+}
+
+object DirectTransport does Transport {
+    DirectTransport();
+
+    request(endpoint is Endpoint, timeout_ms is int, attempt is int) is bool {
+        Stdout().writeln("direct attempt ", attempt.string(), " timeout ", timeout_ms.string(), " ms");
+        match endpoint {
+            case Endpoint.ready { true; }
+            case Endpoint.flaky { attempt >= 2; }
+            case Endpoint.down { false; }
+        }
+    }
+}
+
+object RetryBudget does RetryPolicy {
+    has budget is int;
+
+    RetryBudget(additional_attempts is int) {
+        confirm additional_attempts >= 0 else throw InvalidClient.retry_budget;
+        budget = additional_attempts;
+    }
+
+    retry_after(failed_attempt is int) is bool {
+        failed_attempt <= budget;
+    }
+}
+
+object UserAgent {
+    has timeout is int;
+    has route is Transport;
+    has policy is RetryPolicy;
+
+    UserAgent(transport is Transport, retry_policy is RetryPolicy, timeout_ms is int = 10) {
+        confirm timeout_ms > 0 else throw InvalidClient.timeout;
+        timeout = timeout_ms;
+        route = transport;
+        policy = retry_policy;
+    }
+
+    fetch(endpoint is Endpoint) is string {
+        let attempt_number = Cell(1);
+        loop {
+            let attempt = attempt_number.value();
+            last "reply" if route.request(endpoint, timeout, attempt);
+            last "unavailable" if !policy.retry_after(attempt);
+            attempt_number.replace(attempt + 1);
+        };
+    }
+}

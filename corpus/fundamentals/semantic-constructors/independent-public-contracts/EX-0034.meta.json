@@ -1,0 +1,17 @@
+{
+  "kind": "example",
+  "id": "EX-0034",
+  "title": "Independent Public Contracts",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-004"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlib",
+  "rules": []
+}

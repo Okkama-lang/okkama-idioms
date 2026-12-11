@@ -1,0 +1,18 @@
+short term day 9: denied
+short term day 10: granted
+short term day 16: granted
+short term day 17: denied
+long term day 17: granted
+long term day 19: granted
+long term day 20: denied
+short summary: member-42 / studio
+long summary: member-42 / studio
+short billing: member-42 / 2400 cents
+long billing: member-42 / 3100 cents
+first day / free: constructed
+empty customer: invalid customer
+empty plan: invalid plan
+negative start: invalid start
+zero term: invalid term
+negative term: invalid term
+negative price: invalid price

@@ -1,0 +1,16 @@
+module retry_policy;
+
+enum InvalidRetryPolicy is Error = (nonpositive_limit);
+
+object RetryPolicy {
+    has retries_after_first is int;
+
+    RetryPolicy(max_attempts is int) {
+        confirm max_attempts > 0 else throw InvalidRetryPolicy.nonpositive_limit;
+        self.retries_after_first = max_attempts - 1;
+    }
+
+    permits(attempt is int) is bool {
+        attempt > 0 && attempt - 1 <= retries_after_first;
+    }
+}

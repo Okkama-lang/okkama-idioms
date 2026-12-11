@@ -1,0 +1,20 @@
+area: 5000
+inside: true
+left edge: true
+top edge: true
+right edge: false
+bottom edge: false
+origin corner: true
+last inside corner: true
+exclusive corner: false
+outside left: false
+outside top: false
+outside right: false
+outside bottom: false
+unit area: 1
+negative origin: true
+unit right edge: false
+zero width: construction-rejected
+negative width: construction-rejected
+zero height: construction-rejected
+negative height: construction-rejected

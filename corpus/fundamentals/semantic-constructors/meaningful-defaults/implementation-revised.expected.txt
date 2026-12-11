@@ -1,0 +1,7 @@
+omitted: false,false,false,true,true,false
+explicit 25: false,true,true,false,false,false
+explicit 10: false,true,true,false
+zero: rejected(size)
+minus one: rejected(size)
+other negative: rejected(size)
+zero page: rejected(page)

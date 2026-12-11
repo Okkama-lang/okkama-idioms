@@ -1,0 +1,55 @@
+module client_construction;
+
+import "io/stdout" take Stdout;
+
+object Fixture {
+    Fixture();
+
+    run(label is string, client is UserAgent, endpoint is Endpoint) is void {
+        let out = Stdout();
+        out.writeln(label, ": constructed");
+        let result = client.fetch(endpoint);
+        out.writeln(label, ": ", result);
+    }
+
+    bad_timeout() is string {
+        try {
+            UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: 0), timeout_ms: 0);
+            "constructed";
+        }
+        catch InvalidClient.timeout { "invalid timeout"; };
+    }
+
+    bad_timeout_with_retry() is string {
+        try {
+            UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: 1), timeout_ms: 0);
+            "constructed";
+        }
+        catch InvalidClient.timeout { "invalid timeout with retry"; };
+    }
+
+    bad_budget() is string {
+        try {
+            UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: -1));
+            "constructed";
+        }
+        catch InvalidClient.retry_budget { "invalid retry budget"; };
+    }
+}
+
+main() is int {
+    let fixture = Fixture();
+    let standard = UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: 0));
+    let limited = UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: 0), timeout_ms: 6);
+    let retrying = UserAgent(transport: DirectTransport(), retry_policy: RetryBudget(additional_attempts: 1));
+
+    fixture.run("ready", standard, Endpoint.ready);
+    fixture.run("flaky without retry", limited, Endpoint.flaky);
+    fixture.run("flaky with retry", retrying, Endpoint.flaky);
+    fixture.run("down with retry", retrying, Endpoint.down);
+    fixture.run("ready with retry", retrying, Endpoint.ready);
+    Stdout().writeln(fixture.bad_timeout());
+    Stdout().writeln(fixture.bad_timeout_with_retry());
+    Stdout().writeln(fixture.bad_budget());
+    0;
+}
