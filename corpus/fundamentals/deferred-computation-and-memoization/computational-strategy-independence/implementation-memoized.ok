@@ -1,0 +1,21 @@
+module reconciliation_batch;
+
+enum InvalidBatch is Error = (no_entries);
+
+role BatchSummary {
+    net_change() is int;
+}
+
+object PostingBatch does BatchSummary {
+    has entries is @int;
+
+    PostingBatch(entries is @int) {
+        confirm entries.size() > 0 else throw InvalidBatch.no_entries;
+        self.entries = entries;
+    }
+
+    net_change() is int {
+        once let total = entries.reduce(0) -> sum, entry { sum + entry; };
+        total;
+    }
+}

@@ -1,0 +1,5 @@
+ops: [incident,handover,incident]
+design: [overview]
+training: []
+ops again: [incident,handover,incident]
+other ops: [weekly]

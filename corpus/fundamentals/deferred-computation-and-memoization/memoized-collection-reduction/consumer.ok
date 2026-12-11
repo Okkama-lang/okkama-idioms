@@ -1,0 +1,46 @@
+module weekly_order_totals;
+
+import "io/stdout" take Stdout;
+
+object PickList {
+    PickList();
+
+    pick_list(orders is WeeklyOrders) is string {
+        "pick " + orders.total_units().string() + " units";
+    }
+}
+
+object DispatchManifest {
+    DispatchManifest();
+
+    dispatch_manifest(orders is WeeklyOrders) is string {
+        "manifest " + orders.total_units().string() + " units";
+    }
+}
+
+object OrderFixture {
+    OrderFixture();
+
+    acceptance(units is @int) is string {
+        try {
+            WeeklyOrders(units: units);
+            "accepted";
+        }
+        catch InvalidWeeklyOrders.empty { "empty rejected at construction"; }
+        catch InvalidWeeklyOrders.negative { "negative rejected at construction"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let west = WeeklyOrders(units: [7, 0, 4, 7]);
+    let east = WeeklyOrders(units: [2, 5]);
+    out.writeln("west / ", PickList().pick_list(west));
+    out.writeln("west / ", DispatchManifest().dispatch_manifest(west));
+    out.writeln("east / ", PickList().pick_list(east));
+    out.writeln("east / ", DispatchManifest().dispatch_manifest(east));
+    out.writeln("west / ", PickList().pick_list(west));
+    out.writeln("empty: ", OrderFixture().acceptance([]));
+    out.writeln("negative: ", OrderFixture().acceptance([2, -1]));
+    0;
+}

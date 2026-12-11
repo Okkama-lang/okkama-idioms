@@ -1,0 +1,8 @@
+original first: 155
+revised first: 125
+original again: 155
+revised again: 125
+revised before original query: 35
+original first after revision: 70
+empty revision rejected
+revised after rejection: 125

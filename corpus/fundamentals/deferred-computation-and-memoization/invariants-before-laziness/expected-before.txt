@@ -1,0 +1,11 @@
+empty: constructed
+empty: action rejected
+single: constructed
+single: audit -7
+single: shift handoff -7
+mixed: constructed
+mixed: audit -4
+mixed: shift handoff -4
+negative with duplicates: constructed
+negative with duplicates: audit -10
+negative with duplicates: shift handoff -10

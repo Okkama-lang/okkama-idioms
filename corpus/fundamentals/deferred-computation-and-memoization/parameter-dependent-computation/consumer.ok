@@ -1,0 +1,20 @@
+module parameter_dependent_computation;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let catalog = Catalog(documents: [
+        Document(section: "ops", name: "incident"),
+        Document(section: "design", name: "overview"),
+        Document(section: "ops", name: "handover"),
+        Document(section: "ops", name: "incident"),
+    ]);
+    out.writeln("ops: [" + catalog.search("ops").join(",") + "]");
+    out.writeln("design: [" + catalog.search("design").join(",") + "]");
+    out.writeln("training: [" + catalog.search("training").join(",") + "]");
+    out.writeln("ops again: [" + catalog.search("ops").join(",") + "]");
+    let other = Catalog(documents: [Document(section: "ops", name: "weekly")]);
+    out.writeln("other ops: [" + other.search("ops").join(",") + "]");
+    0;
+}

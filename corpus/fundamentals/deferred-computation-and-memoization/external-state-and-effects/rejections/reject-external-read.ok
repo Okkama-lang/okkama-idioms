@@ -1,0 +1,21 @@
+module reject_external_read;
+
+import "async/atomic" take Atomic;
+
+object ReadingFeed {
+    has source is Atomic<@int>;
+
+    ReadingFeed(:source);
+
+    acquire() is @int {
+        once let result = source.value();
+        result;
+    }
+}
+
+main() is int {
+    let source = Atomic([2, 3]);
+    ReadingFeed(source: source).acquire();
+    source.close();
+    0;
+}

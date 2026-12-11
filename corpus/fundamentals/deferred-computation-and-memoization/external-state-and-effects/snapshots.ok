@@ -1,0 +1,59 @@
+module external_state_and_effects;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+object ReadingFeed {
+    has source is Atomic<@int>;
+
+    ReadingFeed(:source);
+
+    acquire() is @int {
+        source.value();
+    }
+}
+
+enum InvalidSnapshot is Error = (empty);
+
+object Snapshot {
+    has readings is @int;
+
+    Snapshot(readings is @int) {
+        confirm readings.size() > 0 else throw InvalidSnapshot.empty;
+        self.readings = readings;
+    }
+
+    total() is int {
+        once let aggregate = readings.reduce(0) -> sum, reading { sum + reading; };
+        aggregate;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let source = Atomic([2, 3]);
+    let feed = ReadingFeed(source: source);
+    let first_readings = feed.acquire();
+    out.writeln("first acquisition: [" + first_readings.map() -> reading { reading.string(); }.join(",") + "]");
+    let earlier = Snapshot(readings: first_readings);
+    out.writeln("first snapshot total: " + earlier.total().string());
+
+    source.replace([8, -1, 4]);
+    let next_readings = feed.acquire();
+    out.writeln("later acquisition: [" + next_readings.map() -> reading { reading.string(); }.join(",") + "]");
+    let later = Snapshot(readings: next_readings);
+    out.writeln("later snapshot total: " + later.total().string());
+    out.writeln("earlier snapshot again: " + earlier.total().string());
+    out.writeln("later snapshot again: " + later.total().string());
+
+    source.replace(@int());
+    try {
+        Snapshot(readings: feed.acquire());
+        out.writeln("empty snapshot: accepted");
+    }
+    catch InvalidSnapshot.empty {
+        out.writeln("empty snapshot: rejected");
+    };
+    source.close();
+    0;
+}

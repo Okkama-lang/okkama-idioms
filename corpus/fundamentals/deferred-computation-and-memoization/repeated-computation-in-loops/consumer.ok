@@ -1,0 +1,35 @@
+module temperature_peak_labels;
+
+import "io/stdout" take Stdout;
+
+object ShiftSummary {
+    ShiftSummary();
+
+    show_peak(maximum is Maximum) is void {
+        Stdout().writeln("shift peak: ", maximum.value().string());
+    }
+}
+
+object ShiftFixture {
+    ShiftFixture();
+
+    report_shift(label is string, readings is @int) is void {
+        let maximum = try {
+            Maximum(values: readings);
+        }
+        catch EmptyReadings.rejected {
+            Stdout().writeln(label, ": empty shift rejected");
+            return;
+        };
+        Stdout().writeln(label, ":");
+        ReadingLabels().label_readings(readings, maximum);
+        ShiftSummary().show_peak(maximum);
+    }
+}
+
+main() is int {
+    ShiftFixture().report_shift("mixed", [-3, 1, 5, 5]);
+    ShiftFixture().report_shift("negative singleton", [-2]);
+    ShiftFixture().report_shift("empty", []);
+    0;
+}

@@ -1,0 +1,7 @@
+west / pick 18 units
+west / manifest 18 units
+east / pick 7 units
+east / manifest 7 units
+west / pick 18 units
+empty: empty rejected at construction
+negative: negative rejected at construction

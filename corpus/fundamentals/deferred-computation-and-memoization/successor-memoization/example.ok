@@ -1,0 +1,47 @@
+module revised_stocktake;
+
+import "io/stdout" take Stdout;
+
+enum InvalidStocktake is Error = (no_lots);
+
+object Stocktake {
+    has lot_values is @int;
+
+    Stocktake(:lot_values) {
+        confirm lot_values.size() > 0 else throw InvalidStocktake.no_lots;
+    }
+
+    subtotal() is int {
+        once let total = lot_values.reduce(0) -> sum, value { sum + value; };
+        total;
+    }
+
+    recounted(lots is @int) is ^Stocktake {
+        confirm lots.size() > 0 else throw InvalidStocktake.no_lots;
+        ^lot_values = lots;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = Stocktake(lot_values: [120, 35]);
+    out.writeln("original first: ", original.subtotal().string());
+    let revised = original.recounted([90, 25, 10]);
+    out.writeln("revised first: ", revised.subtotal().string());
+    out.writeln("original again: ", original.subtotal().string());
+    out.writeln("revised again: ", revised.subtotal().string());
+
+    let unopened = Stocktake(lot_values: [40, 30]);
+    let later = unopened.recounted([20, 15]);
+    out.writeln("revised before original query: ", later.subtotal().string());
+    out.writeln("original first after revision: ", unopened.subtotal().string());
+    try {
+        let impossible = revised.recounted([]);
+        out.writeln("accepted empty revision: ", impossible.subtotal().string());
+    }
+    catch InvalidStocktake.no_lots {
+        out.writeln("empty revision rejected");
+    }
+    out.writeln("revised after rejection: ", revised.subtotal().string());
+    0;
+}

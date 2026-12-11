@@ -1,0 +1,6 @@
+rectangle 3 by 4: 12
+unit rectangle: 1
+zero width: rejected
+printed labels: Read: ops,Read: wellbeing,Read: events
+later coverage check: true
+empty edition: []

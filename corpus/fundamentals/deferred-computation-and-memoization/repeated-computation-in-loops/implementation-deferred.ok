@@ -1,0 +1,18 @@
+module temperature_peak_labels;
+
+enum EmptyReadings is Error = (rejected);
+
+object Maximum {
+    has values is @int;
+
+    Maximum(values is @int) {
+        confirm values.size() > 0 else throw EmptyReadings.rejected;
+        self.values = values;
+    }
+
+    value() is int {
+        values.reduce(values[0]) -> best, value {
+            if value > best { value; } else { best; };
+        };
+    }
+}
