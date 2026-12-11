@@ -1,0 +1,5 @@
+after retiming, no writes: true
+accepted writes: receive bolts@20ms, receive washers@80ms, issue bolts@20ms
+construct with zero deadline: rejected
+retime with negative deadline: rejected
+after failed retiming: receive bolts@20ms, receive washers@80ms, issue bolts@20ms, issue washers@80ms

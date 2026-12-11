@@ -1,0 +1,12 @@
+module cart_evolution;
+
+main() is int {
+    let checkout = Checkout();
+    let original = Cart();
+    let updated = original.added("mug");
+    checkout.show("first confirmation", updated::Receipt);
+    let final_cart = original.added("tea");
+    checkout.show("checkout", final_cart::Receipt);
+    checkout.controls(original);
+    0;
+}

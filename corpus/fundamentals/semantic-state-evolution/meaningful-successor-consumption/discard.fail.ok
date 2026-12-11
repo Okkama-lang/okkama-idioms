@@ -1,0 +1,7 @@
+module cart_evolution;
+
+main() is int {
+    let original = Cart();
+    original.added("mug");
+    0;
+}

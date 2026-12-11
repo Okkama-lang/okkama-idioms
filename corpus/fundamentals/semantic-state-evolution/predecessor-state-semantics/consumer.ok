@@ -1,0 +1,50 @@
+module invoice_evolution;
+
+import "io/stdout" take Stdout;
+
+object BillingStatements {
+    BillingStatements();
+
+    render(statement is Invoice::Statement) is string {
+        let paid_on = match statement::settlement_day {
+            case Maybe.some(day) { "day " + day.string(); }
+            case Maybe.none { "not settled"; }
+        };
+        "due=" + statement::amount_due.string() + "; " + paid_on;
+    }
+
+    attempt(invoice is Invoice, amount, day is int) is string {
+        try {
+            let paid = invoice.paid(amount, day);
+            self.render(paid::Statement);
+        }
+        catch PaymentRejected.nonpositive { "nonpositive"; }
+        catch PaymentRejected.overpayment { "overpayment"; }
+        catch PaymentRejected.invalid_day { "invalid day"; };
+    }
+
+    issue(amount is int) is string {
+        try {
+            let invoice = Invoice(amount: amount);
+            self.render(invoice::Statement);
+        }
+        catch PaymentRejected.invalid_invoice { "invalid invoice"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let statements = BillingStatements();
+    let original = Invoice(amount: 100);
+    let partial = original.paid(40, 12);
+    out.writeln("partial: ", statements.render(partial::Statement));
+    out.writeln("exact: ", statements.attempt(partial, 60, 13));
+    out.writeln("zero payment: ", statements.attempt(partial, 0, 13));
+    out.writeln("negative payment: ", statements.attempt(partial, -1, 13));
+    out.writeln("overpayment: ", statements.attempt(partial, 61, 13));
+    out.writeln("bad date: ", statements.attempt(partial, 60, 0));
+    out.writeln("zero issue: ", statements.issue(0));
+    out.writeln("partial kept: ", statements.render(partial::Statement));
+    out.writeln("original kept: ", statements.render(original::Statement));
+    0;
+}

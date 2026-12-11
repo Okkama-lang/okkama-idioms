@@ -1,0 +1,32 @@
+module ledger_client;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let db = InventoryLedger();
+    let original = LedgerClient(ledger: db, deadline_ms: 20);
+    let extended = original.retimed(80);
+    out.writeln("after retiming, no writes: ", db.audit_trail() == "");
+    original.record("receive bolts");
+    extended.record("receive washers");
+    original.record("issue bolts");
+    out.writeln("accepted writes: ", db.audit_trail());
+
+    let invalid_construction = try {
+        let invalid = LedgerClient(ledger: db, deadline_ms: 0);
+        invalid.record("unexpected on invalid construction");
+        "accepted";
+    } catch ConnectorFailure.invalid_deadline { "rejected"; };
+    out.writeln("construct with zero deadline: ", invalid_construction);
+    let invalid_retiming = try {
+        let invalid = extended.retimed(-1);
+        invalid.record("unexpected on invalid evolution");
+        "accepted";
+    } catch ConnectorFailure.invalid_deadline { "rejected"; };
+    out.writeln("retime with negative deadline: ", invalid_retiming);
+    extended.record("issue washers");
+    out.writeln("after failed retiming: ", db.audit_trail());
+    db.close();
+    0;
+}

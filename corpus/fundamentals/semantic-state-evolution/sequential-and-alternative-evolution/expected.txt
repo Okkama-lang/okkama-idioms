@@ -1,0 +1,16 @@
+baseline: 3 nights; standard; 300 credits
+accommodation only: 3 nights; comfort; 390 credits
+duration only: 5 nights; standard; 500 credits
+combined: 5 nights; comfort; 650 credits
+selected, explicit: 7 nights; comfort; 910 credits
+selected, rebound: 7 nights; comfort; 910 credits
+combined retained: 5 nights; comfort; 650 credits
+accommodation retained: 3 nights; comfort; 390 credits
+duration retained: 5 nights; standard; 500 credits
+baseline retained: 3 nights; standard; 300 credits
+extension: rejected
+extension: rejected
+extension: rejected
+upgrade: already comfort
+package: invalid length
+package: invalid length

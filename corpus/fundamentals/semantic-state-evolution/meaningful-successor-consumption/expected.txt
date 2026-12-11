@@ -1,0 +1,5 @@
+first confirmation: [mug]
+checkout: [mug,tea]
+blank item: blank SKU
+third item: item limit
+original retained: []

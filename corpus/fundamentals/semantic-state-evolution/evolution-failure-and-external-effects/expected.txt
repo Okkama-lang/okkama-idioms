@@ -1,0 +1,14 @@
+empty reference: rejected
+prepared: false
+success: true
+wrong confirmation after successful registration: false
+success recorded: true
+predecessor after success: false
+registered shipment instead of prepared: rejected
+disallowed transition reached registry: false
+before effect: no successor: intake closed
+before effect recorded: false
+predecessor after intake closed: false
+after effect: no successor: confirmation lost
+after effect recorded: true
+predecessor after lost confirmation: false

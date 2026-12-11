@@ -1,0 +1,23 @@
+module ledger_client;
+
+import "async/atomic" take Atomic;
+
+object InventoryLedger {
+    has entries is Atomic<@string> = Atomic(@string());
+
+    InventoryLedger();
+
+    append(entry is string, deadline_ms is int) is void {
+        entries.replace(entries.value() + [entry + "@" + deadline_ms.string() + "ms"]);
+    }
+
+    audit_trail() is string {
+        entries.value().join(", ");
+    }
+
+    close() is void {
+        entries.close();
+    }
+}
+
+enum ConnectorFailure is Error = (invalid_deadline);

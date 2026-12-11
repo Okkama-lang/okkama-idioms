@@ -1,0 +1,88 @@
+module shipment_setter;
+
+import "io/stdout" take Stdout;
+
+enum ShipmentStatus = (prepared, dispatched, delivered);
+enum ShipmentRejected is Error = (label, transition);
+
+object Shipment {
+    has label is string;
+    has status is ShipmentStatus = ShipmentStatus.prepared;
+
+    Shipment(:label) {
+        confirm label != "" else throw ShipmentRejected.label;
+    }
+
+    cap TrackingSlip {
+        label is string { label; }
+        state is string {
+            if status == ShipmentStatus.prepared {
+                "prepared";
+            } else {
+                if status == ShipmentStatus.dispatched { "dispatched"; } else { "delivered"; };
+            };
+        }
+    }
+
+    relabeled(destination is string) is ^Shipment {
+        confirm status == ShipmentStatus.prepared else throw ShipmentRejected.transition;
+        confirm destination != "" else throw ShipmentRejected.label;
+        ^label = destination;
+    }
+
+    status_changed(replacement is ShipmentStatus) is ^Shipment {
+        ^status = replacement;
+    }
+
+}
+
+object TrackingDesk {
+    TrackingDesk();
+
+    line(slip is Shipment::TrackingSlip) is string {
+        slip::label + "/" + slip::state;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let desk = TrackingDesk();
+    let original = Shipment(label: "Dock A");
+    let relabeled = original.relabeled("Dock B");
+    let sent = relabeled.status_changed(ShipmentStatus.dispatched);
+    let delivered = sent.status_changed(ShipmentStatus.delivered);
+    out.writeln("original: ", desk.line(original::TrackingSlip));
+    out.writeln("relabeled: ", desk.line(relabeled::TrackingSlip));
+    out.writeln("dispatched: ", desk.line(sent::TrackingSlip));
+    out.writeln("delivered: ", desk.line(delivered::TrackingSlip));
+    let direct = try {
+        let evolved = original.status_changed(ShipmentStatus.delivered);
+        desk.line(evolved::TrackingSlip);
+    } catch ShipmentRejected.transition { "rejected"; };
+    out.writeln("prepared-to-delivered: ", direct);
+    let repeated = try {
+        let evolved = sent.status_changed(ShipmentStatus.dispatched);
+        desk.line(evolved::TrackingSlip);
+    } catch ShipmentRejected.transition { "rejected"; };
+    out.writeln("repeat dispatch: ", repeated);
+    let backward = try {
+        let evolved = delivered.status_changed(ShipmentStatus.dispatched);
+        desk.line(evolved::TrackingSlip);
+    } catch ShipmentRejected.transition { "rejected"; };
+    out.writeln("delivered-to-dispatched: ", backward);
+    let late_label = try {
+        let evolved = sent.relabeled("Dock C");
+        desk.line(evolved::TrackingSlip);
+    } catch ShipmentRejected.transition { "rejected"; };
+    out.writeln("late relabel: ", late_label);
+    out.writeln(try {
+        Shipment(label: "");
+        "invalid initial label accepted";
+    } catch ShipmentRejected.label { "invalid initial label rejected"; });
+    out.writeln(try {
+        let evolved = original.relabeled("");
+        desk.line(evolved::TrackingSlip);
+    } catch ShipmentRejected.label { "invalid replacement label rejected"; });
+    out.writeln("after attempts: ", desk.line(original::TrackingSlip), ", ", desk.line(sent::TrackingSlip), ", ", desk.line(delivered::TrackingSlip));
+    0;
+}

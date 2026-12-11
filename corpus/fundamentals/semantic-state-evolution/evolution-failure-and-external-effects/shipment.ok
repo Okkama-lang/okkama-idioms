@@ -1,0 +1,106 @@
+module shipment_registration;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum RegistryCondition = (available, intake_closed, confirmation_lost);
+enum RegistryFailure is Error = (intake_closed, confirmation_lost);
+enum ShipmentFailure is Error = (empty_reference, already_registered);
+enum Registration = (prepared, accepted(confirmation is string));
+
+object IntakeRegistry {
+    has condition is RegistryCondition;
+    has accepted is Atomic<@string> = Atomic(@string());
+
+    IntakeRegistry(:condition);
+
+    register(reference is string) is string {
+        confirm condition != RegistryCondition.intake_closed else throw RegistryFailure.intake_closed;
+        accepted.replace(accepted.value() + [reference]);
+        confirm condition != RegistryCondition.confirmation_lost else throw RegistryFailure.confirmation_lost;
+        "intake:" + reference;
+    }
+
+    accepted_for_intake(reference is string) is bool {
+        accepted.value().contains(reference);
+    }
+
+    close() is void {
+        accepted.close();
+    }
+}
+
+object Shipment {
+    has reference is string;
+    has registration is Registration = Registration.prepared;
+
+    Shipment(:reference) {
+        confirm reference != "" else throw ShipmentFailure.empty_reference;
+    }
+
+    registered(registry is IntakeRegistry) is ^Shipment {
+        confirm registration == Registration.prepared else throw ShipmentFailure.already_registered;
+        let confirmation = registry.register(reference);
+        ^registration = Registration.accepted(confirmation);
+    }
+
+    authorizes_dispatch(presented is string) is bool {
+        match registration {
+            case Registration.prepared { false; }
+            case Registration.accepted(confirmation) { presented == confirmation; }
+        };
+    }
+}
+
+object RegistrationDesk {
+    RegistrationDesk();
+
+    registration_result(shipment is Shipment, registry is IntakeRegistry, confirmation is string) is string {
+        try {
+            let evolved = shipment.registered(registry);
+            if evolved.authorizes_dispatch(confirmation): "dispatch authorized" else: "dispatch denied";
+        } catch RegistryFailure.intake_closed { "no successor: intake closed"; }
+          catch RegistryFailure.confirmation_lost { "no successor: confirmation lost"; };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let desk = RegistrationDesk();
+    let success = IntakeRegistry(condition: RegistryCondition.available);
+    let spare = IntakeRegistry(condition: RegistryCondition.available);
+    let closed = IntakeRegistry(condition: RegistryCondition.intake_closed);
+    let lost = IntakeRegistry(condition: RegistryCondition.confirmation_lost);
+    let prepared = Shipment(reference: "box-7");
+    let confirmation = "intake:box-7";
+    out.writeln("empty reference: ", try {
+        Shipment(reference: "");
+        "accepted";
+    } catch ShipmentFailure.empty_reference { "rejected"; });
+    out.writeln("prepared: ", prepared.authorizes_dispatch(confirmation));
+    let registered = prepared.registered(success);
+    out.writeln("success: ", registered.authorizes_dispatch(confirmation));
+    out.writeln("wrong confirmation after successful registration: ",
+        registered.authorizes_dispatch("intake:another-box"));
+    out.writeln("success recorded: ", success.accepted_for_intake("box-7"));
+    out.writeln("predecessor after success: ", prepared.authorizes_dispatch(confirmation));
+    out.writeln("registered shipment instead of prepared: ", try {
+        let unexpected = registered.registered(spare);
+        "accepted: " + unexpected.authorizes_dispatch(confirmation).string();
+    } catch ShipmentFailure.already_registered { "rejected"; });
+    out.writeln("disallowed transition reached registry: ", spare.accepted_for_intake("box-7"));
+
+    out.writeln("before effect: ", desk.registration_result(prepared, closed, confirmation));
+    out.writeln("before effect recorded: ", closed.accepted_for_intake("box-7"));
+    out.writeln("predecessor after intake closed: ", prepared.authorizes_dispatch(confirmation));
+
+    out.writeln("after effect: ", desk.registration_result(prepared, lost, confirmation));
+    out.writeln("after effect recorded: ", lost.accepted_for_intake("box-7"));
+    out.writeln("predecessor after lost confirmation: ", prepared.authorizes_dispatch(confirmation));
+
+    success.close();
+    spare.close();
+    closed.close();
+    lost.close();
+    0;
+}

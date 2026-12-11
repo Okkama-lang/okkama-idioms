@@ -1,0 +1,47 @@
+module cart_evolution;
+
+import "io/stdout" take Stdout;
+
+enum CartRejected is Error = (blank_sku, too_many_items);
+
+object Cart {
+    has items is @string = @string();
+
+    Cart();
+
+    added(sku is string) is ^Cart {
+        confirm sku != "" else throw CartRejected.blank_sku;
+        confirm items.size() < 2 else throw CartRejected.too_many_items;
+        ^items = items + [sku];
+    }
+
+    cap Receipt {
+        lines is @string { items; }
+    }
+}
+
+object Checkout {
+    Checkout();
+
+    // A receipt consumer renders already accepted lines; it does not add items.
+    show(label is string, receipt is Cart::Receipt) is void {
+        Stdout().writeln(label, ": [", receipt::lines.join(","), "]");
+    }
+
+    attempt(label is string, cart is Cart, sku is string) is void {
+        try {
+            let updated = cart.added(sku);
+            self.show(label, updated::Receipt);
+        }
+        catch CartRejected.blank_sku { Stdout().writeln(label, ": blank SKU"); }
+        catch CartRejected.too_many_items { Stdout().writeln(label, ": item limit"); };
+    }
+
+    controls(original is Cart) is void {
+        self.attempt("blank item", original, "");
+        let partial = original.added("mug");
+        let full = partial.added("tea");
+        self.attempt("third item", full, "strainer");
+        self.show("original retained", original::Receipt);
+    }
+}

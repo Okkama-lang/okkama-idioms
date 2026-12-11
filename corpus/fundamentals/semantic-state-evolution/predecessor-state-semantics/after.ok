@@ -1,0 +1,29 @@
+module invoice_evolution;
+
+enum PaymentRejected is Error = (invalid_invoice, nonpositive, overpayment, invalid_day);
+
+object Invoice {
+    has outstanding is int;
+    has settled_on is Maybe<int> = Maybe<int>.none;
+
+    Invoice(amount is int) {
+        confirm amount > 0 else throw PaymentRejected.invalid_invoice;
+        outstanding = amount;
+    }
+
+    paid(amount, day is int) is ^Invoice {
+        confirm amount > 0 else throw PaymentRejected.nonpositive;
+        confirm amount <= outstanding else throw PaymentRejected.overpayment;
+        confirm day > 0 else throw PaymentRejected.invalid_day;
+        let remaining = outstanding - amount;
+        ^outstanding = remaining;
+        if remaining == 0 {
+            ^settled_on = Maybe.some(day);
+        }
+    }
+
+    cap Statement {
+        amount_due is int { outstanding; }
+        settlement_day is Maybe<int> { settled_on; }
+    }
+}

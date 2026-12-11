@@ -1,0 +1,64 @@
+module booking_boundaries;
+
+import "io/stdout" take Stdout;
+
+enum BookingRejected is Error = (interval, not_extended);
+
+object Booking {
+    has start, end is int;
+
+    Booking(:start, :end) {
+        confirm start < end else throw BookingRejected.interval;
+    }
+
+    cap ScheduleSlot {
+        start_time is int { start; }
+        end_time is int { end; }
+    }
+
+    start_changed(next_start is int) is ^Booking {
+        confirm next_start < end else throw BookingRejected.interval;
+        ^start = next_start;
+    }
+
+    end_changed(next_end is int) is ^Booking {
+        confirm start < next_end else throw BookingRejected.interval;
+        ^end = next_end;
+    }
+
+}
+
+object CalendarBoard {
+    CalendarBoard();
+
+    line(slot is Booking::ScheduleSlot) is string {
+        slot::start_time.string() + "-" + slot::end_time.string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let board = CalendarBoard();
+    let original = Booking(start: 10, end: 12);
+    out.writeln("initial: ", board.line(original::ScheduleSlot));
+    out.writeln(try {
+        Booking(start: 10, end: 10);
+        "invalid initial interval accepted";
+    } catch BookingRejected.interval { "invalid initial interval rejected"; });
+
+    out.writeln(try {
+        let moved = original.start_changed(14).end_changed(16);
+        "forward start-first: " + board.line(moved::ScheduleSlot);
+    } catch BookingRejected.interval { "forward start-first: rejected"; });
+    let moved_forward = original.end_changed(16).start_changed(14);
+    out.writeln("forward end-first: ", board.line(moved_forward::ScheduleSlot));
+    out.writeln(try {
+        let moved = moved_forward.end_changed(12).start_changed(10);
+        "backward end-first: " + board.line(moved::ScheduleSlot);
+    } catch BookingRejected.interval { "backward end-first: rejected"; });
+    let moved_back = moved_forward.start_changed(10).end_changed(12);
+    out.writeln("backward start-first: ", board.line(moved_back::ScheduleSlot));
+
+    out.writeln("original remains: ", board.line(original::ScheduleSlot));
+    0;
+}

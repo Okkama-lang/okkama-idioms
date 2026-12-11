@@ -1,0 +1,42 @@
+module measurement_evolution;
+
+import "io/stdout" take Stdout;
+
+object TemperatureHistory {
+    has previous, current is int;
+
+    TemperatureHistory(earlier, latest is int) {
+        previous = earlier;
+        current = latest;
+    }
+
+    recorded(temperature is int) is ^TemperatureHistory {
+        ^current = temperature;
+        ^previous = current;
+    }
+
+    cap Trend {
+        earlier is int { previous; }
+        latest is int { current; }
+    }
+}
+
+object Display {
+    Display();
+
+    render(trend is TemperatureHistory::Trend) is string {
+        trend::earlier.string() + " -> " + trend::latest.string();
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let display = Display();
+    let original = TemperatureHistory(earlier: 18, latest: 21);
+    let first = original.recorded(19);
+    let second = first.recorded(22);
+    out.writeln("second trend: ", display.render(second::Trend));
+    out.writeln("first trend retained: ", display.render(first::Trend));
+    out.writeln("original trend retained: ", display.render(original::Trend));
+    0;
+}
