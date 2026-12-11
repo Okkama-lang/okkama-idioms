@@ -1,0 +1,6 @@
+email-accepted: true
+email-rejected: false
+email-acceptable-but-duration-zero: true
+subscription-valid: active-through-day-29
+subscription-bad-email: rejected-email
+subscription-zero-duration: rejected-duration

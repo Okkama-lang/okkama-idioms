@@ -1,0 +1,68 @@
+module graphs;
+
+import "cell" take Cell;
+import "io/stdout" take Stdout;
+
+enum InvalidGraph is Error = (endpoint, cycle);
+
+object GraphChecks {
+    GraphChecks();
+
+    endpoints(edges is @@int) is bool {
+        for edges -> neighbors {
+            for neighbors -> vertex {
+                return false if vertex < 0 || vertex >= edges.size();
+            }
+        }
+        true;
+    }
+}
+
+object AcyclicGraph {
+    has edges is @@int;
+
+    AcyclicGraph(:edges) {
+        let checks = GraphChecks();
+        confirm checks.endpoints(edges) else throw InvalidGraph.endpoint;
+    }
+
+    arc_count() is int {
+        edges.reduce(0) -> count, neighbors {
+            count + neighbors.size();
+        };
+    }
+}
+
+object GraphSample {
+    GraphSample();
+
+    report(label is string, edges is @@int) is void {
+        let graph = try {
+            AcyclicGraph(edges: edges);
+        }
+        catch InvalidGraph.endpoint {
+            Stdout().writeln(label, ": constructor:invalid endpoint");
+            return;
+        }
+        catch InvalidGraph.cycle {
+            Stdout().writeln(label, ": constructor:cycle");
+            return;
+        };
+        Stdout().writeln(label, ": constructed, arcs=", graph.arc_count().string());
+    }
+}
+
+main() is int {
+    let sample = GraphSample();
+    sample.report("empty", []);
+    sample.report("singleton", [[]]);
+    sample.report("diamond", [[1, 2], [3], [3], []]);
+    sample.report("repeated arcs", [[1, 1], []]);
+    sample.report("disconnected DAG", [[1], [], [3], []]);
+    sample.report("self-loop", [[0]]);
+    sample.report("multi-vertex cycle", [[1], [2], [0]]);
+    sample.report("disconnected cycle", [[1], [], [3], [2]]);
+    sample.report("negative endpoint", [[-1]]);
+    sample.report("endpoint at vertex count", [[1]]);
+    0;
+}

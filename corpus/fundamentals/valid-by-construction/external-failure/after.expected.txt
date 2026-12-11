@@ -1,0 +1,19 @@
+available:
+constructed
+effect: request
+reply within 10 ms
+finished
+unavailable:
+constructed
+effect: request
+request-unavailable
+finished
+becomes-unavailable:
+constructed
+effect: request
+request-unavailable
+finished
+invalid-configuration-up:
+construction-invalid-timeout
+invalid-configuration-down:
+construction-invalid-timeout

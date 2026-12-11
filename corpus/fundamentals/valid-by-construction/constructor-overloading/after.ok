@@ -1,0 +1,72 @@
+module constructor_overloading_after;
+
+import "io/stdout" take Stdout;
+
+enum RejectedDimensions is Error = (nonpositive);
+
+object Rectangle {
+    has width, height is int;
+
+    Rectangle(width, height is int) {
+        confirm width > 0 && height > 0 else throw RejectedDimensions.nonpositive;
+        self.width = width;
+        self.height = height;
+    }
+
+    Rectangle(side is int) {
+        confirm side > 0 else throw RejectedDimensions.nonpositive;
+        self.width = side;
+        self.height = side;
+    }
+
+    area() is int {
+        width * height;
+    }
+}
+
+object Examples {
+    Examples();
+
+    area_result(rectangle is Rectangle) is string {
+        try {
+            "area:" + rectangle.area().string();
+        }
+        catch RejectedDimensions.nonpositive {
+            "action-rejected";
+        };
+    }
+
+    show_pair(label is string, width, height is int) is void {
+        let result = try {
+            self.area_result(Rectangle(width, height));
+        }
+        catch RejectedDimensions.nonpositive {
+            "construction-rejected";
+        };
+        Stdout().writeln(label + ":" + result);
+    }
+
+    show_square(label is string, side is int) is void {
+        let result = try {
+            self.area_result(Rectangle(side));
+        }
+        catch RejectedDimensions.nonpositive {
+            "construction-rejected";
+        };
+        Stdout().writeln(label + ":" + result);
+    }
+}
+
+main() is int {
+    let examples = Examples();
+    examples.show_pair("rectangle", 3, 4);
+    examples.show_pair("pair-square", 3, 3);
+    examples.show_square("side-square", 3);
+    examples.show_pair("pair-zero-width", 0, 4);
+    examples.show_pair("pair-zero-height", 3, 0);
+    examples.show_pair("pair-negative-width", -2, 4);
+    examples.show_pair("pair-negative-height", 3, -4);
+    examples.show_square("side-zero", 0);
+    examples.show_square("side-negative", -3);
+    0;
+}

@@ -1,0 +1,70 @@
+module inventory;
+
+import "io/stdout" take Stdout;
+
+enum InvalidStock is Error = (negative_initial);
+
+enum RemovalRejected is Error = (nonpositive, insufficient);
+
+object Stock {
+    has quantity is int;
+
+    Stock(:quantity) {
+        confirm quantity >= 0 else throw InvalidStock.negative_initial;
+    }
+
+    cap StockLevel {
+        units is int { quantity; }
+    }
+
+    removed(units is int) is ^Stock {
+        confirm units > 0 else throw RemovalRejected.nonpositive;
+        ^quantity = quantity - units;
+    }
+}
+
+object StockSample {
+    StockSample();
+
+    receive(label is string, quantity is int) is void {
+        let stock = try {
+            Stock(quantity: quantity);
+        }
+        catch InvalidStock.negative_initial {
+            Stdout().writeln(label, ": constructor:negative initial");
+            return;
+        };
+        let level = stock::StockLevel;
+        Stdout().writeln(label, ": constructed:", level::units.string());
+    }
+
+    remove(label is string, stock is Stock, units is int) is void {
+        let result = try {
+            let successor = stock.removed(units);
+            let level = successor::StockLevel;
+            "successor:" + level::units.string();
+        }
+        catch RemovalRejected.nonpositive {
+            "operation:nonpositive";
+        }
+        catch RemovalRejected.insufficient {
+            "operation:insufficient";
+        };
+        Stdout().writeln(label, ": ", result);
+    }
+}
+
+main() is int {
+    let sample = StockSample();
+    sample.receive("initial", 10);
+    sample.receive("negative initial", -1);
+    let original = Stock(quantity: 10);
+    sample.remove("remove five", original, 5);
+    sample.remove("remove ten from original", original, 10);
+    sample.remove("remove eleven from original", original, 11);
+    sample.remove("remove zero", original, 0);
+    sample.remove("remove negative", original, -1);
+    let original_level = original::StockLevel;
+    Stdout().writeln("original after outcomes: ", original_level::units.string());
+    0;
+}

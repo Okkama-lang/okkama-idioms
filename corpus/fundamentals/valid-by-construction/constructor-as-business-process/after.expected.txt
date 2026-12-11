@@ -1,0 +1,14 @@
+enroll:
+effect: charge
+effect: record
+effect: notify
+active
+not-invited:
+not-eligible
+dependency-down:
+effect: charge
+payment-unavailable
+invalid-term:
+invalid-term
+represent-existing:
+active

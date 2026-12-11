@@ -1,0 +1,5 @@
+panel:area-cm2:12
+rotated:area-cm2:12
+strip:area-cm2:6
+zero:rejected
+negative:rejected

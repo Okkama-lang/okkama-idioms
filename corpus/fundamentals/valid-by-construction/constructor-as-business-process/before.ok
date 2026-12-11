@@ -1,0 +1,100 @@
+module constructor_as_business_process_before;
+
+import "io/stdout" take Stdout;
+
+enum EnrollmentRejected is Error = (term, ineligible, unavailable);
+
+object Plan {
+    Plan();
+
+    require_eligible(invited is bool) is void {
+        confirm invited else throw EnrollmentRejected.ineligible;
+    }
+}
+
+role EnrollmentServices {
+    charge() is void;
+    record() is void;
+    notify() is void;
+}
+
+// Deterministic, observable stand-in: nothing is charged, stored or sent.
+object TracedEnrollment does EnrollmentServices {
+    has payment_available is bool;
+
+    TracedEnrollment(:payment_available);
+
+    charge() is void {
+        Stdout().writeln("effect: charge");
+        confirm payment_available else throw EnrollmentRejected.unavailable;
+    }
+
+    record() is void {
+        Stdout().writeln("effect: record");
+    }
+
+    notify() is void {
+        Stdout().writeln("effect: notify");
+    }
+}
+
+object Subscription {
+    has months is int;
+
+    Subscription(months is int, invited is bool, plan is Plan, services is EnrollmentServices) {
+        confirm months > 0 else throw EnrollmentRejected.term;
+        self.months = months;
+        plan.require_eligible(invited);
+        services.charge();
+        services.record();
+        services.notify();
+    }
+
+    active_in(month is int) is bool {
+        month >= 1 && month <= months;
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    register(
+        label is string,
+        months is int,
+        invited is bool,
+        services is EnrollmentServices
+    ) is void {
+        let out = Stdout();
+        out.writeln(label);
+        let result = try {
+            let subscription = Subscription(months, invited, Plan(), services);
+            if subscription.active_in(1) {
+                "active";
+            }
+            else {
+                "inactive";
+            };
+        }
+        catch EnrollmentRejected.term {
+            "invalid-term";
+        }
+        catch EnrollmentRejected.ineligible {
+            "not-eligible";
+        }
+        catch EnrollmentRejected.unavailable {
+            "payment-unavailable";
+        };
+        out.writeln(result);
+    }
+}
+
+main() is int {
+    let fixture = Fixture();
+    let available = TracedEnrollment(payment_available: true);
+    fixture.register("enroll:", 2, true, available);
+    fixture.register("not-invited:", 2, false, available);
+    fixture.register("dependency-down:", 2, true, TracedEnrollment(payment_available: false));
+    fixture.register("invalid-term:", 0, true, available);
+    fixture.register("represent-existing:", 2, true, available);
+    0;
+}

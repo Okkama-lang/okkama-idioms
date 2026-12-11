@@ -1,0 +1,80 @@
+module external_failure_after;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ClientFailure is Error = (invalid_timeout, unavailable);
+
+role Transport {
+    request(timeout is int) is string;
+}
+
+object TracedTransport does Transport {
+    has availability is Atomic<bool>;
+
+    TracedTransport(:availability);
+
+    request(timeout is int) is string {
+        Stdout().writeln("effect: request");
+        confirm availability.value() else throw ClientFailure.unavailable;
+        "reply within " + timeout.string() + " ms";
+    }
+}
+
+object UserAgent {
+    has timeout is int;
+    has transport is Transport;
+
+    UserAgent(:timeout, :transport) {
+        confirm timeout > 0 else throw ClientFailure.invalid_timeout;
+    }
+
+    fetch() is string {
+        transport.request(timeout);
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    trial(
+        label is string,
+        timeout is int,
+        initially_available is bool,
+        available_on_request is bool
+    ) is void {
+        let out = Stdout();
+        out.writeln(label);
+        let availability = Atomic(initially_available);
+        let construction = try {
+            let client = UserAgent(
+                timeout: timeout,
+                transport: TracedTransport(availability: availability)
+            );
+            out.writeln("constructed");
+            availability.replace(available_on_request);
+            let response = try {
+                client.fetch();
+            }
+            catch ClientFailure.unavailable {
+                "request-unavailable";
+            };
+            out.writeln(response);
+            "finished";
+        }
+        catch ClientFailure.invalid_timeout {
+            "construction-invalid-timeout";
+        };
+        out.writeln(construction);
+    }
+}
+
+main() is int {
+    let fixture = Fixture();
+    fixture.trial("available:", 10, true, true);
+    fixture.trial("unavailable:", 10, false, false);
+    fixture.trial("becomes-unavailable:", 10, true, false);
+    fixture.trial("invalid-configuration-up:", 0, true, true);
+    fixture.trial("invalid-configuration-down:", -1, false, false);
+    0;
+}

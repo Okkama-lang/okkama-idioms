@@ -1,0 +1,9 @@
+rectangle:area:12
+pair-square:area:9
+side-square:area:9
+pair-zero-width:construction-rejected
+pair-zero-height:construction-rejected
+pair-negative-width:construction-rejected
+pair-negative-height:construction-rejected
+side-zero:area:0
+side-negative:area:9

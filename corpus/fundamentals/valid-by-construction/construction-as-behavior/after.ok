@@ -1,0 +1,66 @@
+module construction_as_behavior_after;
+
+import "io/stdout" take Stdout;
+
+enum SubscriptionRejected is Error = (email, duration);
+
+object EmailPolicy {
+    EmailPolicy();
+
+    accepts(address is string) is bool {
+        let parts = address.split("@");
+        parts.size() == 2 && parts[0] != "" && parts[1] == "example.test";
+    }
+}
+
+object Subscription {
+    has address is string;
+    has days is int;
+
+    Subscription(:address, :days) {
+        confirm EmailPolicy().accepts(address) else throw SubscriptionRejected.email;
+        confirm days > 0 else throw SubscriptionRejected.duration;
+    }
+
+    active_on(day is int) is bool {
+        day >= 0 && day < days;
+    }
+}
+
+object Fixture {
+    Fixture();
+
+    create(address is string, days is int) is string {
+        let subscription = try {
+            Subscription(address: address, days: days);
+        }
+        catch SubscriptionRejected.email {
+            return "rejected-email";
+        }
+        catch SubscriptionRejected.duration {
+            return "rejected-duration";
+        };
+        if subscription.active_on(29) && !subscription.active_on(30) {
+            "active-through-day-29";
+        }
+        else {
+            "wrong-period";
+        };
+    }
+}
+
+main() is int {
+    let fixture = Fixture();
+    let out = Stdout();
+    let policy = EmailPolicy();
+    out.writeln("email-accepted: ", policy.accepts("ada@example.test").string());
+    out.writeln("email-rejected: ", policy.accepts("ada@elsewhere.test").string());
+    out.writeln(
+        "email-acceptable-but-duration-zero: ",
+        policy.accepts("ada@example.test").string()
+    );
+    out.writeln("subscription-valid: ", fixture.create("ada@example.test", 30));
+    out.writeln("subscription-bad-email: ", fixture.create("ada@elsewhere.test", 30));
+    out.writeln("subscription-zero-duration: ", fixture.create("ada@example.test", 0));
+    0;
+}

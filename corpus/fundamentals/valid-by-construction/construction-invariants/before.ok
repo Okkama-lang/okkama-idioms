@@ -1,0 +1,71 @@
+module construction_invariants_before;
+
+import "io/stdout" take Stdout;
+
+enum RejectedDimensions is Error = (nonpositive);
+
+object Rectangle {
+    has width, height is int;
+
+    Rectangle(width, height is int) {
+        self.width = width;
+        self.height = height;
+    }
+
+    area() is int {
+        width * height;
+    }
+}
+
+object RectangleForm {
+    RectangleForm();
+
+    submit(width, height is int) is Rectangle {
+        confirm width > 0 && height > 0 else throw RejectedDimensions.nonpositive;
+        Rectangle(width, height);
+    }
+}
+
+// The two call sites deliberately use the same inputs and different paths.
+object Examples {
+    Examples();
+
+    area_result(rectangle is Rectangle) is string {
+        try {
+            "area:" + rectangle.area().string();
+        }
+        catch RejectedDimensions.nonpositive {
+            "action-rejected";
+        };
+    }
+
+    show(label is string, width, height is int) is void {
+        let out = Stdout();
+        let form = try {
+            self.area_result(RectangleForm().submit(width, height));
+        }
+        catch RejectedDimensions.nonpositive {
+            "rejected";
+        };
+        out.writeln("form:", label + ":" + form);
+        let direct = try {
+            let rectangle = Rectangle(width, height);
+            self.area_result(rectangle);
+        }
+        catch RejectedDimensions.nonpositive {
+            "construction-rejected";
+        };
+        out.writeln("direct:", label + ":" + direct);
+    }
+}
+
+main() is int {
+    let examples = Examples();
+    examples.show("positive", 3, 4);
+    examples.show("zero-width", 0, 4);
+    examples.show("zero-height", 3, 0);
+    examples.show("negative-width", -2, 4);
+    examples.show("negative-height", 3, -4);
+    examples.show("both-invalid", -2, -3);
+    0;
+}

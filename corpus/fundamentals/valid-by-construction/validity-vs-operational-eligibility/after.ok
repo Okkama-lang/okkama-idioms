@@ -1,0 +1,74 @@
+module funds;
+
+import "io/stdout" take Stdout;
+
+enum InvalidAccount is Error = (initial_balance);
+
+enum WithdrawalRejected is Error = (nonpositive, insufficient);
+
+object Account {
+    has available is int;
+
+    Account(:available) {
+        confirm available >= 0 else throw InvalidAccount.initial_balance;
+    }
+
+    cap Balance {
+        amount is int { available; }
+    }
+
+    withdraw(amount is int) is ^Account {
+        confirm amount > 0 else throw WithdrawalRejected.nonpositive;
+        confirm amount <= available else throw WithdrawalRejected.insufficient;
+        ^available = available - amount;
+    }
+}
+
+object AccountSample {
+    AccountSample();
+
+    open(label is string, funds is int) is void {
+        let account = try {
+            Account(available: funds);
+        }
+        catch InvalidAccount.initial_balance {
+            Stdout().writeln(label, ": constructor:initial balance");
+            return;
+        };
+        let balance = account::Balance;
+        Stdout().writeln(label, ": constructed:", balance::amount.string());
+    }
+
+    withdraw(label is string, account is Account, amount is int) is void {
+        let result = try {
+            let successor = account.withdraw(amount);
+            let balance = successor::Balance;
+            "successor:" + balance::amount.string();
+        }
+        catch WithdrawalRejected.nonpositive {
+            "operation:nonpositive";
+        }
+        catch WithdrawalRejected.insufficient {
+            "operation:insufficient";
+        };
+        Stdout().writeln(label, ": ", result);
+    }
+}
+
+main() is int {
+    let sample = AccountSample();
+    sample.open("positive initial", 10);
+    sample.open("zero initial", 0);
+    sample.open("negative initial", -1);
+    let account = Account(available: 10);
+    sample.withdraw("partial withdrawal", account, 4);
+    sample.withdraw("exact withdrawal", account, 10);
+    sample.withdraw("too large", account, 11);
+    sample.withdraw("zero amount", account, 0);
+    sample.withdraw("negative amount", account, -1);
+    let original_balance = account::Balance;
+    Stdout().writeln("original after outcomes: ", original_balance::amount.string());
+    let empty = account.withdraw(10);
+    sample.withdraw("withdraw from empty successor", empty, 1);
+    0;
+}
