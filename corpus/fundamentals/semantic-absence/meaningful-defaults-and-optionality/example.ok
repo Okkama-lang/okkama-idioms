@@ -1,0 +1,69 @@
+module shipment_configuration;
+
+import "io/stdout" take Stdout;
+
+enum ShipmentInput is Error = (missing_destination, empty_destination);
+
+object Shipment {
+    has destination is string;
+    has instruction is string;
+
+    Shipment(destination is string, instruction is Maybe<string>) {
+        confirm destination != "" else throw ShipmentInput.empty_destination;
+        self.destination = destination;
+        self.instruction = match instruction {
+            case Maybe.none { "hand to recipient"; }
+            case Maybe.some(note) { note; }
+        };
+    }
+
+    cap DispatchLabel {
+        address is string { destination; }
+        note is string { instruction; }
+    }
+}
+
+enum DeliveryDate = (unknown, confirmed(day is int), not_applicable);
+
+main() is int {
+    let shipment_for_dispatch = (destination is Maybe<string>, instruction is Maybe<string>) is Shipment {
+        match destination {
+            case Maybe.none { throw ShipmentInput.missing_destination; }
+            case Maybe.some(address) { Shipment(destination: address, instruction: instruction); }
+        };
+    };
+
+    let print_label = (label is Shipment::DispatchLabel) is string {
+        label::address + " [" + label::note + "]";
+    };
+
+    let appointment_plan = (date is DeliveryDate) is string {
+        match date {
+            case DeliveryDate.unknown { "request a delivery date"; }
+            case DeliveryDate.confirmed(day) { "schedule delivery for day " + day.string(); }
+            case DeliveryDate.not_applicable { "no delivery appointment for pickup"; }
+        };
+    };
+
+    let out = Stdout();
+    let depot = Maybe.some("Depot 12");
+    let omitted = Maybe<string>.none;
+    let standard = shipment_for_dispatch(depot, omitted);
+    let noted = shipment_for_dispatch(depot, Maybe.some("call at gate"));
+    let no_note = shipment_for_dispatch(depot, Maybe.some(""));
+    out.writeln("omitted instruction: ", print_label(standard::DispatchLabel));
+    out.writeln("explicit instruction: ", print_label(noted::DispatchLabel));
+    out.writeln("explicit blank instruction: ", print_label(no_note::DispatchLabel));
+    out.writeln(try {
+        shipment_for_dispatch(Maybe<string>.none, omitted);
+        "missing destination: unexpectedly accepted";
+    } catch ShipmentInput.missing_destination { "missing destination: refused"; });
+    out.writeln(try {
+        shipment_for_dispatch(Maybe.some(""), omitted);
+        "empty destination: unexpectedly accepted";
+    } catch ShipmentInput.empty_destination { "empty destination: refused"; });
+    out.writeln("unknown delivery date: ", appointment_plan(DeliveryDate.unknown));
+    out.writeln("confirmed delivery date: ", appointment_plan(DeliveryDate.confirmed(18)));
+    out.writeln("delivery date not applicable: ", appointment_plan(DeliveryDate.not_applicable));
+    0;
+}

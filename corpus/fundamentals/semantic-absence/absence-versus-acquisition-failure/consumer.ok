@@ -1,0 +1,28 @@
+module directory;
+
+import "io/stdout" take Stdout;
+
+object AccountResolution {
+    AccountResolution();
+
+    next_step(directory is Directory, identifier is string) is string {
+        try {
+            match directory.lookup(identifier) {
+                case Maybe.some(customer) { "open account " + customer; }
+                case Maybe.none { "offer registration"; }
+            };
+        } catch DirectoryFailure.unavailable {
+            "retry lookup later";
+        };
+    }
+}
+
+main() is int {
+    let resolution = AccountResolution();
+    let online = Directory(available: true);
+    let offline = Directory(available: false);
+    Stdout().writeln("known: ", resolution.next_step(online, "C-41"));
+    Stdout().writeln("unknown: ", resolution.next_step(online, "C-99"));
+    Stdout().writeln("unavailable: ", resolution.next_step(offline, "C-41"));
+    0;
+}

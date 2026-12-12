@@ -1,0 +1,8 @@
+omitted instruction: Depot 12 [hand to recipient]
+explicit instruction: Depot 12 [call at gate]
+explicit blank instruction: Depot 12 []
+missing destination: refused
+empty destination: refused
+unknown delivery date: request a delivery date
+confirmed delivery date: schedule delivery for day 18
+delivery date not applicable: no delivery appointment for pickup

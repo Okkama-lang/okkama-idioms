@@ -1,0 +1,32 @@
+module catalogue_prices;
+
+import "io/stdout" take Stdout;
+
+object PriceLabel {
+    PriceLabel();
+
+    listing_price(listing is Product::Listing) is string {
+        match listing::price {
+            case Maybe.some(cents) { cents.string() + " cents"; }
+            case Maybe.none { "not yet priced"; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let label = PriceLabel();
+    let free = Product(price: 0);
+    let priced = Product(price: 425);
+    let unpriced = Product();
+    out.writeln("free: ", label.listing_price(free::Listing));
+    out.writeln("priced: ", label.listing_price(priced::Listing));
+    out.writeln("unpriced: ", label.listing_price(unpriced::Listing));
+    let negative = try {
+        let product = Product(price: -1);
+        label.listing_price(product::Listing);
+    }
+    catch PriceError.negative { "rejected"; };
+    out.writeln("negative: ", negative);
+    0;
+}

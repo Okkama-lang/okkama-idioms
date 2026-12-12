@@ -1,0 +1,4 @@
+unlimited, day 100: open gate | allow download
+expiring, day 29: open gate | allow download
+expiring, day 30: deny entry | deny download
+expiring, day 31: deny entry | deny download

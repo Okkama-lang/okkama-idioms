@@ -1,0 +1,20 @@
+module catalogue_prices;
+
+enum PriceError is Error = (negative);
+
+object Product {
+    has selling_price is Maybe<int>;
+
+    Product() {
+        selling_price = Maybe<int>.none;
+    }
+
+    Product(price is int) {
+        confirm price >= 0 else throw PriceError.negative;
+        selling_price = Maybe.some(price);
+    }
+
+    cap Listing {
+        price is Maybe<int> { selling_price; }
+    }
+}

@@ -1,0 +1,3 @@
+known: open account C-41
+unknown: offer registration
+unavailable: offer registration
