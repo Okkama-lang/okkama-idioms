@@ -1,5 +1,22 @@
 # OI-028 candidate verification and independent review
 
+## EX-0078 author-side correction
+
+**Corrected implementation:** [`f1dcd199d048a84d7c418e46d313f88fb6e5e8e9`](https://github.com/Okkama-lang/okkama-idioms/commit/f1dcd199d048a84d7c418e46d313f88fb6e5e8e9). This follow-up supersedes the earlier EX-0078 disposition below only. The other seven scenarios are unchanged.
+
+The author-side review identified a forwarding-only `NotificationService`. The revised `consumer.ok` invokes `BookingDelivery.deliver_update` directly. One physical entry source exercises both preferences at the same role-typed call site; only `DeliveryComposition` interprets the enum. The original discriminator-based program, both delivery implementations, and the independent two-line oracle are unchanged. The two separate role-based entry fixtures were collapsed into one assembly; both routes still have to run and match their own line in the oracle.
+
+| Okkama / Sparrow / bundled stdlib | Source checks | Builds | Bytecode checks | Exact stdout (JIT / interpreter) | Semantic rejections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.7.4 | 15 | 15 | 15 | 15 / 15 | 3 |
+| 0.7.5 | 15 | 15 | 15 | 15 / 15 | 3 |
+
+The full matrix passed again on macOS arm64; the validator checked 97 records and all 10 validation unit tests passed. The revised physical `consumer.ok` has SHA-256 `c40c3dcef8b9b39e90ee08718e831a8d125c94aef51df314fc8a0c3eca00336c`.
+
+**Independent follow-up, OI-IR-10:** no blockers on the corrected source SHA. The reviewer checked the scoped diff, replayed a fresh archive on both toolchains, and confirmed that replacing the SMS preference with a second email compiles but fails the exact two-line oracle in both Sparrow engines on both releases. No Linux or 0.8 replay was performed.
+
+## Original verification, before the EX-0078 correction
+
 **Reviewed implementation:** [`56f1f2751c45648c9d4b9bd581bf9bddc46b7f0f`](https://github.com/Okkama-lang/okkama-idioms/commit/56f1f2751c45648c9d4b9bd581bf9bddc46b7f0f). This evidence is recorded separately from the reviewed source revision.
 
 ## Replay
