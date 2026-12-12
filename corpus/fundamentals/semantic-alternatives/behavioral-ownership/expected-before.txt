@@ -1,0 +1,6 @@
+active, last paid day: true/true
+grace, first day: true/false
+grace, second day: true/false
+expired: false/false
+suspended, during grace: false/false
+cancelled, during grace: false/false

@@ -1,0 +1,77 @@
+module assessment_before;
+
+import "io/stdout" take Stdout;
+
+enum InvalidAssessment is Error = (shape, payload);
+
+object Assessment {
+    has approved, rejected is bool;
+    has compensation is Maybe<int>;
+    has reason is Maybe<string>;
+
+    Assessment(:approved, :rejected, :compensation, :reason) {
+        confirm !(approved && rejected) else throw InvalidAssessment.shape;
+        match compensation {
+            case Maybe.some(amount) {
+                confirm approved else throw InvalidAssessment.shape;
+                confirm amount > 0 else throw InvalidAssessment.payload;
+            }
+            case Maybe.none {
+                confirm !approved else throw InvalidAssessment.shape;
+            }
+        };
+        match reason {
+            case Maybe.some(explanation) {
+                confirm rejected else throw InvalidAssessment.shape;
+                confirm explanation != "" else throw InvalidAssessment.payload;
+            }
+            case Maybe.none {
+                confirm !rejected else throw InvalidAssessment.shape;
+            }
+        };
+    }
+
+    notice() is string {
+        match compensation {
+            case Maybe.some(amount) { return "approved " + amount.string(); }
+            case Maybe.none {}
+        };
+        match reason {
+            case Maybe.some(explanation) { "rejected: " + explanation; }
+            case Maybe.none { "needs review"; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let no_amount = Maybe<int>.none;
+    let no_reason = Maybe<string>.none;
+    let amount = Maybe.some(125);
+    let reason = Maybe.some("policy exclusion");
+    out.writeln("approval: ", Assessment(approved: true, rejected: false, compensation: amount, reason: no_reason).notice());
+    out.writeln("rejection: ", Assessment(approved: false, rejected: true, compensation: no_amount, reason: reason).notice());
+    out.writeln("review: ", Assessment(approved: false, rejected: false, compensation: no_amount, reason: no_reason).notice());
+    out.writeln("invalid compensation: ", try {
+        Assessment(approved: true, rejected: false, compensation: Maybe.some(0), reason: no_reason).notice();
+    } catch InvalidAssessment.payload { "refused"; });
+    out.writeln("empty reason: ", try {
+        Assessment(approved: false, rejected: true, compensation: no_amount, reason: Maybe.some("")).notice();
+    } catch InvalidAssessment.payload { "refused"; });
+    out.writeln("both flags: ", try {
+        Assessment(approved: true, rejected: true, compensation: amount, reason: reason).notice();
+    } catch InvalidAssessment.shape { "refused"; });
+    out.writeln("approval with reason: ", try {
+        Assessment(approved: true, rejected: false, compensation: amount, reason: reason).notice();
+    } catch InvalidAssessment.shape { "refused"; });
+    out.writeln("review with compensation: ", try {
+        Assessment(approved: false, rejected: false, compensation: amount, reason: no_reason).notice();
+    } catch InvalidAssessment.shape { "refused"; });
+    out.writeln("approval without compensation: ", try {
+        Assessment(approved: true, rejected: false, compensation: no_amount, reason: no_reason).notice();
+    } catch InvalidAssessment.shape { "refused"; });
+    out.writeln("rejection without reason: ", try {
+        Assessment(approved: false, rejected: true, compensation: no_amount, reason: no_reason).notice();
+    } catch InvalidAssessment.shape { "refused"; });
+    0;
+}

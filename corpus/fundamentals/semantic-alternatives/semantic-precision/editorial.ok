@@ -1,0 +1,30 @@
+module publication;
+
+import "io/stdout" take Stdout;
+
+object EditorialDesk {
+    EditorialDesk();
+
+    next_editorial_step(assessment is Assessment) is string {
+        match assessment {
+            case Assessment.eligible { "queue publication"; }
+            case Assessment.missing_approval { "request approval"; }
+            case Assessment.embargoed_until(day) { "schedule for day " + day.string(); }
+        }
+    }
+
+    report(label is string, document is Document, day is int) is void {
+        Stdout().writeln(label, ": ", Publisher().action_for(document, day), " / ", self.next_editorial_step(document.assess(day)));
+    }
+}
+
+main() is int {
+    let approved = Document(approved: true, release_day: 10);
+    let unapproved = Document(approved: false, release_day: 10);
+    EditorialDesk().report("approved at 9", approved, 9);
+    EditorialDesk().report("approved at 10", approved, 10);
+    EditorialDesk().report("approved at 11", approved, 11);
+    EditorialDesk().report("unapproved at 9", unapproved, 9);
+    EditorialDesk().report("unapproved at 11", unapproved, 11);
+    0;
+}

@@ -1,0 +1,18 @@
+module assessment;
+
+enum Assessment = (approved(compensation is int), rejected(reason is string), needs_review);
+enum InvalidAssessment is Error = (payload);
+
+object AssessmentIntake {
+    AssessmentIntake();
+
+    approve(compensation is int) is Assessment {
+        confirm compensation > 0 else throw InvalidAssessment.payload;
+        Assessment.approved(compensation);
+    }
+
+    reject(reason is string) is Assessment {
+        confirm reason != "" else throw InvalidAssessment.payload;
+        Assessment.rejected(reason);
+    }
+}

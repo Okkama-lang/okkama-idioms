@@ -1,0 +1,5 @@
+No discount
+Fixed: 10 credits off
+Percentage: 25% off
+Negative fixed amount admitted: Fixed: -5 credits off
+Over-100 percentage admitted: Percentage: 101% off

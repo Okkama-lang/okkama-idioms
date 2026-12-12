@@ -1,0 +1,92 @@
+module interaction_outcomes;
+
+import "io/stdout" take Stdout;
+
+enum ReceiptFailure is Error = (invalid_details);
+
+object Receipt {
+    has reference is string;
+    has amount is int;
+
+    Receipt(:reference, :amount) {
+        confirm reference != "" && amount > 0 else throw ReceiptFailure.invalid_details;
+    }
+
+    printed() is string {
+        "receipt " + reference + ": " + amount.string() + " credits";
+    }
+}
+
+enum PaymentOutcome = (accepted(receipt is Receipt), rejected(reason is string), pending);
+
+object PaymentProcessor {
+    PaymentProcessor();
+
+    // This deterministic processor fixture, not any consumer, decides the outcome.
+    charge(reference is string, amount is int, available is int) is PaymentOutcome {
+        if reference == "" || amount <= 0 {
+            PaymentOutcome.rejected("invalid request");
+        } else if amount > available {
+            PaymentOutcome.rejected("insufficient funds");
+        } else if amount > 100 {
+            PaymentOutcome.pending;
+        } else {
+            PaymentOutcome.accepted(Receipt(reference: reference, amount: amount));
+        }
+    }
+}
+
+object OrderWorkflow {
+    OrderWorkflow();
+
+    next_step(outcome is PaymentOutcome) is string {
+        match outcome {
+            case PaymentOutcome.accepted(_receipt) { "release to fulfillment"; }
+            case PaymentOutcome.rejected(_reason) { "keep awaiting payment"; }
+            case PaymentOutcome.pending { "hold for confirmation"; }
+        };
+    }
+}
+
+object CustomerNotice {
+    CustomerNotice();
+
+    compose(outcome is PaymentOutcome) is string {
+        match outcome {
+            case PaymentOutcome.accepted(receipt) { receipt.printed(); }
+            case PaymentOutcome.rejected(reason) { "payment declined: " + reason; }
+            case PaymentOutcome.pending { "payment awaiting review"; }
+        };
+    }
+}
+
+object OperationsReport {
+    OperationsReport();
+
+    classify(outcome is PaymentOutcome) is string {
+        match outcome {
+            case PaymentOutcome.accepted(_receipt) { "booked payment"; }
+            case PaymentOutcome.rejected(_reason) { "declined attempt"; }
+            case PaymentOutcome.pending { "unresolved attempt"; }
+        };
+    }
+}
+
+object Example {
+    Example();
+
+    render(label is string, outcome is PaymentOutcome) is void {
+        Stdout().writeln(label, " | order: ", OrderWorkflow().next_step(outcome),
+            " | notice: ", CustomerNotice().compose(outcome),
+            " | report: ", OperationsReport().classify(outcome));
+    }
+}
+
+main() is int {
+    let example = Example();
+    let processor = PaymentProcessor();
+    example.render("accepted", processor.charge("P-41", 40, 50));
+    example.render("rejected", processor.charge("P-42", 70, 50));
+    example.render("pending", processor.charge("P-43", 120, 150));
+    0;
+}

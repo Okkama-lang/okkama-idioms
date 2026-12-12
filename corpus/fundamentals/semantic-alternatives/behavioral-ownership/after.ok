@@ -1,0 +1,104 @@
+module owned_subscription_policy;
+
+import "io/stdout" take Stdout;
+
+enum SubscriptionState = (active, suspended, cancelled);
+enum SubscriptionFailure is Error = (invalid_day, invalid_transition);
+
+object Subscription {
+    has paid_through is int;
+    has state is SubscriptionState = SubscriptionState.active;
+
+    Subscription(:paid_through) {
+        confirm paid_through >= 0 else throw SubscriptionFailure.invalid_day;
+    }
+
+    permits_access(day is int) is bool {
+        confirm day >= 0 else throw SubscriptionFailure.invalid_day;
+        state == SubscriptionState.active && day <= paid_through + 2;
+    }
+
+    suspended() is ^Subscription {
+        confirm state == SubscriptionState.active else throw SubscriptionFailure.invalid_transition;
+        ^state = SubscriptionState.suspended;
+    }
+
+    resumed() is ^Subscription {
+        confirm state == SubscriptionState.suspended else throw SubscriptionFailure.invalid_transition;
+        ^state = SubscriptionState.active;
+    }
+
+    cancelled() is ^Subscription {
+        confirm state != SubscriptionState.cancelled else throw SubscriptionFailure.invalid_transition;
+        ^state = SubscriptionState.cancelled;
+    }
+}
+
+object ReadingRoom {
+    ReadingRoom();
+
+    admits(subscription is Subscription, day is int) is bool {
+        subscription.permits_access(day);
+    }
+}
+
+object DownloadDesk {
+    DownloadDesk();
+
+    permits_download(subscription is Subscription, day is int) is bool {
+        subscription.permits_access(day);
+    }
+}
+
+object AccessCases {
+    AccessCases();
+
+    report(label is string, subscription is Subscription, day is int) is void {
+        Stdout().writeln(label, ": ", ReadingRoom().admits(subscription, day), "/", DownloadDesk().permits_download(subscription, day));
+    }
+}
+
+main() is int {
+    let cases = AccessCases();
+    let out = Stdout();
+    let active = Subscription(paid_through: 30);
+    cases.report("active, last paid day", active, 30);
+    cases.report("grace, first day", active, 31);
+    cases.report("grace, second day", active, 32);
+    cases.report("expired", active, 33);
+    let suspended = active.suspended();
+    cases.report("suspended, during grace", suspended, 32);
+    let resumed = suspended.resumed();
+    cases.report("resumed, during grace", resumed, 32);
+    let cancelled = resumed.cancelled();
+    let cancelled_from_suspension = suspended.cancelled();
+    cases.report("cancelled from active", cancelled, 32);
+    cases.report("cancelled from suspension", cancelled_from_suspension, 32);
+    cases.report("active predecessor", active, 32);
+    cases.report("suspended predecessor", suspended, 32);
+    out.writeln(try {
+        let invalid = active.resumed();
+        "Unexpected resumption: " + invalid.permits_access(32).string();
+    } catch SubscriptionFailure.invalid_transition { "resuming active rejected"; });
+    out.writeln(try {
+        let invalid = suspended.suspended();
+        "Unexpected suspension: " + invalid.permits_access(32).string();
+    } catch SubscriptionFailure.invalid_transition { "suspending suspended rejected"; });
+    out.writeln(try {
+        let invalid = cancelled.resumed();
+        "Unexpected reopening: " + invalid.permits_access(32).string();
+    } catch SubscriptionFailure.invalid_transition { "resuming cancelled rejected"; });
+    out.writeln(try {
+        let invalid = cancelled.suspended();
+        "Unexpected suspension: " + invalid.permits_access(32).string();
+    } catch SubscriptionFailure.invalid_transition { "suspending cancelled rejected"; });
+    out.writeln(try {
+        let invalid = cancelled.cancelled();
+        "Unexpected cancellation: " + invalid.permits_access(32).string();
+    } catch SubscriptionFailure.invalid_transition { "cancelling cancelled rejected"; });
+    out.writeln(try {
+        Subscription(paid_through: -1);
+        "Unexpected invalid construction";
+    } catch SubscriptionFailure.invalid_day { "negative paid-through day rejected"; });
+    0;
+}

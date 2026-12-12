@@ -1,0 +1,3 @@
+module write_mode;
+
+enum WriteMode = (create, replace, append);

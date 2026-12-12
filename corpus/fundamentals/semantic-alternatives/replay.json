@@ -1,0 +1,184 @@
+{
+  "cases": {
+    "EX-0072": [
+      "typed-module-contracts",
+      [
+        [
+          "strings",
+          [
+            "before.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "typed",
+          [
+            "after.ok"
+          ],
+          "expected-after.txt"
+        ]
+      ]
+    ],
+    "EX-0073": [
+      "structural-validity",
+      [
+        [
+          "flags",
+          [
+            "before.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "variants",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0074": [
+      "validated-payloads",
+      [
+        [
+          "primitive",
+          [
+            "before.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "objects",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0075": [
+      "behavioral-ownership",
+      [
+        [
+          "duplicated",
+          [
+            "before.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "owned",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0076": [
+      "interaction-outcomes",
+      [
+        [
+          "payment",
+          [
+            "example.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0077": [
+      "independent-interpretations",
+      [
+        [
+          "ast",
+          [
+            "example.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0078": [
+      "alternatives-versus-polymorphism",
+      [
+        [
+          "dispatch",
+          [
+            "fixtures.ok",
+            "before.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "roles",
+          [
+            "fixtures.ok",
+            "delivery.ok",
+            "consumer.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0079": [
+      "semantic-precision",
+      [
+        [
+          "bool",
+          [
+            "publication.ok",
+            "binary-bool.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "enum",
+          [
+            "binary-enum.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "detailed",
+          [
+            "publication.ok",
+            "editorial.ok"
+          ],
+          "expected-detailed.txt"
+        ]
+      ]
+    ]
+  },
+  "rejections": {
+    "EX-0072": [
+      [
+        [
+          "string_argument.fail.ok"
+        ],
+        "string_argument.fail.ok",
+        6,
+        "No action \"write\" on object \"TypedStorage\" accepts (string, Maybe<string>, string)"
+      ]
+    ],
+    "EX-0073": [
+      [
+        [
+          "contradictory_payload.fail.ok"
+        ],
+        "contradictory_payload.fail.ok",
+        6,
+        "Variant Assessment.approved expects 1 positional payload field(s)"
+      ],
+      [
+        [
+          "missing_payload.fail.ok"
+        ],
+        "missing_payload.fail.ok",
+        6,
+        "Variant Assessment.rejected expects 1 positional payload field(s)"
+      ]
+    ]
+  }
+}

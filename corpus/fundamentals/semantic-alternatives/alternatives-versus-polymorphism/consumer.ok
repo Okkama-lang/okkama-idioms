@@ -1,0 +1,11 @@
+module notification_delivery;
+
+main() is int {
+    let composition = DeliveryComposition();
+    let preferences = [DeliveryPreference.email, DeliveryPreference.sms];
+    for preferences -> preference {
+        let delivery is BookingDelivery = composition.delivery_for(preference);
+        delivery.deliver_update("Class moved");
+    }
+    0;
+}

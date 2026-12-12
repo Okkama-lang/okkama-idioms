@@ -1,0 +1,47 @@
+module notification_delivery;
+
+role BookingDelivery {
+    deliver_update(message is string) is void;
+}
+
+object EmailDelivery does BookingDelivery {
+    has mailbox is LocalMailbox;
+    has address is string;
+
+    EmailDelivery(:mailbox, :address) {
+        confirm address != "";
+    }
+
+    deliver_update(message is string) is void {
+        mailbox.submit(address, "Booking update", message);
+    }
+}
+
+object SmsDelivery does BookingDelivery {
+    has gateway is LocalTextGateway;
+    has number is string;
+
+    SmsDelivery(:gateway, :number) {
+        confirm number != "";
+    }
+
+    deliver_update(message is string) is void {
+        gateway.transmit(number, "BOOKING: " + message);
+    }
+}
+
+// The preference is stored as data; the application assembles behavior here.
+object DeliveryComposition {
+    DeliveryComposition();
+
+    delivery_for(preference is DeliveryPreference) is BookingDelivery {
+        match preference {
+            case DeliveryPreference.email {
+                EmailDelivery(mailbox: LocalMailbox(), address: "member@example.test");
+            }
+            case DeliveryPreference.sms {
+                SmsDelivery(gateway: LocalTextGateway(), number: "+12025550123");
+            }
+        }
+    }
+}

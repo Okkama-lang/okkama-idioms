@@ -1,0 +1,49 @@
+module duplicated_subscription_policy;
+
+import "io/stdout" take Stdout;
+
+enum Subscription = (active(paid_through is int), suspended(paid_through is int), cancelled);
+
+object ReadingRoom {
+    ReadingRoom();
+
+    admits(subscription is Subscription, day is int) is bool {
+        match subscription {
+            case Subscription.active(paid_through) { day <= paid_through + 2; }
+            case Subscription.suspended(_) { false; }
+            case Subscription.cancelled { false; }
+        };
+    }
+}
+
+object DownloadDesk {
+    DownloadDesk();
+
+    permits_download(subscription is Subscription, day is int) is bool {
+        match subscription {
+            case Subscription.active(paid_through) { day <= paid_through; }
+            case Subscription.suspended(_) { false; }
+            case Subscription.cancelled { false; }
+        };
+    }
+}
+
+object AccessCases {
+    AccessCases();
+
+    report(label is string, subscription is Subscription, day is int) is void {
+        Stdout().writeln(label, ": ", ReadingRoom().admits(subscription, day), "/", DownloadDesk().permits_download(subscription, day));
+    }
+}
+
+main() is int {
+    let cases = AccessCases();
+    let active = Subscription.active(30);
+    cases.report("active, last paid day", active, 30);
+    cases.report("grace, first day", active, 31);
+    cases.report("grace, second day", active, 32);
+    cases.report("expired", active, 33);
+    cases.report("suspended, during grace", Subscription.suspended(30), 32);
+    cases.report("cancelled, during grace", Subscription.cancelled, 32);
+    0;
+}

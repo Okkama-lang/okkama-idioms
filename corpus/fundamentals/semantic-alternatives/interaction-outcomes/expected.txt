@@ -1,0 +1,3 @@
+accepted | order: release to fulfillment | notice: receipt P-41: 40 credits | report: booked payment
+rejected | order: keep awaiting payment | notice: payment declined: insufficient funds | report: declined attempt
+pending | order: hold for confirmation | notice: payment awaiting review | report: unresolved attempt

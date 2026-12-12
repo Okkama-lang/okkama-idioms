@@ -1,0 +1,122 @@
+module independent_interpretations;
+
+import "io/stdout" take Stdout;
+
+enum Expr = (
+    literal(value is int),
+    add(left is Expr, right is Expr),
+    multiply(left is Expr, right is Expr),
+    negate(inner is Expr)
+);
+
+object Evaluator {
+    Evaluator();
+
+    evaluate(expression is Expr) is int {
+        match expression {
+            case Expr.literal(n) { n; }
+            case Expr.add(left, right) { self.evaluate(left) + self.evaluate(right); }
+            case Expr.multiply(left, right) { self.evaluate(left) * self.evaluate(right); }
+            case Expr.negate(inner) { 0 - self.evaluate(inner); }
+        };
+    }
+}
+
+object Formatter {
+    Formatter();
+
+    format(expression is Expr) is string {
+        self.render_at(expression, 0);
+    }
+
+    hidden grouped(text is string, precedence is int, minimum is int) is string {
+        if precedence < minimum: "(" + text + ")" else: text;
+    }
+
+    hidden render_at(expression is Expr, minimum is int) is string {
+        match expression {
+            case Expr.literal(n) {
+                let precedence = if n < 0: 3 else: 4;
+                self.grouped(n.string(), precedence, minimum);
+            }
+            case Expr.add(left, right) {
+                self.grouped(self.render_at(left, 1) + " + " + self.render_at(right, 2), 1, minimum);
+            }
+            case Expr.multiply(left, right) {
+                self.grouped(self.render_at(left, 2) + " * " + self.render_at(right, 3), 2, minimum);
+            }
+            case Expr.negate(inner) {
+                self.grouped("-" + self.render_at(inner, 4), 3, minimum);
+            }
+        };
+    }
+}
+
+object Simplifier {
+    Simplifier();
+
+    simplify(expression is Expr) is Expr {
+        match expression {
+            case Expr.literal(_value) { expression; }
+            case Expr.add(left, right) {
+                let a = self.simplify(left);
+                let b = self.simplify(right);
+                if self.is_literal(a, 0) { b; }
+                else if self.is_literal(b, 0) { a; }
+                else { Expr.add(a, b); }
+            }
+            case Expr.multiply(left, right) {
+                let a = self.simplify(left);
+                let b = self.simplify(right);
+                if self.is_literal(a, 1) { b; }
+                else if self.is_literal(b, 1) { a; }
+                else { Expr.multiply(a, b); }
+            }
+            case Expr.negate(inner) {
+                let simplified = self.simplify(inner);
+                match simplified {
+                    case Expr.negate(value) { value; }
+                    else { Expr.negate(simplified); }
+                };
+            }
+        };
+    }
+
+    hidden is_literal(expression is Expr, expected is int) is bool {
+        match expression {
+            case Expr.literal(value) { value == expected; }
+            else { false; }
+        };
+    }
+}
+
+object Example {
+    Example();
+
+    compare(label is string, expression is Expr) is void {
+        let evaluator = Evaluator();
+        let formatter = Formatter();
+        let simplified = Simplifier().simplify(expression);
+        Stdout().writeln(label, ": ", formatter.format(expression), " = ", evaluator.evaluate(expression),
+            "; simplified: ", formatter.format(simplified), " = ", evaluator.evaluate(simplified));
+    }
+}
+
+main() is int {
+    let example = Example();
+    example.compare("literal", Expr.literal(9));
+    example.compare("nested identity",
+        Expr.multiply(Expr.add(Expr.literal(2), Expr.literal(0)),
+            Expr.add(Expr.literal(3), Expr.negate(Expr.literal(4)))));
+    example.compare("unary and product",
+        Expr.negate(Expr.add(Expr.literal(1),
+            Expr.multiply(Expr.literal(2), Expr.add(Expr.literal(3), Expr.literal(4))))));
+    example.compare("double negation",
+        Expr.negate(Expr.negate(Expr.multiply(Expr.literal(5), Expr.literal(1)))));
+    example.compare("two identities",
+        Expr.add(Expr.literal(0),
+            Expr.multiply(Expr.literal(1), Expr.add(Expr.literal(8), Expr.literal(2)))));
+    example.compare("right grouping",
+        Expr.add(Expr.literal(-1), Expr.add(Expr.literal(2), Expr.literal(3))));
+    0;
+}

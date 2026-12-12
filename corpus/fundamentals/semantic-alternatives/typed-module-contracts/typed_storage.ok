@@ -1,0 +1,17 @@
+module typed_storage;
+
+import "write_mode" take WriteMode;
+
+import "fixture" take FileFixture;
+
+object TypedStorage {
+    TypedStorage();
+
+    write(mode is WriteMode, previous is Maybe<string>, data is string) is string {
+        match mode {
+            case WriteMode.create { FileFixture().create(previous, data); }
+            case WriteMode.replace { FileFixture().replace(previous, data); }
+            case WriteMode.append { FileFixture().append(previous, data); }
+        };
+    }
+}

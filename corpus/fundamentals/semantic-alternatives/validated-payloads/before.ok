@@ -1,0 +1,28 @@
+module primitive_offer;
+
+import "io/stdout" take Stdout;
+
+enum PromotionalOffer = (none, fixed(credits is int), percentage(percent is int));
+
+object OfferCatalog {
+    OfferCatalog();
+
+    listing(offer is PromotionalOffer) is string {
+        match offer {
+            case PromotionalOffer.none { "No discount"; }
+            case PromotionalOffer.fixed(credits) { "Fixed: " + credits.string() + " credits off"; }
+            case PromotionalOffer.percentage(percent) { "Percentage: " + percent.string() + "% off"; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let catalog = OfferCatalog();
+    out.writeln(catalog.listing(PromotionalOffer.none));
+    out.writeln(catalog.listing(PromotionalOffer.fixed(10)));
+    out.writeln(catalog.listing(PromotionalOffer.percentage(25)));
+    out.writeln("Negative fixed amount admitted: ", catalog.listing(PromotionalOffer.fixed(-5)));
+    out.writeln("Over-100 percentage admitted: ", catalog.listing(PromotionalOffer.percentage(101)));
+    0;
+}

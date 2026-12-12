@@ -1,0 +1,5 @@
+approval: approved 125
+rejection: rejected: policy exclusion
+review: needs review
+invalid compensation: refused
+empty reason: refused

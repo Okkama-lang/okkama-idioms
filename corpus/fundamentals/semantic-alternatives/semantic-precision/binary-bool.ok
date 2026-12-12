@@ -1,0 +1,13 @@
+module publication;
+import "io/stdout" take Stdout;
+main() is int {
+    let out = Stdout();
+    let approved = Document(approved: true, release_day: 10);
+    let unapproved = Document(approved: false, release_day: 10);
+    out.writeln("approved at 9: ", Publisher().action_for(approved, 9));
+    out.writeln("approved at 10: ", Publisher().action_for(approved, 10));
+    out.writeln("approved at 11: ", Publisher().action_for(approved, 11));
+    out.writeln("unapproved at 9: ", Publisher().action_for(unapproved, 9));
+    out.writeln("unapproved at 11: ", Publisher().action_for(unapproved, 11));
+    0;
+}

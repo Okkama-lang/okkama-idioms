@@ -1,0 +1,16 @@
+active, last paid day: true/true
+grace, first day: true/true
+grace, second day: true/true
+expired: false/false
+suspended, during grace: false/false
+resumed, during grace: true/true
+cancelled from active: false/false
+cancelled from suspension: false/false
+active predecessor: true/true
+suspended predecessor: false/false
+resuming active rejected
+suspending suspended rejected
+resuming cancelled rejected
+suspending cancelled rejected
+cancelling cancelled rejected
+negative paid-through day rejected

@@ -1,0 +1,21 @@
+module notification_delivery;
+
+import "io/stdout" take Stdout;
+
+enum DeliveryPreference = (email, sms);
+
+object LocalMailbox {
+    LocalMailbox();
+
+    submit(address is string, subject is string, body is string) is void {
+        Stdout().writeln("mail to ", address, " [", subject, "]: ", body);
+    }
+}
+
+object LocalTextGateway {
+    LocalTextGateway();
+
+    transmit(number is string, text is string) is void {
+        Stdout().writeln("sms to ", number, ": ", text);
+    }
+}

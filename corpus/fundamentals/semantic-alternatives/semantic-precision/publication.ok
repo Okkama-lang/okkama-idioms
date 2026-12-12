@@ -1,0 +1,36 @@
+module publication;
+
+enum Assessment = (eligible, missing_approval, embargoed_until(day is int));
+
+object Document {
+    has approved is bool;
+    has release_day is int;
+
+    Document(:approved, :release_day);
+
+    assess(day is int) is Assessment {
+        if !approved {
+            Assessment.missing_approval;
+        } else if day < release_day {
+            Assessment.embargoed_until(release_day);
+        } else {
+            Assessment.eligible;
+        }
+    }
+
+    publishable(day is int) is bool {
+        match self.assess(day) {
+            case Assessment.eligible { true; }
+            case Assessment.missing_approval { false; }
+            case Assessment.embargoed_until(until_day) { false; }
+        }
+    }
+}
+
+object Publisher {
+    Publisher();
+
+    action_for(document is Document, day is int) is string {
+        if document.publishable(day): "publish" else: "deferred";
+    }
+}
