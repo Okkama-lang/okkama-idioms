@@ -1,0 +1,3 @@
+locker: L2 / BX17
+counter: C1 / BX17 / check ID
+unknown pickup mode rejected

@@ -1,0 +1,19 @@
+module document_delivery;
+
+import "io/stdout" take Stdout;
+
+enum DeliveryFailure is Error = (destination_unavailable);
+
+role DocumentDelivery {
+    deliver(reference is string, destination is string) is void;
+}
+
+// A deterministic stand-in for a network route; "offline" fails before delivery.
+object LocalDelivery does DocumentDelivery {
+    LocalDelivery();
+
+    deliver(reference is string, destination is string) is void {
+        confirm destination != "offline" else throw DeliveryFailure.destination_unavailable;
+        Stdout().writeln("delivered: ", reference);
+    }
+}

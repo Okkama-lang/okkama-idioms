@@ -1,0 +1,2 @@
+pickup label: H4 / BX17
+invalid parcel rejected

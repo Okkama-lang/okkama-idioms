@@ -1,0 +1,24 @@
+module catalogue_and_stock;
+
+object ShopFacade does CatalogueSearch, StockReservation {
+    has catalogue is CatalogueSearch;
+    has stock is StockReservation;
+    ShopFacade(:catalogue, :stock);
+
+    find(sku is string) is Maybe<string> {
+        catalogue.find(sku);
+    }
+
+    reserve(units is int) is void {
+        stock.reserve(units);
+    }
+}
+
+main() is int {
+    let shop = ShopFacade(catalogue: Catalogue(), stock: MatInventory(3));
+    let search = CatalogueScenarios();
+    search.before_reservations(shop);
+    ReservationScenarios().run(shop);
+    search.after_reservations(shop);
+    0;
+}

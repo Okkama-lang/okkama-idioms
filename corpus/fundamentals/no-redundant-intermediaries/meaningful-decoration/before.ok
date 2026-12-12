@@ -1,0 +1,16 @@
+module document_delivery;
+
+object ForwardingDelivery does DocumentDelivery {
+    has delegate is DocumentDelivery;
+
+    ForwardingDelivery(:delegate);
+
+    deliver(reference is string, destination is string) is void {
+        delegate.deliver(reference, destination);
+    }
+}
+
+main() is int {
+    DeliveryProbe().exercise(ForwardingDelivery(delegate: LocalDelivery()));
+    0;
+}

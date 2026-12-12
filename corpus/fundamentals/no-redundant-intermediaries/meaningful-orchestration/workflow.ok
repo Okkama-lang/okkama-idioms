@@ -1,0 +1,25 @@
+module statement_delivery;
+
+import "io/stdout" take Stdout;
+
+object StatementDispatch {
+    has delivery is LocalDelivery;
+
+    StatementDispatch(:delivery);
+
+    send(statement is MonthlyStatement) is void {
+        let prepared = statement.prepare();
+        delivery.deliver(prepared);
+    }
+}
+
+main() is int {
+    let dispatch = StatementDispatch(delivery: LocalDelivery());
+    dispatch.send(MonthlyStatement(month: "April", record: StatementRecord.posted(42)));
+    try {
+        dispatch.send(MonthlyStatement(month: "May", record: StatementRecord.unavailable));
+    } catch PreparationFailure.record_unavailable {
+        Stdout().writeln("statement unavailable: May");
+    }
+    0;
+}

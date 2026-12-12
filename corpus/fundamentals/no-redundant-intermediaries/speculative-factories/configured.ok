@@ -1,0 +1,52 @@
+module configured_pickup_label;
+
+import "io/stdout" take Stdout;
+
+enum InvalidPickupConfig is Error = (unknown_mode);
+
+role PickupInstructions {
+    text(parcel is string) is string;
+}
+
+object LockerInstructions does PickupInstructions {
+    has bank is string;
+    LockerInstructions(:bank);
+
+    text(parcel is string) is string {
+        bank + " / " + parcel;
+    }
+}
+
+object CounterInstructions does PickupInstructions {
+    has counter is string;
+    CounterInstructions(:counter);
+
+    text(parcel is string) is string {
+        counter + " / " + parcel + " / check ID";
+    }
+}
+
+object PickupSetup {
+    PickupSetup();
+
+    configure(mode is string, point is string) is PickupInstructions {
+        if mode == "locker" {
+            LockerInstructions(bank: point);
+        } else {
+            confirm mode == "staffed-counter" else throw InvalidPickupConfig.unknown_mode;
+            CounterInstructions(counter: point);
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let setup = PickupSetup();
+    out.writeln("locker: ", setup.configure("locker", "L2").text("BX17"));
+    out.writeln("counter: ", setup.configure("staffed-counter", "C1").text("BX17"));
+    out.writeln(try {
+        setup.configure("curbside", "P1");
+        "unexpected fallback";
+    } catch InvalidPickupConfig.unknown_mode { "unknown pickup mode rejected"; });
+    0;
+}

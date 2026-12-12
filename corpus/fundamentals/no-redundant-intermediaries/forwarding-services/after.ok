@@ -1,0 +1,6 @@
+module forwarding_catalogue;
+
+main() is int {
+    ProductLookup().show(Catalogue());
+    0;
+}

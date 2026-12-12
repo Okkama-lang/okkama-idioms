@@ -1,0 +1,10 @@
+module catalogue_and_stock;
+
+main() is int {
+    let catalogue = Catalogue();
+    let search = CatalogueScenarios();
+    search.before_reservations(catalogue);
+    ReservationScenarios().run(MatInventory(3));
+    search.after_reservations(catalogue);
+    0;
+}

@@ -1,0 +1,6 @@
+module statement_delivery;
+
+main() is int {
+    LocalDelivery().deliver("April: 42");
+    0;
+}

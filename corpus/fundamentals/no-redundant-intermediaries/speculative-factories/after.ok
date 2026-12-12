@@ -1,0 +1,7 @@
+module pickup_label;
+
+main() is int {
+    let label = PickupLabel(point: "H4");
+    LabelTrial().exercise(label);
+    0;
+}

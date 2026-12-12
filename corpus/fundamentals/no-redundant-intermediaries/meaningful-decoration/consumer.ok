@@ -1,0 +1,16 @@
+module document_delivery;
+
+import "io/stdout" take Stdout;
+
+object DeliveryProbe {
+    DeliveryProbe();
+
+    exercise(delivery is DocumentDelivery) is void {
+        delivery.deliver("summary-18", "connected");
+        try {
+            delivery.deliver("summary-19", "offline");
+        } catch DeliveryFailure.destination_unavailable {
+            Stdout().writeln("delivery rejected: summary-19");
+        }
+    }
+}

@@ -1,0 +1,17 @@
+module forwarding_catalogue;
+
+role ProductFinder {
+    find(sku is string) is Maybe<string>;
+}
+
+object Catalogue does ProductFinder {
+    Catalogue();
+
+    find(sku is string) is Maybe<string> {
+        match sku {
+            case "P-17" { Maybe.some("Trail Mug"); }
+            case "P-42" { Maybe.some("Field Flask"); }
+            case _ { Maybe<string>.none; }
+        };
+    }
+}
