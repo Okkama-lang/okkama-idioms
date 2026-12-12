@@ -1,0 +1,12 @@
+{
+  "kind": "approval",
+  "id": "DEC-0010",
+  "title": "Accept OI-060: No Redundant Intermediaries",
+  "revision": "1",
+  "references": [],
+  "subject": "OI-060",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/c9873cf09cb7c18789a757a5ad9a0a62af9dbe27/decisions/DEC-0010.md"
+}
