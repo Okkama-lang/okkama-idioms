@@ -1,0 +1,24 @@
+module directory;
+
+enum DirectoryFailure is Error = (unavailable);
+
+object Directory {
+    has available is bool;
+
+    Directory(:available);
+
+    lookup(identifier is string) is Maybe<string> {
+        try {
+            if !available {
+                throw DirectoryFailure.unavailable;
+            }
+            if identifier == "C-41" {
+                Maybe.some("C-41");
+            } else {
+                Maybe.none;
+            }
+        } catch DirectoryFailure.unavailable {
+            Maybe.none;
+        };
+    }
+}

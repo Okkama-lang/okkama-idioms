@@ -1,0 +1,18 @@
+{
+  "kind": "example",
+  "id": "EX-0087",
+  "title": "Presence and Partial Evolution",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-029",
+    "OI-002",
+    "OI-003",
+    "OI-009",
+    "OI-014"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.7.4 and 0.7.5 macOS arm64 with matching bundled stdlib",
+  "rules": []
+}

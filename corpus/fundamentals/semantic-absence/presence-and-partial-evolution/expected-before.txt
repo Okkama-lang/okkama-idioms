@@ -1,0 +1,10 @@
+present / omit: no telephone
+present / clear: no telephone
+present / provide: 5550120
+absent / omit: no telephone
+absent / clear: no telephone
+absent / provide: 5550120
+invalid telephone: rejected
+invalid telephone: rejected
+present predecessor: 5550100
+absent predecessor: no telephone

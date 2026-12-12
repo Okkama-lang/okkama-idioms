@@ -1,0 +1,97 @@
+{
+  "cases": {
+    "EX-0086": [
+      "absence-versus-sentinel-values",
+      [
+        [
+          "before",
+          [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0087": [
+      "presence-and-partial-evolution",
+      [
+        [
+          "before",
+          [
+            "before.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0088": [
+      "absence-versus-acquisition-failure",
+      [
+        [
+          "before",
+          [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "expected-before.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0089": [
+      "ownership-of-absence-semantics",
+      [
+        [
+          "before",
+          [
+            "before.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0090": [
+      "meaningful-defaults-and-optionality",
+      [
+        [
+          "example",
+          [
+            "example.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ]
+  },
+  "rejections": {}
+}

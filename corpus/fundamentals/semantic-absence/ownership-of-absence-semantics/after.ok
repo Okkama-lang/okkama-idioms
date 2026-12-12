@@ -1,0 +1,52 @@
+module subscription_access;
+
+import "io/stdout" take Stdout;
+
+object Subscription {
+    has expiration is Maybe<int>;
+
+    Subscription(:expiration);
+
+    permits_access(day is int) is bool {
+        match expiration {
+            case Maybe.none { true; }
+            case Maybe.some(first_denied_day) { day < first_denied_day; }
+        };
+    }
+}
+
+object EntryGate {
+    EntryGate();
+
+    entry_decision(subscription is Subscription, day is int) is string {
+        if subscription.permits_access(day) {
+            "open gate";
+        } else {
+            "deny entry";
+        }
+    }
+}
+
+object DownloadEndpoint {
+    DownloadEndpoint();
+
+    download_decision(subscription is Subscription, day is int) is string {
+        if subscription.permits_access(day) {
+            "allow download";
+        } else {
+            "deny download";
+        }
+    }
+}
+
+main() is int {
+    let gate = EntryGate();
+    let downloads = DownloadEndpoint();
+    let unlimited = Subscription(expiration: Maybe<int>.none);
+    let expiring = Subscription(expiration: Maybe.some(30));
+    Stdout().writeln("unlimited, day 100: ", gate.entry_decision(unlimited, 100), " | ", downloads.download_decision(unlimited, 100));
+    for [29, 30, 31] -> day {
+        Stdout().writeln("expiring, day ", day, ": ", gate.entry_decision(expiring, day), " | ", downloads.download_decision(expiring, day));
+    }
+    0;
+}

@@ -1,0 +1,70 @@
+module contact_updates;
+
+import "io/stdout" take Stdout;
+
+enum ContactError is Error = (empty_telephone);
+
+object Customer {
+    has telephone is Maybe<string>;
+
+    Customer() {
+        telephone = Maybe<string>.none;
+    }
+
+    Customer(number is string) {
+        confirm number != "" else throw ContactError.empty_telephone;
+        telephone = Maybe.some(number);
+    }
+
+    update_contact(update is Maybe<string>) is ^Customer {
+        match update {
+            case Maybe.none { ^telephone = Maybe<string>.none; }
+            case Maybe.some(number) {
+                confirm number != "" else throw ContactError.empty_telephone;
+                ^telephone = Maybe.some(number);
+            }
+        };
+    }
+
+    cap ContactCard {
+        telephone_number is Maybe<string> { telephone; }
+    }
+}
+
+object TelephoneLabel {
+    TelephoneLabel();
+
+    telephone_line(card is Customer::ContactCard) is string {
+        match card::telephone_number {
+            case Maybe.some(number) { number; }
+            case Maybe.none { "no telephone"; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let label = TelephoneLabel();
+    let present = Customer(number: "5550100");
+    let absent = Customer();
+    let omit = Maybe<string>.none;
+    let clear = Maybe<string>.none;
+    let provide = Maybe.some("5550120");
+    out.writeln("present / omit: ", label.telephone_line(present.update_contact(omit)::ContactCard));
+    out.writeln("present / clear: ", label.telephone_line(present.update_contact(clear)::ContactCard));
+    out.writeln("present / provide: ", label.telephone_line(present.update_contact(provide)::ContactCard));
+    out.writeln("absent / omit: ", label.telephone_line(absent.update_contact(omit)::ContactCard));
+    out.writeln("absent / clear: ", label.telephone_line(absent.update_contact(clear)::ContactCard));
+    out.writeln("absent / provide: ", label.telephone_line(absent.update_contact(provide)::ContactCard));
+    for [present, absent] -> customer {
+        let result = try {
+            let changed = customer.update_contact(Maybe.some(""));
+            label.telephone_line(changed::ContactCard);
+        }
+        catch ContactError.empty_telephone { "rejected"; };
+        out.writeln("invalid telephone: ", result);
+    }
+    out.writeln("present predecessor: ", label.telephone_line(present::ContactCard));
+    out.writeln("absent predecessor: ", label.telephone_line(absent::ContactCard));
+    0;
+}
