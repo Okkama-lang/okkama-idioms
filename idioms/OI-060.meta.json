@@ -1,0 +1,9 @@
+{
+  "kind": "idiom",
+  "id": "OI-060",
+  "title": "No Redundant Intermediaries",
+  "status": "approved",
+  "revision": "1",
+  "references": [],
+  "decision": "DEC-0010"
+}

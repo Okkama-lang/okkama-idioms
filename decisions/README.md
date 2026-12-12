@@ -13,3 +13,4 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0007 — Accept OI-013: Minimal Behavioral Contracts](DEC-0007.md).
 - [DEC-0008 — Accept OI-014: Semantic State Evolution](DEC-0008.md).
 - [DEC-0009 — Accept OI-028: Semantic Alternatives](DEC-0009.md).
+- [DEC-0010 — Accept OI-060: No Redundant Intermediaries](DEC-0010.md).

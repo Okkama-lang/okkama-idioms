@@ -29,3 +29,7 @@
 ## Semantic Modeling
 
 - [OI-028 — Semantic Alternatives](OI-028.md) · Accepted ([decision](../decisions/DEC-0009.md)).
+
+## Composition
+
+- [OI-060 — No Redundant Intermediaries](OI-060.md) · Accepted ([decision](../decisions/DEC-0010.md)).
