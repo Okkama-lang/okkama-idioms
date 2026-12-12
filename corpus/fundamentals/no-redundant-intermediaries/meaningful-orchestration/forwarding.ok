@@ -1,0 +1,16 @@
+module statement_delivery;
+
+object ForwardingStatementService {
+    has delivery is LocalDelivery;
+
+    ForwardingStatementService(:delivery);
+
+    send(content is string) is void {
+        delivery.deliver(content);
+    }
+}
+
+main() is int {
+    ForwardingStatementService(delivery: LocalDelivery()).send("April: 42");
+    0;
+}

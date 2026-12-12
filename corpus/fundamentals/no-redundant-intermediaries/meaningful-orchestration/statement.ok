@@ -1,0 +1,31 @@
+module statement_delivery;
+
+import "io/stdout" take Stdout;
+
+enum StatementRecord = (unavailable, posted(total is int));
+enum PreparationFailure is Error = (record_unavailable);
+
+object MonthlyStatement {
+    has month is string;
+    has record is StatementRecord;
+
+    MonthlyStatement(:month, :record);
+
+    prepare() is string {
+        // Fixture instrumentation to observe the order; not part of the statement content.
+        Stdout().writeln("prepare: ", month);
+        match record {
+            case StatementRecord.posted(total) { month + ": " + total.string(); }
+            case StatementRecord.unavailable { throw PreparationFailure.record_unavailable; }
+        }
+    }
+}
+
+// The local route stands in for delivering the already prepared content.
+object LocalDelivery {
+    LocalDelivery();
+
+    deliver(content is string) is void {
+        Stdout().writeln("delivered: ", content);
+    }
+}

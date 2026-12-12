@@ -1,0 +1,8 @@
+catalogue M-04: found: Camp Mat
+catalogue M-99: not found
+zero units: invalid quantity
+reserve 2: reserved
+reserve 2 again: insufficient stock
+reserve final 1: reserved
+reserve after exhaustion: insufficient stock
+catalogue M-04 after exhaustion: found: Camp Mat

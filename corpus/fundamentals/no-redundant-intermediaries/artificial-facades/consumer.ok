@@ -1,0 +1,51 @@
+module catalogue_and_stock;
+
+import "io/stdout" take Stdout;
+
+object CatalogueBrowser {
+    CatalogueBrowser();
+
+    lookup(catalogue is CatalogueSearch, sku is string) is string {
+        match catalogue.find(sku) {
+            case Maybe.some(name) { "found: " + name; }
+            case Maybe.none { "not found"; }
+        };
+    }
+}
+
+object ReservationScenarios {
+    ReservationScenarios();
+
+    report_attempt(stock is StockReservation, units is int) is string {
+        try {
+            stock.reserve(units);
+            "reserved";
+        }
+        catch InventoryError.invalid_quantity { "invalid quantity"; }
+        catch InventoryError.insufficient_stock { "insufficient stock"; };
+    }
+
+    run(stock is StockReservation) is void {
+        let out = Stdout();
+        out.writeln("zero units: ", self.report_attempt(stock, 0));
+        out.writeln("reserve 2: ", self.report_attempt(stock, 2));
+        out.writeln("reserve 2 again: ", self.report_attempt(stock, 2));
+        out.writeln("reserve final 1: ", self.report_attempt(stock, 1));
+        out.writeln("reserve after exhaustion: ", self.report_attempt(stock, 1));
+    }
+}
+
+object CatalogueScenarios {
+    CatalogueScenarios();
+
+    before_reservations(catalogue is CatalogueSearch) is void {
+        let out = Stdout();
+        let browser = CatalogueBrowser();
+        out.writeln("catalogue M-04: ", browser.lookup(catalogue, "M-04"));
+        out.writeln("catalogue M-99: ", browser.lookup(catalogue, "M-99"));
+    }
+
+    after_reservations(catalogue is CatalogueSearch) is void {
+        Stdout().writeln("catalogue M-04 after exhaustion: ", CatalogueBrowser().lookup(catalogue, "M-04"));
+    }
+}

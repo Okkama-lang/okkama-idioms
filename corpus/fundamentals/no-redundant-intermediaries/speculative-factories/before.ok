@@ -1,0 +1,15 @@
+module pickup_label;
+
+object PickupLabelFactory {
+    PickupLabelFactory();
+
+    create(point is string) is PickupLabel {
+        PickupLabel(point: point);
+    }
+}
+
+main() is int {
+    let label = PickupLabelFactory().create("H4");
+    LabelTrial().exercise(label);
+    0;
+}

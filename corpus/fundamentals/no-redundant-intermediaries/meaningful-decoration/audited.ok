@@ -1,0 +1,28 @@
+module document_delivery;
+
+import "io/stdout" take Stdout;
+
+object LocalAuditLog {
+    LocalAuditLog();
+
+    record(reference is string) is void {
+        Stdout().writeln("audit receipt: ", reference);
+    }
+}
+
+object AuditedDelivery does DocumentDelivery {
+    has delegate is DocumentDelivery;
+    has audit is LocalAuditLog;
+
+    AuditedDelivery(:delegate, :audit);
+
+    deliver(reference is string, destination is string) is void {
+        delegate.deliver(reference, destination);
+        audit.record(reference);
+    }
+}
+
+main() is int {
+    DeliveryProbe().exercise(AuditedDelivery(delegate: LocalDelivery(), audit: LocalAuditLog()));
+    0;
+}

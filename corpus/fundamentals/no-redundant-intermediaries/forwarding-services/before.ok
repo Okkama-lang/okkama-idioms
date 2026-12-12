@@ -1,0 +1,35 @@
+module forwarding_catalogue;
+
+object ProductProvider {
+    has catalogue is ProductFinder;
+    ProductProvider(:catalogue);
+
+    product_for(sku is string) is Maybe<string> {
+        catalogue.find(sku);
+    }
+}
+
+object CatalogueManager {
+    has provider is ProductProvider;
+    CatalogueManager(:provider);
+
+    lookup(sku is string) is Maybe<string> {
+        provider.product_for(sku);
+    }
+}
+
+object ProductSearchService does ProductFinder {
+    has manager is CatalogueManager;
+    ProductSearchService(:manager);
+
+    find(sku is string) is Maybe<string> {
+        manager.lookup(sku);
+    }
+}
+
+main() is int {
+    let provider = ProductProvider(catalogue: Catalogue());
+    let manager = CatalogueManager(provider: provider);
+    ProductLookup().show(ProductSearchService(manager: manager));
+    0;
+}

@@ -1,0 +1,6 @@
+module document_delivery;
+
+main() is int {
+    DeliveryProbe().exercise(LocalDelivery());
+    0;
+}

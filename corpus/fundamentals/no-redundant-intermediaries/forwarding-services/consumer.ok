@@ -1,0 +1,22 @@
+module forwarding_catalogue;
+
+import "io/stdout" take Stdout;
+
+object ProductLookup {
+    ProductLookup();
+
+    line(finder is ProductFinder, sku is string) is string {
+        let result = match finder.find(sku) {
+            case Maybe.some(name) { "found: " + name; }
+            case Maybe.none { "not found"; }
+        };
+        sku + ": " + result;
+    }
+
+    show(finder is ProductFinder) is void {
+        let out = Stdout();
+        out.writeln(self.line(finder, "P-17"));
+        out.writeln(self.line(finder, "P-42"));
+        out.writeln(self.line(finder, "P-99"));
+    }
+}

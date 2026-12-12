@@ -1,0 +1,45 @@
+module pickup_notice;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+object ProtocolFixture {
+    has request is Atomic<@string> = Atomic(@string());
+    ProtocolFixture();
+
+    emit(event is string, route is string, parcel_code is string, pickup_point is string) is void {
+        request.replace(request.value() + [event, route, parcel_code, pickup_point]);
+    }
+
+    verify_request() is void {
+        let wire = request.value();
+        confirm wire.size() == 4;
+        let out = Stdout();
+        out.writeln("protocol event: ", wire[0]);
+        out.writeln("protocol routing key: ", wire[1]);
+        out.writeln("protocol parcel code: ", wire[2]);
+        out.writeln("protocol pickup point: ", wire[3]);
+    }
+
+    close() is void {
+        request.close();
+    }
+}
+
+object PickupNotifier {
+    has protocol is ProtocolFixture;
+    PickupNotifier(:protocol);
+
+    parcel_ready(customer is string, parcel is string, station is string) is void {
+        protocol.emit("parcel.ready_for_pickup.v2", "customer/" + customer, parcel, "station/" + station);
+    }
+}
+
+main() is int {
+    let protocol = ProtocolFixture();
+    let notifier = PickupNotifier(protocol: protocol);
+    notifier.parcel_ready("C-12", "BX17", "H4");
+    protocol.verify_request();
+    protocol.close();
+    0;
+}

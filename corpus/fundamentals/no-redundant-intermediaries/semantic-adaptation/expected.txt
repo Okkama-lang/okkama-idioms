@@ -1,0 +1,4 @@
+protocol event: parcel.ready_for_pickup.v2
+protocol routing key: customer/C-12
+protocol parcel code: BX17
+protocol pickup point: station/H4

@@ -1,0 +1,29 @@
+module pickup_label;
+
+import "io/stdout" take Stdout;
+
+enum LabelInput is Error = (empty_parcel);
+
+object PickupLabel {
+    has point is string;
+
+    PickupLabel(:point);
+
+    prepare(parcel is string) is string {
+        confirm parcel != "" else throw LabelInput.empty_parcel;
+        point + " / " + parcel;
+    }
+}
+
+object LabelTrial {
+    LabelTrial();
+
+    exercise(label is PickupLabel) is void {
+        let out = Stdout();
+        out.writeln("pickup label: ", label.prepare("BX17"));
+        out.writeln(try {
+            label.prepare("");
+            "unexpected empty parcel";
+        } catch LabelInput.empty_parcel { "invalid parcel rejected"; });
+    }
+}

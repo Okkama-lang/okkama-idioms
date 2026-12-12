@@ -1,0 +1,40 @@
+module catalogue_and_stock;
+
+import "async/atomic" take Atomic;
+
+role CatalogueSearch {
+    find(sku is string) is Maybe<string>;
+}
+
+enum InventoryError is Error = (invalid_opening, invalid_quantity, insufficient_stock);
+
+role StockReservation {
+    reserve(units is int) is void;
+}
+
+object Catalogue does CatalogueSearch {
+    Catalogue();
+
+    find(sku is string) is Maybe<string> {
+        if sku == "M-04" { Maybe.some("Camp Mat"); }
+        else { Maybe<string>.none; };
+    }
+}
+
+object MatInventory does StockReservation {
+    has available is Atomic<int>;
+
+    MatInventory(opening is int) {
+        confirm opening >= 0 else throw InventoryError.invalid_opening;
+        available = Atomic(opening);
+    }
+
+    reserve(units is int) is void {
+        confirm units > 0 else throw InventoryError.invalid_quantity;
+        loop {
+            let balance = available.value();
+            confirm units <= balance else throw InventoryError.insufficient_stock;
+            if available.compare_and_replace(balance, balance - units) { last; }
+        }
+    }
+}
