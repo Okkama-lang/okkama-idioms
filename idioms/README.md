@@ -25,3 +25,7 @@
 ## Object Design and State Evolution
 
 - [OI-014 — Semantic State Evolution](OI-014.md) · Accepted ([decision](../decisions/DEC-0008.md)).
+
+## Semantic Modeling
+
+- [OI-028 — Semantic Alternatives](OI-028.md) · Accepted ([decision](../decisions/DEC-0009.md)).
