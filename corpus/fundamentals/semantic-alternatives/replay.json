@@ -112,24 +112,13 @@
           "expected.txt"
         ],
         [
-          "email",
+          "roles",
           [
             "fixtures.ok",
             "delivery.ok",
-            "consumer.ok",
-            "email.ok"
+            "consumer.ok"
           ],
-          "expected-email.txt"
-        ],
-        [
-          "sms",
-          [
-            "fixtures.ok",
-            "delivery.ok",
-            "consumer.ok",
-            "sms.ok"
-          ],
-          "expected-sms.txt"
+          "expected.txt"
         ]
       ]
     ],

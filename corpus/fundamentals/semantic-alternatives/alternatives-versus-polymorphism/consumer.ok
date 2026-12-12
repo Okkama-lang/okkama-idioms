@@ -1,11 +1,11 @@
 module notification_delivery;
 
-object NotificationService {
-    has delivery is BookingDelivery;
-
-    NotificationService(:delivery);
-
-    booking_changed(message is string) is void {
-        delivery.deliver_update(message);
+main() is int {
+    let composition = DeliveryComposition();
+    let preferences = [DeliveryPreference.email, DeliveryPreference.sms];
+    for preferences -> preference {
+        let delivery is BookingDelivery = composition.delivery_for(preference);
+        delivery.deliver_update("Class moved");
     }
+    0;
 }
