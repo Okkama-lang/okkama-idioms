@@ -1,0 +1,121 @@
+module promotional_offer;
+
+import "io/stdout" take Stdout;
+
+enum InvalidDiscount is Error = (fixed_amount, percentage_rate, basket_total);
+
+object FixedDiscount {
+    has credits is int;
+
+    FixedDiscount(:credits) {
+        confirm credits > 0 else throw InvalidDiscount.fixed_amount;
+    }
+
+    savings(total is rat) is rat {
+        confirm total >= 0.rat() else throw InvalidDiscount.basket_total;
+        if total < credits.rat() { total; } else { credits.rat(); };
+    }
+
+    cap PublishedTerm {
+        credits_off is int { credits; }
+    }
+}
+
+object PercentageDiscount {
+    has percent is int;
+
+    PercentageDiscount(:percent) {
+        confirm percent >= 1 && percent <= 100 else throw InvalidDiscount.percentage_rate;
+    }
+
+    savings(total is rat) is rat {
+        confirm total >= 0.rat() else throw InvalidDiscount.basket_total;
+        total * percent.rat() / 100.rat();
+    }
+
+    cap PublishedTerm {
+        percent_off is int { percent; }
+    }
+}
+
+enum PromotionalOffer = (
+    none,
+    fixed(discount is FixedDiscount),
+    percentage(discount is PercentageDiscount)
+);
+
+object OfferCatalog {
+    OfferCatalog();
+
+    listing(offer is PromotionalOffer) is string {
+        match offer {
+            case PromotionalOffer.none { "No discount"; }
+            case PromotionalOffer.fixed(discount) {
+                let term = discount::PublishedTerm;
+                "Fixed: " + term::credits_off.string() + " credits off";
+            }
+            case PromotionalOffer.percentage(discount) {
+                let term = discount::PublishedTerm;
+                "Percentage: " + term::percent_off.string() + "% off";
+            }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let catalog = OfferCatalog();
+    let fixed = FixedDiscount(credits: 10);
+    let percentage = PercentageDiscount(percent: 25);
+    out.writeln(catalog.listing(PromotionalOffer.none));
+    out.writeln(catalog.listing(PromotionalOffer.fixed(fixed)));
+    out.writeln(catalog.listing(PromotionalOffer.percentage(percentage)));
+    // Pricing already has the chosen object; the catalog sum type is not its dispatcher.
+    if fixed.savings(8.rat()) == 8.rat() {
+        out.writeln("Fixed: save 8 on an 8-credit basket");
+    }
+    if fixed.savings(20.rat()) == 10.rat() {
+        out.writeln("Fixed: save 10 on a 20-credit basket");
+    }
+    if percentage.savings(10.rat()) == 5.rat() / 2.rat() {
+        out.writeln("Percentage: save 2.5 on a 10-credit basket");
+    }
+    if fixed.savings(0.rat()) == 0.rat() && percentage.savings(0.rat()) == 0.rat() {
+        out.writeln("Zero-basket saving: 0");
+    }
+    let floor = PercentageDiscount(percent: 1);
+    let ceiling = PercentageDiscount(percent: 100);
+    out.writeln(catalog.listing(PromotionalOffer.percentage(floor)));
+    if floor.savings(50.rat()) == 1.rat() / 2.rat() {
+        out.writeln("Floor saving: 0.5");
+    }
+    out.writeln(catalog.listing(PromotionalOffer.percentage(ceiling)));
+    if ceiling.savings(10.rat()) == 10.rat() {
+        out.writeln("Ceiling saving: 10");
+    }
+    out.writeln(try {
+        FixedDiscount(credits: 0);
+        "Unexpected zero fixed";
+    } catch InvalidDiscount.fixed_amount { "Zero fixed rejected"; });
+    out.writeln(try {
+        FixedDiscount(credits: -5);
+        "Unexpected negative fixed";
+    } catch InvalidDiscount.fixed_amount { "Negative fixed rejected"; });
+    out.writeln(try {
+        PercentageDiscount(percent: 0);
+        "Unexpected zero percent";
+    } catch InvalidDiscount.percentage_rate { "Zero percent rejected"; });
+    out.writeln(try {
+        PercentageDiscount(percent: 101);
+        "Unexpected over-100 percent";
+    } catch InvalidDiscount.percentage_rate { "Over-100 percent rejected"; });
+    out.writeln(try {
+        fixed.savings((-1).rat());
+        "Unexpected negative fixed basket";
+    } catch InvalidDiscount.basket_total { "Negative fixed basket rejected"; });
+    out.writeln(try {
+        percentage.savings((-1).rat());
+        "Unexpected negative percentage basket";
+    } catch InvalidDiscount.basket_total { "Negative percentage basket rejected"; });
+    0;
+}

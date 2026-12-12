@@ -1,0 +1,18 @@
+module string_storage;
+
+import "fixture" take FileFixture;
+
+enum StringWriteError is Error = (unknown_mode);
+
+object StringStorage {
+    StringStorage();
+
+    write(mode is string, previous is Maybe<string>, data is string) is string {
+        match mode {
+            case "create" { FileFixture().create(previous, data); }
+            case "replace" { FileFixture().replace(previous, data); }
+            case "append" { FileFixture().append(previous, data); }
+            case _ { throw StringWriteError.unknown_mode; }
+        };
+    }
+}

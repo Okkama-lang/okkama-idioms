@@ -1,0 +1,46 @@
+module client_after;
+
+import "io/stdout" take Stdout;
+import "fixture" take StorageError;
+import "write_mode" take WriteMode;
+import "typed_storage" take TypedStorage;
+
+enum ProtocolError is Error = (unknown_mode);
+
+object WriteProtocol {
+    WriteProtocol();
+
+    parse_mode(mode is string) is WriteMode {
+        match mode {
+            case "create" { WriteMode.create; }
+            case "replace" { WriteMode.replace; }
+            case "append" { WriteMode.append; }
+            case _ { throw ProtocolError.unknown_mode; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let storage = TypedStorage();
+    let protocol = WriteProtocol();
+    let created = storage.write(protocol.parse_mode("create"), Maybe<string>.none, "alpha");
+    let replaced = storage.write(protocol.parse_mode("replace"), Maybe.some(created), "beta");
+    let appended = storage.write(protocol.parse_mode("append"), Maybe.some(replaced), "+gamma");
+    let unknown = try { storage.write(protocol.parse_mode("add"), Maybe.some(replaced), "+gamma"); }
+        catch ProtocolError.unknown_mode { "unknown mode"; };
+    out.writeln("create: ", created);
+    out.writeln("replace: ", replaced);
+    out.writeln("append: ", appended);
+    out.writeln("unknown: ", unknown);
+    out.writeln("create over existing: ", try {
+        storage.write(WriteMode.create, Maybe.some(""), "alpha");
+    } catch StorageError.already_exists { "refused"; });
+    out.writeln("replace missing: ", try {
+        storage.write(WriteMode.replace, Maybe<string>.none, "beta");
+    } catch StorageError.missing_file { "refused"; });
+    out.writeln("append missing: ", try {
+        storage.write(WriteMode.append, Maybe<string>.none, "+gamma");
+    } catch StorageError.missing_file { "refused"; });
+    0;
+}

@@ -1,0 +1,8 @@
+module wrong_write_mode;
+
+import "typed_storage" take TypedStorage;
+
+main() is int {
+    let result = TypedStorage().write("append", Maybe.some("beta"), "+gamma");
+    0;
+}

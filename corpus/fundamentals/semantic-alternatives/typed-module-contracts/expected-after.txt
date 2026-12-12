@@ -1,0 +1,7 @@
+create: alpha
+replace: beta
+append: beta+gamma
+unknown: unknown mode
+create over existing: refused
+replace missing: refused
+append missing: refused

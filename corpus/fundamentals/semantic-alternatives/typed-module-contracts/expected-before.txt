@@ -1,0 +1,3 @@
+create: alpha
+replace: beta
+append: unknown mode

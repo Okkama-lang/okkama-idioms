@@ -1,0 +1,17 @@
+module client_before;
+
+import "io/stdout" take Stdout;
+import "string_storage" take StringStorage, StringWriteError;
+
+main() is int {
+    let out = Stdout();
+    let storage = StringStorage();
+    let created = storage.write("create", Maybe<string>.none, "alpha");
+    let replaced = storage.write("replace", Maybe.some(created), "beta");
+    out.writeln("create: ", created);
+    out.writeln("replace: ", replaced);
+    let appended = try { storage.write("add", Maybe.some(replaced), "+gamma"); }
+        catch StringWriteError.unknown_mode { "unknown mode"; };
+    out.writeln("append: ", appended);
+    0;
+}

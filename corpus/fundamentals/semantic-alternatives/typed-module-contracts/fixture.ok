@@ -1,0 +1,28 @@
+module file_fixture;
+
+enum StorageError is Error = (already_exists, missing_file);
+
+object FileFixture {
+    FileFixture();
+
+    create(previous is Maybe<string>, data is string) is string {
+        match previous {
+            case Maybe.none { data; }
+            case Maybe.some(_) { throw StorageError.already_exists; }
+        };
+    }
+
+    replace(previous is Maybe<string>, data is string) is string {
+        match previous {
+            case Maybe.none { throw StorageError.missing_file; }
+            case Maybe.some(_) { data; }
+        };
+    }
+
+    append(previous is Maybe<string>, data is string) is string {
+        match previous {
+            case Maybe.none { throw StorageError.missing_file; }
+            case Maybe.some(content) { content + data; }
+        };
+    }
+}

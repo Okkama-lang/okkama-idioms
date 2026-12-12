@@ -1,0 +1,32 @@
+module assessment_after;
+
+import "io/stdout" take Stdout;
+import "assessment" take Assessment, InvalidAssessment, AssessmentIntake;
+
+object AssessmentNotice {
+    AssessmentNotice();
+
+    notice(assessment is Assessment) is string {
+        match assessment {
+            case Assessment.approved(amount) { "approved " + amount.string(); }
+            case Assessment.rejected(reason) { "rejected: " + reason; }
+            case Assessment.needs_review { "needs review"; }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let intake = AssessmentIntake();
+    let report = AssessmentNotice();
+    out.writeln("approval: ", report.notice(intake.approve(125)));
+    out.writeln("rejection: ", report.notice(intake.reject("policy exclusion")));
+    out.writeln("review: ", report.notice(Assessment.needs_review));
+    out.writeln("invalid compensation: ", try {
+        report.notice(intake.approve(0));
+    } catch InvalidAssessment.payload { "refused"; });
+    out.writeln("empty reason: ", try {
+        report.notice(intake.reject(""));
+    } catch InvalidAssessment.payload { "refused"; });
+    0;
+}

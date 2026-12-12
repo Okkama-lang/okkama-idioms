@@ -1,0 +1,26 @@
+module notification_delivery;
+
+object NotificationService {
+    has mailbox is LocalMailbox;
+    has gateway is LocalTextGateway;
+
+    NotificationService(:mailbox, :gateway);
+
+    booking_changed(preference is DeliveryPreference, message is string) is void {
+        match preference {
+            case DeliveryPreference.email {
+                mailbox.submit("member@example.test", "Booking update", message);
+            }
+            case DeliveryPreference.sms {
+                gateway.transmit("+12025550123", "BOOKING: " + message);
+            }
+        }
+    }
+}
+
+main() is int {
+    let service = NotificationService(mailbox: LocalMailbox(), gateway: LocalTextGateway());
+    service.booking_changed(DeliveryPreference.email, "Class moved");
+    service.booking_changed(DeliveryPreference.sms, "Class moved");
+    0;
+}

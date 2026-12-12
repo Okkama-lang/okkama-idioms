@@ -1,0 +1,8 @@
+module missing_payload;
+
+import "assessment" take Assessment;
+
+main() is int {
+    let outcome = Assessment.rejected();
+    0;
+}

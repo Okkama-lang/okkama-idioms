@@ -1,0 +1,17 @@
+No discount
+Fixed: 10 credits off
+Percentage: 25% off
+Fixed: save 8 on an 8-credit basket
+Fixed: save 10 on a 20-credit basket
+Percentage: save 2.5 on a 10-credit basket
+Zero-basket saving: 0
+Percentage: 1% off
+Floor saving: 0.5
+Percentage: 100% off
+Ceiling saving: 10
+Zero fixed rejected
+Negative fixed rejected
+Zero percent rejected
+Over-100 percent rejected
+Negative fixed basket rejected
+Negative percentage basket rejected

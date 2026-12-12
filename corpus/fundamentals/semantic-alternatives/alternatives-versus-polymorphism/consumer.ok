@@ -1,0 +1,11 @@
+module notification_delivery;
+
+object NotificationService {
+    has delivery is BookingDelivery;
+
+    NotificationService(:delivery);
+
+    booking_changed(message is string) is void {
+        delivery.deliver_update(message);
+    }
+}

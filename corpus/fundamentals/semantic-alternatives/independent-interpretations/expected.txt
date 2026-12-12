@@ -1,0 +1,6 @@
+literal: 9 = 9; simplified: 9 = 9
+nested identity: (2 + 0) * (3 + -4) = -2; simplified: 2 * (3 + -4) = -2
+unary and product: -(1 + 2 * (3 + 4)) = -15; simplified: -(1 + 2 * (3 + 4)) = -15
+double negation: -(-(5 * 1)) = 5; simplified: 5 = 5
+two identities: 0 + 1 * (8 + 2) = 10; simplified: 8 + 2 = 10
+right grouping: -1 + (2 + 3) = 4; simplified: -1 + (2 + 3) = 4

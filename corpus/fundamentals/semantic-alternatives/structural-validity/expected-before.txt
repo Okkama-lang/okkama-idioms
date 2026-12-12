@@ -1,0 +1,10 @@
+approval: approved 125
+rejection: rejected: policy exclusion
+review: needs review
+invalid compensation: refused
+empty reason: refused
+both flags: refused
+approval with reason: refused
+review with compensation: refused
+approval without compensation: refused
+rejection without reason: refused

@@ -1,0 +1,8 @@
+module notification_delivery;
+
+main() is int {
+    let preference = DeliveryPreference.sms;
+    let service = NotificationService(delivery: DeliveryComposition().delivery_for(preference));
+    service.booking_changed("Class moved");
+    0;
+}
