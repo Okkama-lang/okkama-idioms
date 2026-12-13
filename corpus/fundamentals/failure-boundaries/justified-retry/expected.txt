@@ -1,0 +1,7 @@
+flaky: activated
+offline: registry replica unavailable for offline at attempt 2
+blocked: forbidden
+lost-ack: activation unknown
+read requests: flaky flaky offline offline blocked lost-ack
+activation requests: flaky lost-ack
+activation effects: flaky lost-ack

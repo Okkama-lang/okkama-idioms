@@ -1,0 +1,36 @@
+module failure_boundaries/catalogue;
+
+enum DeskInput is Error = (unknown_station);
+
+enum LayoutFailure is Error = (unavailable(reference is string));
+enum DeskFailure is Error = (unavailable(reference is string));
+
+object PlacardLayout {
+    has catalogue is Catalogue;
+    PlacardLayout(:catalogue);
+
+    async render(reference is string) is string {
+        let title = try { await catalogue.title(reference); }
+            catch CatalogueFailure.unavailable(label) { throw LayoutFailure.unavailable(label); };
+        match title {
+            case Maybe.some(name) { "EXHIBIT: " + name; }
+            case Maybe.none { "EXHIBIT NOT LISTED: " + reference; }
+        };
+    }
+}
+
+object PrintDesk {
+    has layout is PlacardLayout;
+    PrintDesk(:layout);
+
+    async prepare(station, reference is string) is string {
+        let location = match station {
+            case "north" { "North desk"; }
+            case "south" { "South desk"; }
+            case _ { throw DeskInput.unknown_station; }
+        };
+        let placard = try { await layout.render(reference); }
+            catch LayoutFailure.unavailable(label) { throw DeskFailure.unavailable(label); };
+        location + " / " + placard;
+    }
+}

@@ -1,0 +1,130 @@
+module failure_boundaries/preview_batch;
+
+import "async/atomic" take Atomic;
+import "async/event" take Event;
+import "io/stdout" take Stdout;
+
+enum PreviewFailure is Error = (unsupported);
+enum Outcome = (rendered(content is string), refused, cancelled);
+
+object Document {
+    has heading, format is string;
+    Document(:heading, :format);
+
+    preview() is string {
+        confirm format == "plain" else throw PreviewFailure.unsupported;
+        "preview of " + heading;
+    }
+}
+
+object Workspace {
+    has leases is Atomic<%string:bool> = Atomic([:]);
+    has previews is Atomic<%string:string> = Atomic([:]);
+    Workspace();
+
+    open(reference is string) is void {
+        let current = leases.value();
+        confirm !current.has(reference);
+        leases.replace(current + [reference: true]);
+    }
+
+    close(reference is string) is void {
+        let current = leases.value();
+        confirm current.has(reference) && current[reference];
+        leases.replace(current + [reference: false]);
+    }
+
+    save(reference is string, content is string) is void {
+        let current = leases.value();
+        confirm current.has(reference) && current[reference];
+        previews.replace(previews.value() + [reference: content]);
+    }
+
+    active(reference is string) is bool {
+        let current = leases.value();
+        current.has(reference) && current[reference];
+    }
+
+    reading(reference is string) is Maybe<string> {
+        let current = previews.value();
+        if current.has(reference) { Maybe.some(current[reference]); } else { Maybe.none; };
+    }
+}
+
+hidden object PreviewJob {
+    has workspace is Workspace;
+    has reference is string;
+    has document is Document;
+    has started, ready is Event;
+    PreviewJob(:workspace, :reference, :document, :started, :ready);
+
+    async run() is string {
+        workspace.open(reference);
+        defer workspace.close(reference);
+        started.set();
+        await ready.wait();
+        let preview = document.preview();
+        workspace.save(reference, preview);
+        preview;
+    }
+}
+
+object Batch {
+    Batch();
+
+    async settle(reference is string, pending is Future<string>) is void {
+        let outcome = try {
+            Outcome.rendered(await pending);
+        } catch PreviewFailure.unsupported {
+            Outcome.refused;
+        } catch e is Cancelled {
+            Outcome.cancelled;
+        };
+        let description = match outcome {
+            case Outcome.rendered(content) { content; }
+            case Outcome.refused { "unsupported document"; }
+            case Outcome.cancelled { "cancelled"; }
+        };
+        Stdout().writeln(reference, ": ", description);
+    }
+}
+
+async main() is int {
+    let workspace = Workspace();
+    let batch = Batch();
+    let out = Stdout();
+    let early = spawn PreviewJob(workspace: workspace, reference: "first",
+        document: Document(heading: "map", format: "plain"),
+        started: Event(), ready: Event(ready: true)).run();
+    let failed = spawn PreviewJob(workspace: workspace, reference: "bad",
+        document: Document(heading: "blueprint", format: "raw"),
+        started: Event(), ready: Event(ready: true)).run();
+    let next_ready = Event();
+    let next_job = spawn PreviewJob(workspace: workspace, reference: "next",
+        document: Document(heading: "index", format: "plain"),
+        started: Event(), ready: next_ready).run();
+    let pending_started = Event();
+    let pending_ready = Event();
+    let pending = spawn PreviewJob(workspace: workspace, reference: "delayed",
+        document: Document(heading: "notes", format: "plain"),
+        started: pending_started, ready: pending_ready).run();
+
+    await batch.settle("first", early);
+    await batch.settle("bad", failed);
+    await pending_started.wait();
+    out.writeln("delayed holds workspace: ", workspace.active("delayed"));
+    pending.cancel();
+    await batch.settle("delayed", pending);
+    out.writeln("delayed future cancelled: ", pending.cancelled());
+    out.writeln("delayed workspace still held: ", workspace.active("delayed"));
+    out.writeln("delayed result committed: ", workspace.reading("delayed") != Maybe.none);
+    out.writeln("failed workspace still held: ", workspace.active("bad"));
+    out.writeln("failed result committed: ", workspace.reading("bad") != Maybe.none);
+
+    next_ready.set();
+    await batch.settle("next", next_job);
+    out.writeln("first retained: ", workspace.reading("first") else "missing");
+    out.writeln("next retained: ", workspace.reading("next") else "missing");
+    out.writeln("successful workspaces closed: ", !workspace.active("first") && !workspace.active("next"));
+    0;
+}

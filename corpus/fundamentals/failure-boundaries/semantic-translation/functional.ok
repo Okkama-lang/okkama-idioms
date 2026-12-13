@@ -1,0 +1,44 @@
+module failure_boundaries/catalogue;
+
+import "db/sqlite" take SqliteDatabase, SqliteOptions;
+import "db/error" take DbFailure, DbFailureKind;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+async main() is int {
+    let good = SqliteDatabase(path: Path("available.sqlite"), options: SqliteOptions());
+    {
+        let db = await good.connection();
+        defer await db.settled();
+        defer db.close();
+        await db.execution("CREATE TABLE publications (ref TEXT PRIMARY KEY, title TEXT NOT NULL)");
+        await db.execution("INSERT INTO publications VALUES ('atlas', 'River Atlas')");
+    }
+    let catalogue = Catalogue(database: good);
+    let out = Stdout();
+    out.writeln("found: ", match await catalogue.title("atlas") {
+        case Maybe.some(title) { title; }
+        case Maybe.none { "missing"; }
+    });
+    out.writeln("missing: ", match await catalogue.title("compass") {
+        case Maybe.some(title) { title; }
+        case Maybe.none { "confirmed absent"; }
+    });
+
+    let unavailable = Catalogue(database: SqliteDatabase(
+        path: Path("not-mounted/catalogue.sqlite"), options: SqliteOptions()));
+    out.writeln("operation refusal: ", try {
+        await unavailable.title("atlas");
+        "unexpected success";
+    } catch CatalogueFailure.unavailable(reference) { reference + " cannot be checked"; });
+
+    let wrong_schema = Catalogue(database: SqliteDatabase(
+        path: Path("empty-schema.sqlite"), options: SqliteOptions()));
+    out.writeln("unrelated provider error: ", try {
+        await wrong_schema.title("atlas");
+        "unexpected success";
+    } catch DbFailure.detailed(kind, _, code, _) {
+        if kind == DbFailureKind.syntax { "syntax " + code; } else { "unexpected kind " + code; };
+    });
+    0;
+}

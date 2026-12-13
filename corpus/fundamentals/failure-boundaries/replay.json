@@ -1,0 +1,395 @@
+{
+  "cases": {
+    "EX-0140": [
+      "transparent-propagation",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "resources.ok",
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "resources.ok",
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0141": [
+      "appropriate-recovery",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0142": [
+      "semantic-translation",
+      [
+        {
+          "name": "functional",
+          "sources": [
+            "catalogue.ok",
+            "functional.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "diagnostic",
+          "sources": [
+            "catalogue.ok",
+            "diagnostic.ok"
+          ],
+          "oracle": "diagnostic.stdout.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "diagnostic.source.txt",
+            "bytecode": "diagnostic.bytecode.txt"
+          },
+          "classification": "diagnostic"
+        }
+      ]
+    ],
+    "EX-0143": [
+      "redundant-translation",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "../semantic-translation/catalogue.ok",
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "before.source.txt",
+            "bytecode": "before.bytecode.txt"
+          },
+          "classification": "diagnostic",
+          "expected_primary": "CatalogueFailure: CatalogueFailure.unavailable(\"atlas\")",
+          "wrong_primary": true
+        },
+        {
+          "name": "after",
+          "sources": [
+            "../semantic-translation/catalogue.ok",
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "after.source.txt",
+            "bytecode": "after.bytecode.txt"
+          },
+          "classification": "diagnostic",
+          "expected_primary": "CatalogueFailure: CatalogueFailure.unavailable(\"atlas\")"
+        }
+      ]
+    ],
+    "EX-0144": [
+      "selective-handling",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "scenario.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt",
+          "file_contents": {
+            "denied.job": "reserve sealed invoice"
+          }
+        },
+        {
+          "name": "after",
+          "sources": [
+            "scenario.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt",
+          "absent_paths": [
+            "denied.job"
+          ],
+          "file_contents": {
+            "exchange.job": "reserve sealed invoice"
+          }
+        },
+        {
+          "name": "panic",
+          "sources": [
+            "scenario.ok",
+            "after.ok"
+          ],
+          "args": [
+            "panic"
+          ],
+          "oracle": "panic.stdout.txt",
+          "exit": 1,
+          "classification": "fatal",
+          "stderr": {
+            "source": "panic.source.stderr.txt",
+            "bytecode": "panic.bytecode.stderr.txt"
+          },
+          "absent_paths": [
+            "defect.job"
+          ]
+        }
+      ]
+    ],
+    "EX-0145": [
+      "cleanup-without-catch",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt",
+          "absent_paths": [
+            "staging"
+          ],
+          "file_contents": {
+            "published.txt": "21"
+          }
+        }
+      ]
+    ],
+    "EX-0146": [
+      "cleanup-failure",
+      [
+        {
+          "name": "unwind",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt",
+          "exit": 1,
+          "classification": "diagnostic",
+          "stderr": {
+            "source": "error.source.stderr.txt",
+            "bytecode": "error.bytecode.stderr.txt"
+          },
+          "absent_paths": [
+            "published.txt"
+          ],
+          "file_contents": {
+            "staging/pending.dat": "retained transfer fragment"
+          }
+        }
+      ]
+    ],
+    "EX-0147": [
+      "justified-retry",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0148": [
+      "meaningful-fallback",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0149": [
+      "compensation-boundary",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0150": [
+      "isolation-and-cancellation",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0151": [
+      "terminal-boundaries",
+      [
+        {
+          "name": "cli-ok",
+          "args": [
+            "park",
+            "2"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "cli-ok.txt"
+        },
+        {
+          "name": "cli-invalid",
+          "args": [
+            "park",
+            "0"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 2,
+          "stderr": {
+            "source": "cli-invalid.txt",
+            "bytecode": "cli-invalid.txt"
+          },
+          "classification": "terminal"
+        },
+        {
+          "name": "cli-unknown",
+          "args": [
+            "typo",
+            "2"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 2,
+          "stderr": {
+            "source": "cli-unknown.txt",
+            "bytecode": "cli-unknown.txt"
+          },
+          "classification": "terminal"
+        },
+        {
+          "name": "cli-booked",
+          "args": [
+            "full",
+            "2"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 3,
+          "stderr": {
+            "source": "cli-booked.txt",
+            "bytecode": "cli-booked.txt"
+          },
+          "classification": "terminal"
+        },
+        {
+          "name": "cli-offline",
+          "args": [
+            "mobile",
+            "2"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 75,
+          "stderr": {
+            "source": "cli-offline.txt",
+            "bytecode": "cli-offline.txt"
+          },
+          "classification": "terminal"
+        },
+        {
+          "name": "cli-malformed",
+          "args": [
+            "park",
+            "xyz"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 2,
+          "stderr": {
+            "source": "cli-malformed.txt",
+            "bytecode": "cli-malformed.txt"
+          },
+          "classification": "terminal"
+        },
+        {
+          "name": "cli-defect",
+          "args": [
+            "broken",
+            "2"
+          ],
+          "sources": [
+            "rentals.ok",
+            "cli.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "cli-defect-source.txt",
+            "bytecode": "cli-defect-bytecode.txt"
+          },
+          "classification": "fatal"
+        },
+        {
+          "name": "http",
+          "sources": [
+            "rentals.ok",
+            "http-style.ok"
+          ],
+          "oracle": "http.txt"
+        },
+        {
+          "name": "http-defect",
+          "args": [
+            "defect"
+          ],
+          "sources": [
+            "rentals.ok",
+            "http-style.ok"
+          ],
+          "oracle": "empty.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "http-defect-source.txt",
+            "bytecode": "http-defect-bytecode.txt"
+          },
+          "classification": "fatal"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+module failure_boundaries/rental;
+
+import "async/atomic" take Atomic;
+import "cli/arguments" take ProcessArguments;
+import "io/stdout" take Stdout, Stderr;
+import "strings/parse" take Number, InvalidInteger;
+
+main() is int {
+    let argv = ProcessArguments().strings();
+    let error = Stderr();
+    if argv.size() != 2 {
+        error.writeln("usage: reserve STATION HOURS");
+        return 2;
+    };
+    let hours = try { Number(argv[1]).int(); } catch cause is InvalidInteger {
+        error.writeln("hours must be an integer");
+        return 2;
+    };
+    let fleet = Fleet(capacity: Atomic(["park": 1, "full": 0, "broken": -1]), offline: ["mobile"]);
+    let desk = RentalDesk(fleet: fleet);
+    let diagnostics = Diagnostics(entries: Atomic(@string()));
+    try {
+        Stdout().writeln(desk.reserve(argv[0], hours));
+        0;
+    } catch RentalFailure.invalid_duration {
+        error.writeln("hours must be between 1 and 8");
+        2;
+    } catch RentalFailure.invalid_station {
+        error.writeln("unknown station");
+        2;
+    } catch RentalFailure.already_booked {
+        error.writeln("no bicycle available");
+        3;
+    } catch RentalFailure.temporarily_unavailable(cause) {
+        diagnostics.observe(argv[0], cause);
+        error.writeln("reservations temporarily unavailable");
+        75;
+    };
+}

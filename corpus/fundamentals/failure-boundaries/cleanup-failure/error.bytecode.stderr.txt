@@ -1,0 +1,13 @@
+TransferFailure: TransferFailure.incomplete("lot-42")
+Secondary cleanup failure:
+  FileError: FileError.not_empty("staging")
+Caused by:
+  NativeFailure: Cannot rmdir path
+  code: not_empty
+  domain: core.fs
+  operation: runtime/fs@1::rmdir/1
+  Stack trace (Sparrow, most recent call first):
+    at fs.directory::Directory.remove [f46 @13: call r4, f71, [r3]]
+Stack trace (Sparrow, most recent call first):
+  at TransferImport.accept [f3 @33: throw r18]
+  at main [f4 @7: call _, f3, [r6, r0, r2, r3]]

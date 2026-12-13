@@ -1,0 +1,11 @@
+CatalogueFailure: CatalogueFailure.unavailable("atlas")
+Stack trace (Sparrow, most recent call first):
+  at Catalogue.title [f6 @63: throw r28]
+  at main [f7 @18: await.take r9, r8]
+Caused by:
+  DbFailure: DbFailure.detailed(DbFailureKind.connection, DbOperation.connecting, "SQLITE_14", "unable to open database file: <work>/not-mounted/catalogue.sqlite")
+  Stack trace (Sparrow, most recent call first):
+    at db.sqlite::SqliteFrame.new [f165 @18: throw r10]
+    at db.sqlite::SqliteOpening.connection [f77 @79: call r27, f165, [r25, r26]]
+    at db.sqlite::SqliteDatabase.connection [f12 @21: await.take r10, r9]
+    at Catalogue.title [f6 @70: await.take r6, r5]

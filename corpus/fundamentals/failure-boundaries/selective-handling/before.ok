@@ -1,0 +1,16 @@
+module failure_boundaries/selective;
+
+hidden object InvoiceMail {
+    has primary is PrimaryPrinter;
+    has reserve is ReservePrinter;
+
+    InvoiceMail(:primary, :reserve);
+
+    print(job is PrintJob) is void {
+        try {
+            primary.print(job);
+        } catch failure is Error {
+            reserve.print(job);
+        };
+    }
+}

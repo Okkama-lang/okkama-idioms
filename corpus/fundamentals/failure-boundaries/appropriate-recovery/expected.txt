@@ -1,0 +1,15 @@
+primary home: true total 2800
+allowed pickup: true total 3000
+substitution prohibited: original unavailability
+unrelated failure: invalid
+pickup over cap refused
+untracked pickup refused
+quoted home/city
+quoted home/rural
+quoted pickup/rural
+quoted home/rural
+quoted home/invalid
+quoted home/rural expensive
+quoted pickup/rural expensive
+quoted home/rural untracked
+quoted pickup/rural untracked

@@ -1,0 +1,34 @@
+module failure_boundaries/catalogue;
+
+import "db/sqlite" take SqliteDatabase;
+import "db/error" take DbFailure, DbFailureKind, DbOperation;
+import "db/value" take DbText;
+
+enum CatalogueFailure is Error = (unavailable(reference is string));
+
+object Catalogue {
+    has database is SqliteDatabase;
+    Catalogue(:database);
+
+    async title(reference is string) is Maybe<string> {
+        let db = try { await database.connection(); }
+        catch failure is DbFailure {
+            match failure {
+                case DbFailure.detailed(kind, operation, _, _) {
+                    if kind == DbFailureKind.connection && operation == DbOperation.connecting {
+                        throw CatalogueFailure.unavailable(reference);
+                    }
+                }
+            };
+            throw;
+        };
+        defer await db.settled();
+        defer db.close();
+
+        let result = await db.query("SELECT title FROM publications WHERE ref = ?", DbText(reference)).maybe();
+        match result {
+            case Maybe.some(row) { Maybe.some(row.text("title")); }
+            case Maybe.none { Maybe.none; }
+        };
+    }
+}

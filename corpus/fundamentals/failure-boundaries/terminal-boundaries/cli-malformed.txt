@@ -1,0 +1,1 @@
+hours must be an integer

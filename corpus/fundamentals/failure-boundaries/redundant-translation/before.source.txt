@@ -1,0 +1,37 @@
+DeskFailure: DeskFailure.unavailable("atlas")
+  --> before.ok:33:54
+   |
+33 |             catch LayoutFailure.unavailable(label) { throw DeskFailure.unavailable(label); };
+   |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at PrintDesk.prepare (before.ok:33:54)
+  at main (consumer.ok:28:17)
+Caused by:
+  LayoutFailure: LayoutFailure.unavailable("atlas")
+    --> before.ok:14:57
+     |
+  14 |             catch CatalogueFailure.unavailable(label) { throw LayoutFailure.unavailable(label); };
+     |                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Stack trace (most recent call first):
+    at PlacardLayout.render (before.ok:14:57)
+    at PrintDesk.prepare (before.ok:32:29)
+Caused by:
+  CatalogueFailure: CatalogueFailure.unavailable("atlas")
+    --> catalogue.ok:19:25
+     |
+  19 |                         throw CatalogueFailure.unavailable(reference);
+     |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Stack trace (most recent call first):
+    at Catalogue.title (catalogue.ok:19:25)
+    at PlacardLayout.render (before.ok:13:27)
+Caused by:
+  DbFailure: DbFailure.detailed(DbFailureKind.connection, DbOperation.connecting, "SQLITE_14", "unable to open database file: <work>/not-mounted/catalogue.sqlite")
+    --> catalogue.ok:14:24
+     |
+  14 |         let db = try { await database.connection(); }
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Stack trace (most recent call first):
+    at db.sqlite::SqliteFrame.new (<stdlib>/db/sqlite.ok:1352:13)
+    at db.sqlite::SqliteOpening.connection (<stdlib>/db/sqlite.ok:276:21)
+    at db.sqlite::SqliteDatabase.connection (<stdlib>/db/sqlite.ok:151:9)
+    at Catalogue.title (catalogue.ok:14:24)

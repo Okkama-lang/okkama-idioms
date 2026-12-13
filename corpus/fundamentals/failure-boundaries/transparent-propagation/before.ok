@@ -1,0 +1,36 @@
+module failure_boundaries/statements;
+
+object Dispatch {
+    has courier is Courier;
+
+    Dispatch(:courier);
+
+    hand_over(copy is Statement::Copy, route is string, classification is DeliveryClass) is string {
+        let envelope = if classification == DeliveryClass.registered { "signed receipt required"; } else { "ordinary delivery"; };
+        try {
+            courier.accept(copy::reference, route, envelope + " | " + copy::body);
+        } catch failure is CourierFailure {
+            throw failure;
+        };
+    }
+}
+
+object StatementIssue {
+    has dispatch is Dispatch;
+    has archive is StatementArchive;
+
+    StatementIssue(:dispatch, :archive);
+
+    issue(statement is Statement, route is string) is string {
+        let printable = statement::Copy;
+        // A statement carrying a balance owed requires proof of receipt.
+        let classification = if statement.requires_signature() { DeliveryClass.registered; } else { DeliveryClass.standard; };
+        let tracking = try {
+            dispatch.hand_over(printable, route, classification);
+        } catch failure is CourierFailure {
+            throw failure;
+        };
+        archive.file_issued(printable, tracking);
+        tracking;
+    }
+}

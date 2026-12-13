@@ -1,0 +1,84 @@
+module failure_boundaries/snapshots;
+
+import "io/stdout" take Stdout;
+
+enum FeedFailure is Error = (unavailable(at is int), access_refused);
+
+object Snapshot {
+    has value, observed_at is int;
+    Snapshot(:value, :observed_at) { confirm value >= 0 && observed_at >= 0; }
+
+    matches_age(now is int, maximum_age is int) is bool {
+        now >= observed_at && (now - observed_at) <= maximum_age;
+    }
+
+    cap Display {
+        value is int { value; }
+        observed_at is int { observed_at; }
+    }
+}
+
+role Feed {
+    observe(at is int) is Snapshot;
+
+    fake {
+        observe(at is int) is Snapshot {
+            if at == 9 { throw FeedFailure.access_refused; }
+            if at >= 10 { throw FeedFailure.unavailable(at); }
+            Snapshot(value: 17, observed_at: at);
+        }
+    }
+}
+
+enum Display = (current(snapshot is Snapshot), previous(snapshot is Snapshot));
+
+object Dashboard {
+    has feed is Feed;
+    has maximum_age is int;
+    Dashboard(:feed, :maximum_age) { confirm maximum_age >= 0; }
+
+    view(now is int, earlier is Maybe<Snapshot>) is Display {
+        try { Display.current(feed.observe(now)); }
+        catch FeedFailure.unavailable(_) {
+            match earlier {
+                case Maybe.some(snapshot) {
+                    if snapshot.matches_age(now, maximum_age) { return Display.previous(snapshot); };
+                }
+                case Maybe.none {}
+            };
+            throw;
+        };
+    }
+}
+
+main() is int {
+    let feed = Feed.fake();
+    let dashboard = Dashboard(feed: feed, maximum_age: 5);
+    // A real earlier observation from this source, not a replacement number.
+    let earlier is Maybe<Snapshot> = Maybe.some(feed.observe(6));
+    let show = (label is string, now is int, available is Maybe<Snapshot>) is void {
+        let out = Stdout();
+        try {
+            match dashboard.view(now, available) {
+                case Display.current(snapshot) {
+                    let view = snapshot::Display;
+                    out.writeln(label, ": current ", view::value.string(), " observed at ", view::observed_at.string());
+                }
+                case Display.previous(snapshot) {
+                    let view = snapshot::Display;
+                    out.writeln(label, ": previous ", view::value.string(), " observed at ", view::observed_at.string());
+                }
+            };
+        } catch FeedFailure.unavailable(at) {
+            out.writeln(label, ": source unavailable at ", at.string());
+        } catch FeedFailure.access_refused {
+            out.writeln(label, ": access refused");
+        };
+    };
+    show("live", 8, earlier);
+    show("boundary", 11, earlier);
+    show("missing", 10, Maybe.none);
+    show("too old", 12, earlier);
+    show("refusal", 9, earlier);
+    0;
+}

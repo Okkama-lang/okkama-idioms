@@ -9,3 +9,5 @@ The first proposed group is [OI-001: Behavioral Objects](fundamentals/behavioral
 [OI-055: Semantic Effect Boundaries](fundamentals/semantic-effect-boundaries/README.md) adds nine candidate cases on resource identity, consistency, snapshots, time, and observable effects. Replay uses a pinned development build; the canonical gate is unchanged.
 
 [OI-036: Semantic Failure](fundamentals/semantic-failure/README.md) adds fifteen candidate examples on fail-fast contracts, typed errors, uncertainty and invariant containment. Its pinned development replay does not change the canonical gate.
+
+[OI-038: Failure Boundaries](fundamentals/failure-boundaries/README.md) adds twelve proposed cases on propagation, meaningful translation, cleanup, recovery, and termination. Its pinned development replay does not change the canonical gate.

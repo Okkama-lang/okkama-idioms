@@ -1,0 +1,138 @@
+module failure_boundaries/venue;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum StudioFailure is Error = (release_refused, release_unknown);
+enum TechnicianFailure is Error = (denied, acknowledgement_lost);
+
+role Studio {
+    reserve(reference is string) is void;
+    release(reference is string) is void;
+}
+
+hidden object StudioFixture does Studio {
+    has reserved, released is Atomic<@string> = Atomic(@string());
+    has active, history, release_requests is Atomic<@string>;
+    StudioFixture(:active, :history, :release_requests);
+
+    reserve(reference is string) is void {
+        let previous = reserved.value();
+        if previous.contains(reference) { return; }
+        reserved.replace(previous + [reference]);
+        active.replace(active.value() + [reference]);
+        history.replace(history.value() + ["reserve/" + reference]);
+    }
+
+    release(reference is string) is void {
+        release_requests.replace(release_requests.value() + [reference]);
+        confirm reserved.value().contains(reference);
+        let previous = released.value();
+        if previous.contains(reference) { return; };
+        if reference == "stuck" { throw StudioFailure.release_refused; };
+        confirm active.value().contains(reference);
+        active.replace(active.value().filter() -> pending { pending != reference; });
+        released.replace(previous + [reference]);
+        history.replace(history.value() + ["release/" + reference]);
+        if reference == "ack-release" { throw StudioFailure.release_unknown; };
+    }
+}
+
+role Technician {
+    confirm_setup(reference is string) is void;
+}
+
+hidden object TechnicianFixture does Technician {
+    has history, requests is Atomic<@string>;
+    TechnicianFixture(:history, :requests);
+
+    confirm_setup(reference is string) is void {
+        requests.replace(requests.value() + [reference]);
+        if reference == "ready" || reference == "ack-setup" {
+            history.replace(history.value() + ["technician/" + reference]);
+            if reference == "ack-setup" { throw TechnicianFailure.acknowledgement_lost; };
+        } else {
+            throw TechnicianFailure.denied;
+        };
+    }
+}
+
+enum ReleaseStatus = (released, refused, unknown);
+
+// This owed release has a fixed identity set only by the collaboration
+// handling a confirmed refusal. Retrying it cannot restart technician setup.
+hidden object ReleaseObligation {
+    has studio is Studio;
+    has reference is string;
+    ReleaseObligation(:studio, :reference);
+
+    settle() is ReleaseStatus {
+        try {
+            studio.release(reference);
+            ReleaseStatus.released;
+        } catch StudioFailure.release_refused { ReleaseStatus.refused; }
+          catch StudioFailure.release_unknown { ReleaseStatus.unknown; };
+    }
+}
+
+hidden enum Session = (ready, technician_unknown, technician_declined(status is ReleaseStatus, release is ReleaseObligation));
+
+hidden object SessionSetup {
+    has studio is Studio;
+    has technician is Technician;
+    SessionSetup(:studio, :technician);
+
+    setup(reference is string) is Session {
+        studio.reserve(reference);
+        try {
+            technician.confirm_setup(reference);
+            Session.ready;
+        } catch TechnicianFailure.acknowledgement_lost {
+            Session.technician_unknown;
+        } catch TechnicianFailure.denied {
+            let release = ReleaseObligation(studio: studio, reference: reference);
+            Session.technician_declined(release.settle(), release);
+        };
+    }
+}
+
+main() is int {
+    let history = Atomic(@string());
+    let releases = Atomic(@string());
+    let active = Atomic(@string());
+    let technician_requests = Atomic(@string());
+    let setup = SessionSetup(
+        studio: StudioFixture(active: active, history: history, release_requests: releases),
+        technician: TechnicianFixture(history: history, requests: technician_requests)
+    );
+    let out = Stdout();
+    out.writeln("ready: ", setup.setup("ready") == Session.ready);
+    let declined = match setup.setup("decline") {
+        case Session.technician_declined(status, release) {
+            out.writeln("definitive refusal released: ", status == ReleaseStatus.released);
+            release;
+        }
+        case _ { panic "expected known technician refusal"; }
+    };
+    out.writeln("repeat compensation confirmed: ", declined.settle() == ReleaseStatus.released);
+    out.writeln("unknown technician outcome: ", setup.setup("ack-setup") == Session.technician_unknown);
+    out.writeln("definite compensation failure: ",
+        match setup.setup("stuck") {
+            case Session.technician_declined(ReleaseStatus.refused, _) { true; }
+            case _ { false; }
+        }
+    );
+    let unconfirmed = match setup.setup("ack-release") {
+        case Session.technician_declined(status, release) {
+            out.writeln("unknown compensation acknowledgement: ", status == ReleaseStatus.unknown);
+            release;
+        }
+        case _ { panic "expected known technician refusal"; }
+    };
+    out.writeln("repeat same release reconciles: ", unconfirmed.settle() == ReleaseStatus.released);
+    out.writeln("technician requests:", technician_requests.value().reduce("") -> list, reference { list + " " + reference; });
+    out.writeln("release requests:", releases.value().reduce("") -> list, reference { list + " " + reference; });
+    out.writeln("active reservations:", active.value().reduce("") -> list, reference { list + " " + reference; });
+    out.writeln("effect history:", history.value().reduce("") -> list, event { list + " " + event; });
+    0;
+}

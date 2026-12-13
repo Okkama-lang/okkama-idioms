@@ -1,0 +1,7 @@
+invalid: 400 hours must be between 1 and 8
+unknown station: 400 unknown station
+booked: 409 no bicycle available
+offline: 503 reservations temporarily unavailable
+accepted: 201 reservation at park for 2 hours
+then fully booked: 409 no bicycle available
+internal incident (not response): station=mobile bicycles/mobile: reservation read disconnected

@@ -1,0 +1,13 @@
+first: preview of map
+bad: unsupported document
+delayed holds workspace: true
+delayed: cancelled
+delayed future cancelled: true
+delayed workspace still held: false
+delayed result committed: false
+failed workspace still held: false
+failed result committed: false
+next: preview of index
+first retained: preview of map
+next retained: preview of index
+successful workspaces closed: true

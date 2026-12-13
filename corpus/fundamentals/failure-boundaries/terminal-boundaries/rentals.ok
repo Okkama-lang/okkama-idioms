@@ -1,0 +1,48 @@
+module failure_boundaries/rental;
+
+import "async/atomic" take Atomic;
+
+enum RentalFailure is Error = (invalid_duration, invalid_station, already_booked, temporarily_unavailable(cause is string));
+enum InventoryFailure is Error = (offline(partition is string, observation is string));
+
+object Fleet {
+    has capacity is Atomic<%string:int>;
+    has offline is @string;
+    Fleet(:capacity, :offline);
+
+    take(station is string) is void {
+        let current = capacity.value();
+        if offline.contains(station) {
+            throw InventoryFailure.offline("bicycles/" + station, "reservation read disconnected");
+        };
+        confirm current.has(station) else throw RentalFailure.invalid_station;
+        let left = current[station];
+        confirm left >= 0;
+        confirm left > 0 else throw RentalFailure.already_booked;
+        capacity.replace(current + [station: left - 1]);
+    }
+}
+
+object RentalDesk {
+    has fleet is Fleet;
+    RentalDesk(:fleet);
+
+    reserve(station is string, hours is int) is string {
+        confirm hours >= 1 && hours <= 8 else throw RentalFailure.invalid_duration;
+        try {
+            fleet.take(station);
+        } catch InventoryFailure.offline(partition, observation) {
+            throw RentalFailure.temporarily_unavailable(partition + ": " + observation);
+        };
+        "reservation at " + station + " for " + hours.string() + " hours";
+    }
+}
+
+object Diagnostics {
+    has entries is Atomic<@string>;
+    Diagnostics(:entries);
+
+    observe(station is string, details is string) is void {
+        entries.replace(entries.value() + ["station=" + station + " " + details]);
+    }
+}

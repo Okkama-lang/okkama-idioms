@@ -1,0 +1,74 @@
+module failure_boundaries/permit;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum RegistryFailure is Error = (temporarily_unavailable(reason is string), forbidden, activation_unknown);
+
+role Registry {
+    verify(reference is string) is void;
+    activate(reference is string) is void;
+}
+
+// Fixture-only journals make calls and actual effects separately observable.
+hidden object RegistryFixture does Registry {
+    has reads, activation_requests, activations is Atomic<@string>;
+    RegistryFixture(:reads, :activation_requests, :activations);
+
+    verify(reference is string) is void {
+        let prior = reads.value();
+        reads.replace(prior + [reference]);
+        if reference == "blocked" { throw RegistryFailure.forbidden; }
+        if reference == "offline" || (reference == "flaky" && !prior.contains(reference)) {
+            let count = prior.reduce(1) -> attempts, observed {
+                if observed == reference { attempts + 1; } else { attempts; };
+            };
+            throw RegistryFailure.temporarily_unavailable("registry replica unavailable for " + reference + " at attempt " + count.string());
+        };
+    }
+
+    activate(reference is string) is void {
+        activation_requests.replace(activation_requests.value() + [reference]);
+        activations.replace(activations.value() + [reference]);
+        if reference == "lost-ack" { throw RegistryFailure.activation_unknown; };
+    }
+}
+
+object PermitActivation {
+    has registry is Registry;
+    PermitActivation(:registry);
+
+    activate(reference is string) is void {
+        // An authoritative read is safe to repeat once, and only on this error.
+        try { registry.verify(reference); }
+        catch RegistryFailure.temporarily_unavailable(_) { registry.verify(reference); };
+        // Activation is an effect, outside the read retry boundary.
+        registry.activate(reference);
+    }
+}
+
+main() is int {
+    let reads = Atomic(@string());
+    let activation_requests = Atomic(@string());
+    let activations = Atomic(@string());
+    let activation = PermitActivation(registry: RegistryFixture(
+        reads: reads, activation_requests: activation_requests, activations: activations
+    ));
+    let out = Stdout();
+    for ["flaky", "offline", "blocked", "lost-ack"] -> reference {
+        try {
+            activation.activate(reference);
+            out.writeln(reference, ": activated");
+        } catch RegistryFailure.temporarily_unavailable(reason) {
+            out.writeln(reference, ": ", reason);
+        } catch RegistryFailure.forbidden {
+            out.writeln(reference, ": forbidden");
+        } catch RegistryFailure.activation_unknown {
+            out.writeln(reference, ": activation unknown");
+        };
+    }
+    out.writeln("read requests:", reads.value().reduce("") -> list, reference { list + " " + reference; });
+    out.writeln("activation requests:", activation_requests.value().reduce("") -> list, reference { list + " " + reference; });
+    out.writeln("activation effects:", activations.value().reduce("") -> list, reference { list + " " + reference; });
+    0;
+}

@@ -1,0 +1,9 @@
+A: track/A
+request address correction for B (unserved)
+B carrier receipt exists: false
+B issued copy exists: false
+C: track/C
+A carrier proof: track/A signed receipt required | ALP / Nov, due 900
+A issued copy: ALP / Nov, due 900, track/A
+C carrier proof: track/C ordinary delivery | COR / Nov, due 0
+C issued copy: COR / Nov, due 0, track/C
