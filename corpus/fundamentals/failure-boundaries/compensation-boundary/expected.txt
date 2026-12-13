@@ -1,0 +1,11 @@
+ready: true
+definitive refusal released: true
+repeat compensation confirmed: true
+unknown technician outcome: true
+definite compensation failure: true
+unknown compensation acknowledgement: true
+repeat same release reconciles: true
+technician requests: ready decline ack-setup stuck ack-release
+release requests: decline decline stuck ack-release ack-release
+active reservations: ready ack-setup stuck
+effect history: reserve/ready technician/ready reserve/decline release/decline reserve/ack-setup technician/ack-setup reserve/stuck reserve/ack-release release/ack-release

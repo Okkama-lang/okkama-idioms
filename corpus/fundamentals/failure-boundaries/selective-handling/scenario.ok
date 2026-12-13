@@ -1,0 +1,83 @@
+module failure_boundaries/selective;
+
+import "cli/arguments" take ProcessArguments;
+import "fs/error" take FileError;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum MailFailure is Error = (printer_offline, tenant_refused(tenant is string));
+enum PrintJob = (sealed(reference is string, tenant is string));
+
+hidden object PrimaryPrinter {
+    PrimaryPrinter();
+
+    print(job is PrintJob) is void {
+        match job {
+            case PrintJob.sealed(reference, tenant) {
+                confirm tenant != "closed-tenant" else throw MailFailure.tenant_refused(tenant);
+                confirm reference != "exchange" else throw MailFailure.printer_offline;
+                // The fixture models a broken template producing no pages for
+                // a sealed job, not an ordinary client input error.
+                let pages is @string = if reference == "defect" { []; } else { ["sealed invoice"]; };
+                if pages.size() == 0 { panic "sealed invoice template produced no pages"; };
+                let ticket = File(path: Path(reference + ".job"), mode: FileMode.writing);
+                defer ticket.close();
+                ticket.text().write("primary " + pages[0]);
+            }
+        };
+    }
+}
+
+hidden object ReservePrinter {
+    ReservePrinter();
+
+    print(job is PrintJob) is void {
+        match job {
+            case PrintJob.sealed(reference, _) {
+                let ticket = File(path: Path(reference + ".job"), mode: FileMode.writing);
+                defer ticket.close();
+                ticket.text().write("reserve sealed invoice");
+            }
+        };
+    }
+}
+
+main() is int {
+    let arguments = ProcessArguments().strings();
+    let dispatch = InvoiceMail(primary: PrimaryPrinter(), reserve: ReservePrinter());
+    let out = Stdout();
+    if arguments.size() > 0 {
+        out.writeln("sealed job submitted");
+        try {
+            dispatch.print(PrintJob.sealed("defect", "open-tenant"));
+            out.writeln("unexpected business success");
+        } catch failure is Error {
+            out.writeln("unexpected typed catch: ", failure.text());
+        };
+        out.writeln("unexpected continuation");
+        return 0;
+    };
+    let queued = (reference is string) is string {
+        try {
+            let ticket = File(path: Path(reference + ".job"));
+            defer ticket.close();
+            ticket.text().content();
+        } catch FileError.not_found(_) {
+            "none";
+        };
+    };
+
+    dispatch.print(PrintJob.sealed("ordinary", "open-tenant"));
+    out.writeln("ordinary job: ", queued("ordinary"));
+    dispatch.print(PrintJob.sealed("exchange", "open-tenant"));
+    out.writeln("offline job: ", queued("exchange"));
+    try {
+        dispatch.print(PrintJob.sealed("denied", "closed-tenant"));
+        out.writeln("denied job reported sent");
+    } catch MailFailure.tenant_refused(tenant) {
+        out.writeln("tenant refusal preserved: ", tenant);
+    };
+    out.writeln("denied job file: ", queued("denied"));
+    0;
+}

@@ -1,0 +1,4 @@
+ordinary job: primary sealed invoice
+offline job: reserve sealed invoice
+denied job reported sent
+denied job file: reserve sealed invoice

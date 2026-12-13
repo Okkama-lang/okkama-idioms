@@ -1,0 +1,14 @@
+module failure_boundaries/catalogue;
+
+import "db/sqlite" take SqliteDatabase, SqliteOptions;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+async main() is int {
+    let catalogue = Catalogue(database: SqliteDatabase(
+        path: Path("not-mounted/catalogue.sqlite"), options: SqliteOptions()));
+    Stdout().writeln("checking atlas");
+    await catalogue.title("atlas");
+    Stdout().writeln("unexpected continuation");
+    0;
+}

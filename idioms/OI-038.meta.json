@@ -1,0 +1,19 @@
+{
+  "kind": "idiom",
+  "id": "OI-038",
+  "title": "Failure Boundaries",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-013",
+    "OI-028",
+    "OI-029",
+    "OI-036",
+    "OI-055",
+    "OI-060",
+    "OI-064",
+    "OI-065"
+  ]
+}

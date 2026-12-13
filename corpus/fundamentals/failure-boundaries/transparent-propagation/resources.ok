@@ -1,0 +1,65 @@
+module failure_boundaries/statements;
+
+import "async/atomic" take Atomic;
+
+enum CourierFailure is Error = (unsupported_route(reference is string, route is string));
+enum StatementFailure is Error = (invalid_statement);
+enum DeliveryClass = (registered, standard);
+
+object Courier {
+    has tracking is Atomic<%string:string>;
+
+    Courier() {
+        self.tracking = Atomic([:]);
+    }
+
+    accept(reference is string, route is string, envelope is string) is string {
+        confirm route == "covered"
+            else throw CourierFailure.unsupported_route(reference, route);
+        let token = "track/" + reference;
+        tracking.replace(tracking.value() + [reference: token + " " + envelope]);
+        token;
+    }
+
+    proof(reference is string) is Maybe<string> {
+        let current = tracking.value();
+        if current.has(reference) { Maybe.some(current[reference]); } else { Maybe.none; };
+    }
+}
+
+object Statement {
+    has reference, document_body is string;
+    has due is int;
+
+    Statement(reference is string, account is string, period is string, due is int) {
+        confirm reference != "" && account != "" && period != "" && due >= 0
+            else throw StatementFailure.invalid_statement;
+        self.reference = reference;
+        self.due = due;
+        self.document_body = account + " / " + period + ", due " + due.string();
+    }
+
+    requires_signature() is bool { due > 0; }
+
+    cap Copy {
+        reference is string { reference; }
+        body is string { document_body; }
+    }
+}
+
+object StatementArchive {
+    has copies is Atomic<%string:string>;
+
+    StatementArchive() {
+        self.copies = Atomic([:]);
+    }
+
+    file_issued(statement is Statement::Copy, tracking is string) is void {
+        copies.replace(copies.value() + [statement::reference: statement::body + ", " + tracking]);
+    }
+
+    issued_copy(reference is string) is Maybe<string> {
+        let current = copies.value();
+        if current.has(reference) { Maybe.some(current[reference]); } else { Maybe.none; };
+    }
+}

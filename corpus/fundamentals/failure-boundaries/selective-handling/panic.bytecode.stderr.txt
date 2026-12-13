@@ -1,0 +1,5 @@
+Panic: sealed invoice template produced no pages
+Stack trace (Sparrow, most recent call first):
+  at PrimaryPrinter.print [f3 @24: panic r4]
+  at InvoiceMail.print [f1 @2: call _, f3, [r2, r1]]
+  at main [f6 @17: call _, f1, [r17, r7]]

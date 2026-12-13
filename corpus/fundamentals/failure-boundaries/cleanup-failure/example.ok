@@ -1,0 +1,38 @@
+module failure_boundaries/cleanup_failure;
+
+import "fs/directory" take Directory;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum TransferFailure is Error = (incomplete(reference is string));
+
+hidden object TransferImport {
+    has staging is Directory;
+
+    TransferImport(:staging);
+
+    accept(reference is string, fragment is string, manifest_bytes is int) is void {
+        let out = Stdout();
+        staging.create();
+        let release = () is void {
+            out.writeln("cleanup attempts to release empty staging");
+            staging.remove();
+        };
+        defer release();
+        let draft = File(path: staging.path().child("pending.dat"), mode: FileMode.writing);
+        defer draft.close();
+        draft.text().write(fragment);
+        out.writeln("transfer fragment staged");
+        // The received ASCII fragment is shorter than its transfer manifest.
+        confirm manifest_bytes == fragment.length() else throw TransferFailure.incomplete(reference);
+        File(path: Path("published.txt"), mode: FileMode.writing).text().write(fragment);
+    }
+}
+
+main() is int {
+    let importer = TransferImport(staging: Directory(path: Path("staging")));
+    importer.accept("lot-42", "retained transfer fragment", 32);
+    Stdout().writeln("unexpected published transfer");
+    0;
+}

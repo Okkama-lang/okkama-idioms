@@ -1,0 +1,52 @@
+module failure_boundaries/staging;
+
+import "fs/directory" take Directory, DirectoryTree;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+import "strings/parse" take Number, InvalidInteger;
+
+hidden object QuantityImport {
+    has staging is Directory;
+
+    QuantityImport(:staging);
+
+    store(upload is Path, published is Path) is void {
+        staging.create();
+        defer DirectoryTree(origin: staging).remove();
+
+        let source = File(path: upload);
+        defer source.close();
+        let draft = staging.path().child("body.txt");
+        File(path: draft, mode: FileMode.writing).text().write(source.text().content());
+        let copy = File(path: draft);
+        defer copy.close();
+        let quantity = Number(copy.text().content()).int();
+        File(path: published, mode: FileMode.writing).text().write(quantity.string());
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let stage = Directory(path: Path("staging"));
+    let importer = QuantityImport(staging: stage);
+    let upload = Path("upload.txt");
+    let published = Path("published.txt");
+    File(path: upload, mode: FileMode.writing).text().write("12");
+
+    importer.store(upload, published);
+    out.writeln("first: ", File(path: published).text().content(), "; staging exists: ", stage.existence().string());
+    File(path: upload, mode: FileMode.writing).text().write("broken");
+    try {
+        importer.store(upload, published);
+        out.writeln("unexpected import success");
+    } catch InvalidInteger.source(source) {
+        out.writeln("original parse error: ", source, "; staging exists: ", stage.existence().string());
+    };
+    out.writeln("published after failure: ", File(path: published).text().content());
+
+    File(path: upload, mode: FileMode.writing).text().write("21");
+    importer.store(upload, published);
+    out.writeln("next: ", File(path: published).text().content(), "; staging exists: ", stage.existence().string());
+    0;
+}

@@ -1,0 +1,4 @@
+found: River Atlas
+missing: confirmed absent
+operation refusal: atlas cannot be checked
+unrelated provider error: syntax SQLITE_1

@@ -1,0 +1,4 @@
+ordinary job: primary sealed invoice
+offline job: reserve sealed invoice
+tenant refusal preserved: closed-tenant
+denied job file: none

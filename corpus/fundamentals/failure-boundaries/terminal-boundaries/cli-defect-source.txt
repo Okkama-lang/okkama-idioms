@@ -1,0 +1,9 @@
+RuntimeError: confirm failed
+  --> rentals.ok:20:9
+   |
+20 |         confirm left >= 0;
+   |         ^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at Fleet.take (rentals.ok:20:9)
+  at RentalDesk.reserve (rentals.ok:33:13)
+  at main (cli.ok:25:26)

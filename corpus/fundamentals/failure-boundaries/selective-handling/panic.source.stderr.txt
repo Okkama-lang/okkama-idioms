@@ -1,0 +1,9 @@
+Panic: sealed invoice template produced no pages
+  --> scenario.ok:23:40
+   |
+23 |                 if pages.size() == 0 { panic "sealed invoice template produced no pages"; };
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at PrimaryPrinter.print (scenario.ok:23:40)
+  at InvoiceMail.print (after.ok:11:13)
+  at main (scenario.ok:53:13)

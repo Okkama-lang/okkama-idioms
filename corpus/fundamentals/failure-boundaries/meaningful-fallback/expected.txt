@@ -1,0 +1,5 @@
+live: current 17 observed at 8
+boundary: previous 17 observed at 6
+missing: source unavailable at 10
+too old: source unavailable at 12
+refusal: access refused

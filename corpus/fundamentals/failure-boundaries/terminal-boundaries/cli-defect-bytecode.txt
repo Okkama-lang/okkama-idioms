@@ -1,0 +1,5 @@
+RuntimeError: confirm failed
+Stack trace (Sparrow, most recent call first):
+  at Fleet.take [f4 @41: trap confirm, "confirm failed"]
+  at RentalDesk.reserve [f6 @10: call _, f4, [r5, r1]]
+  at main [f0 @144: call r7, f6, [r35, r5, r3]]

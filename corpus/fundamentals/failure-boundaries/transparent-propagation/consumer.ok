@@ -1,0 +1,29 @@
+module failure_boundaries/statements;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let carrier = Courier();
+    let archive = StatementArchive();
+    let issue = StatementIssue(dispatch: Dispatch(courier: carrier), archive: archive);
+    let sent = Statement(reference: "A", account: "ALP", period: "Nov", due: 900);
+    let blocked = Statement(reference: "B", account: "BEE", period: "Nov", due: 100);
+    let no_balance = Statement(reference: "C", account: "COR", period: "Nov", due: 0);
+    out.writeln("A: ", issue.issue(sent, "covered"));
+
+    out.writeln(try {
+        "B: delivered " + issue.issue(blocked, "unserved");
+    } catch CourierFailure.unsupported_route(reference, route) {
+        "request address correction for " + reference + " (" + route + ")";
+    });
+    out.writeln("B carrier receipt exists: ", carrier.proof("B") != Maybe.none);
+    out.writeln("B issued copy exists: ", archive.issued_copy("B") != Maybe.none);
+
+    out.writeln("C: ", issue.issue(no_balance, "covered"));
+    out.writeln("A carrier proof: ", carrier.proof("A") else "missing");
+    out.writeln("A issued copy: ", archive.issued_copy("A") else "missing");
+    out.writeln("C carrier proof: ", carrier.proof("C") else "missing");
+    out.writeln("C issued copy: ", archive.issued_copy("C") else "missing");
+    0;
+}

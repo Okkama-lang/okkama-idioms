@@ -1,0 +1,67 @@
+module failure_boundaries/rental;
+
+import "async/atomic" take Atomic;
+import "cli/arguments" take ProcessArguments;
+import "io/stdout" take Stdout;
+
+object Reply {
+    has status is int;
+    has body is string;
+    Reply(:status, :body);
+    cap Wire {
+        status is int { status; }
+        body is string { body; }
+    }
+}
+
+object ReservationHandler {
+    has desk is RentalDesk;
+    has diagnostics is Diagnostics;
+    ReservationHandler(:desk, :diagnostics);
+
+    post(station is string, hours is int) is Reply {
+        try {
+            Reply(status: 201, body: desk.reserve(station, hours));
+        } catch RentalFailure.invalid_duration {
+            Reply(status: 400, body: "hours must be between 1 and 8");
+        } catch RentalFailure.invalid_station {
+            Reply(status: 400, body: "unknown station");
+        } catch RentalFailure.already_booked {
+            Reply(status: 409, body: "no bicycle available");
+        } catch RentalFailure.temporarily_unavailable(partition, observation) {
+            diagnostics.observe(station, partition + ": " + observation);
+            Reply(status: 503, body: "reservations temporarily unavailable");
+        };
+    }
+}
+
+hidden object HandlerScenario {
+    HandlerScenario();
+
+    display(label is string, reply is Reply) is void {
+        let wire = reply::Wire;
+        Stdout().writeln(label, ": ", wire::status, " ", wire::body);
+    }
+}
+
+main() is int {
+    let argv = ProcessArguments().strings();
+    let fleet = Fleet(capacity: Atomic(["park": 1, "full": 0, "broken": -1]), offline: ["mobile"]);
+    let journal = Atomic(@string());
+    let handler = ReservationHandler(desk: RentalDesk(fleet: fleet), diagnostics: Diagnostics(entries: journal));
+    let scenario = HandlerScenario();
+    if argv.size() == 1 && argv[0] == "defect" {
+        scenario.display("defective inventory", handler.post("broken", 2));
+        return 0;
+    };
+    scenario.display("invalid", handler.post("mobile", 0));
+    scenario.display("unknown station", handler.post("typo", 2));
+    scenario.display("booked", handler.post("full", 2));
+    scenario.display("offline", handler.post("mobile", 2));
+    scenario.display("accepted", handler.post("park", 2));
+    scenario.display("then fully booked", handler.post("park", 1));
+    for journal.value() -> entry {
+        Stdout().writeln("internal incident (not response): ", entry);
+    }
+    0;
+}

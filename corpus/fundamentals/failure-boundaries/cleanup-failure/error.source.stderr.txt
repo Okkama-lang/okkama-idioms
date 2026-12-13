@@ -1,0 +1,21 @@
+TransferFailure: TransferFailure.incomplete("lot-42")
+Secondary cleanup failure:
+  FileError: FileError.not_empty("staging")
+Caused by:
+  NativeFailure: Cannot rmdir path
+  code: not_empty
+  domain: core.fs
+  operation: runtime/fs@1::rmdir/1
+     --> <stdlib>/fs/directory.ok:101:13
+      |
+  101 |             rmdir(path_encode(origin.string()));
+      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Stack trace (most recent call first):
+    at fs.directory::Directory.remove (<stdlib>/fs/directory.ok:101:13)
+  --> example.ok:28:9
+   |
+28 |         confirm manifest_bytes == fragment.length() else throw TransferFailure.incomplete(reference);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at TransferImport.accept (example.ok:28:9)
+  at main (example.ok:35:5)

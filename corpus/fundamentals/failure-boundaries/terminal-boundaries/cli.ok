@@ -1,0 +1,47 @@
+module failure_boundaries/rental;
+
+import "async/atomic" take Atomic;
+import "cli/arguments" take ProcessArguments;
+import "io/stdout" take Stdout, Stderr;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "json" take Json, JsonField;
+import "strings/parse" take Number, InvalidInteger;
+
+main() is int {
+    let argv = ProcessArguments().strings();
+    let error = Stderr();
+    if argv.size() != 2 {
+        error.writeln("usage: reserve STATION HOURS");
+        return 2;
+    };
+    let hours = try { Number(argv[1]).int(); } catch cause is InvalidInteger {
+        error.writeln("hours must be an integer");
+        return 2;
+    };
+    let fleet = Fleet(capacity: Atomic(["park": 1, "full": 0, "broken": -1]), offline: ["mobile"]);
+    let desk = RentalDesk(fleet: fleet);
+    try {
+        Stdout().writeln(desk.reserve(argv[0], hours));
+        0;
+    } catch RentalFailure.invalid_duration {
+        error.writeln("hours must be between 1 and 8");
+        2;
+    } catch RentalFailure.invalid_station {
+        error.writeln("unknown station");
+        2;
+    } catch RentalFailure.already_booked {
+        error.writeln("no bicycle available");
+        3;
+    } catch RentalFailure.temporarily_unavailable(partition, observation) {
+        let journal = File(path: Path("reservation-incidents.jsonl"), mode: FileMode.appending);
+        defer journal.close();
+        let entry = Json(JsonField("station", argv[0]),
+            JsonField("condition", "inventory_offline"),
+            JsonField("partition", partition),
+            JsonField("observation", observation));
+        journal.text().writeln(entry.string());
+        error.writeln("reservations temporarily unavailable");
+        75;
+    };
+}

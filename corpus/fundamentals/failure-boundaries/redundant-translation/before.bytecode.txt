@@ -1,0 +1,21 @@
+DeskFailure: DeskFailure.unavailable("atlas")
+Stack trace (Sparrow, most recent call first):
+  at PrintDesk.prepare [f8 @31: throw r14]
+  at main [f9 @113: await.take r1, r18]
+Caused by:
+  LayoutFailure: LayoutFailure.unavailable("atlas")
+  Stack trace (Sparrow, most recent call first):
+    at PlacardLayout.render [f6 @30: throw r14]
+    at PrintDesk.prepare [f8 @38: await.take r2, r7]
+Caused by:
+  CatalogueFailure: CatalogueFailure.unavailable("atlas")
+  Stack trace (Sparrow, most recent call first):
+    at Catalogue.title [f11 @63: throw r28]
+    at PlacardLayout.render [f6 @35: await.take r5, r4]
+Caused by:
+  DbFailure: DbFailure.detailed(DbFailureKind.connection, DbOperation.connecting, "SQLITE_14", "unable to open database file: <work>/not-mounted/catalogue.sqlite")
+  Stack trace (Sparrow, most recent call first):
+    at db.sqlite::SqliteFrame.new [f174 @18: throw r10]
+    at db.sqlite::SqliteOpening.connection [f89 @79: call r27, f174, [r25, r26]]
+    at db.sqlite::SqliteDatabase.connection [f22 @21: await.take r10, r9]
+    at Catalogue.title [f11 @70: await.take r6, r5]

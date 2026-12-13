@@ -1,0 +1,196 @@
+module failure_boundaries/offers;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum DeliveryOption = (home, pickup);
+enum QuoteFailure is Error = (invalid_offer, primary_unavailable,
+    invalid_destination(destination is string), shipping_outside_terms,
+    provider_option_mismatch(requested is DeliveryOption, returned is DeliveryOption));
+
+object Pricing {
+    has unit_cents is int;
+
+    Pricing(:unit_cents) {
+        confirm unit_cents > 0 else throw QuoteFailure.invalid_offer;
+    }
+
+    goods(quantity is int) is int {
+        confirm quantity > 0 else throw QuoteFailure.invalid_offer;
+        let list = quantity * unit_cents;
+        if quantity >= 3 { list - unit_cents; } else { list; };
+    }
+}
+
+object ShippingQuote {
+    has option is DeliveryOption;
+    has cents is int;
+    has tracked is bool;
+
+    ShippingQuote(:option, :cents, :tracked) {
+        confirm cents >= 0 else throw QuoteFailure.invalid_offer;
+    }
+
+    require_option(requested is DeliveryOption) is void {
+        confirm option == requested else throw QuoteFailure.provider_option_mismatch(requested, option);
+    }
+
+    meets_terms(max_cents is int, tracking_required is bool) is bool {
+        cents <= max_cents && (!tracking_required || tracked);
+    }
+
+    cap InvoiceLine {
+        option is DeliveryOption { option; }
+        cents is int { cents; }
+    }
+}
+
+role DeliveryQuotes {
+    quote(option is DeliveryOption, destination is string) is ShippingQuote;
+}
+
+object DeliveryTerms {
+    has pickup_permitted, tracking_required is bool;
+    has max_cents is int;
+
+    DeliveryTerms(:pickup_permitted, :tracking_required, :max_cents) {
+        confirm max_cents >= 0 else throw QuoteFailure.invalid_offer;
+    }
+
+    allows_pickup() is bool { pickup_permitted; }
+
+    accepts_price_and_tracking(quote is ShippingQuote) is bool {
+        quote.meets_terms(max_cents, tracking_required);
+    }
+}
+
+object CommercialQuote {
+    has combined_total is int;
+    has shipping is ShippingQuote::InvoiceLine;
+
+    CommercialQuote(goods is int, shipping is ShippingQuote::InvoiceLine) {
+        confirm goods > 0 else throw QuoteFailure.invalid_offer;
+        self.combined_total = goods + shipping::cents;
+        self.shipping = shipping;
+    }
+
+    cap Invoice {
+        total is int { combined_total; }
+        option is DeliveryOption { shipping::option; }
+    }
+}
+
+object Offer {
+    has pricing is Pricing;
+    has delivery is DeliveryQuotes;
+    has terms is DeliveryTerms;
+
+    Offer(:pricing, :delivery, :terms);
+
+    hidden quote_option(option is DeliveryOption, destination is string) is ShippingQuote {
+        let response = delivery.quote(option, destination);
+        response.require_option(option);
+        response;
+    }
+
+    quote(quantity is int, destination is string) is CommercialQuote {
+        let goods = pricing.goods(quantity);
+        let shipping = try {
+            self.quote_option(DeliveryOption.home, destination);
+        } catch QuoteFailure.primary_unavailable {
+            if !terms.allows_pickup() { throw; }
+            self.quote_option(DeliveryOption.pickup, destination);
+        };
+        confirm terms.accepts_price_and_tracking(shipping) else throw QuoteFailure.shipping_outside_terms;
+        CommercialQuote(goods: goods, shipping: shipping::InvoiceLine);
+    }
+}
+
+// Fixture-only probe owned by the test boundary, absent from DeliveryQuotes.
+hidden object LocalQuotation does DeliveryQuotes {
+    has requested is Atomic<@string>;
+
+    LocalQuotation(:requested);
+
+    quote(option is DeliveryOption, destination is string) is ShippingQuote {
+        let name = if option == DeliveryOption.home { "home"; } else { "pickup"; };
+        requested.replace(requested.value() + [name + "/" + destination]);
+        confirm destination != "invalid" else throw QuoteFailure.invalid_destination(destination);
+
+        if option == DeliveryOption.home {
+            if destination == "mismatched home" {
+                return ShippingQuote(option: DeliveryOption.pickup, cents: 300, tracked: true);
+            }
+            confirm destination == "city" else throw QuoteFailure.primary_unavailable;
+            return ShippingQuote(option: option, cents: 300, tracked: true);
+        }
+        if destination == "mismatched pickup" {
+            return ShippingQuote(option: DeliveryOption.home, cents: 400, tracked: true);
+        }
+        if destination == "rural expensive" {
+            return ShippingQuote(option: option, cents: 501, tracked: true);
+        }
+        if destination == "rural untracked" {
+            return ShippingQuote(option: option, cents: 400, tracked: false);
+        }
+        ShippingQuote(option: option, cents: 500, tracked: true);
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let requests = Atomic(@string());
+    let provider is DeliveryQuotes = LocalQuotation(requested: requests);
+    let pricing = Pricing(unit_cents: 1250);
+    let allowing_pickup = Offer(pricing: pricing, delivery: provider,
+        terms: DeliveryTerms(pickup_permitted: true, tracking_required: true, max_cents: 500));
+    let home_only = Offer(pricing: pricing, delivery: provider,
+        terms: DeliveryTerms(pickup_permitted: false, tracking_required: true, max_cents: 500));
+
+    let primary = allowing_pickup.quote(3, "city");
+    out.writeln("primary home: ", primary::Invoice::option == DeliveryOption.home, " total ", primary::Invoice::total);
+    let replacement = allowing_pickup.quote(3, "rural");
+    out.writeln("allowed pickup: ", replacement::Invoice::option == DeliveryOption.pickup, " total ", replacement::Invoice::total);
+
+    out.writeln(try {
+        let quote = home_only.quote(3, "rural");
+        "replacement without permission: " + quote::Invoice::total.string();
+    } catch QuoteFailure.primary_unavailable { "substitution prohibited: original unavailability"; });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "invalid");
+        "invalid destination quoted: " + quote::Invoice::total.string();
+    } catch QuoteFailure.invalid_destination(destination) { "unrelated failure: " + destination; });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "rural expensive");
+        "unaffordable replacement quoted: " + quote::Invoice::total.string();
+    } catch QuoteFailure.shipping_outside_terms { "pickup over cap refused"; });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "rural untracked");
+        "untracked replacement quoted: " + quote::Invoice::total.string();
+    } catch QuoteFailure.shipping_outside_terms { "untracked pickup refused"; });
+
+    let option_name = (option is DeliveryOption) is string {
+        if option == DeliveryOption.home { "home"; } else { "pickup"; };
+    };
+    out.writeln(try {
+        let quote = home_only.quote(3, "mismatched home");
+        "home-only made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "home-only provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "mismatched home");
+        "pickup-permitted made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "pickup-permitted provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "mismatched pickup");
+        "mismatched fallback made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "fallback provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
+
+    for requests.value() -> attempt { out.writeln("quoted ", attempt); }
+    0;
+}
