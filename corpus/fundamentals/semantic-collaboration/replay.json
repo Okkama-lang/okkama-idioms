@@ -198,6 +198,12 @@
             },
             {
               "args": [
+                "unobserved-confirmation"
+              ],
+              "oracle": "unobserved-confirmation.txt"
+            },
+            {
+              "args": [
                 "resume"
               ],
               "oracle": "resumed.txt"

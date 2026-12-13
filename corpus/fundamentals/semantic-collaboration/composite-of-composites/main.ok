@@ -3,7 +3,7 @@ module semantic_collaboration/purchasing;
 import "async/atomic" take Atomic;
 import "io/stdout" take Stdout;
 
-enum PurchaseError is Error = (invalid_order, not_payable, not_shippable, stock_short, reservation_missing, courier_closed);
+enum PurchaseError is Error = (invalid_order, reservation_conflict, not_payable, not_shippable, stock_short, reservation_missing, courier_closed);
 enum PaymentResult = (paid, declined, unknown);
 enum PurchaseResult = (shipped, rejected, pending, fulfillment_failed);
 
@@ -11,18 +11,23 @@ object Request {
     has reference is string;
     has units is int;
     has paid is bool;
-    Request(:reference, :units, :paid) {
+    Request(:reference, :units) {
         confirm reference != "" && units > 0 else throw PurchaseError.invalid_order;
+        paid = false;
     }
     reserve(stock is Stock) is void {
         confirm !paid else throw PurchaseError.not_payable;
         stock.reserve(reference, units);
     }
-    charge(gateway is Gateway) is PaymentResult {
+    charge(gateway is Gateway) is PaymentStage {
         confirm !paid else throw PurchaseError.not_payable;
-        gateway.charge(reference, units * 250);
+        match gateway.charge(reference, units * 250) {
+            case PaymentResult.paid { PaymentStage.committed(self.settle()); }
+            case PaymentResult.declined { PaymentStage.rejected; }
+            case PaymentResult.unknown { PaymentStage.pending; }
+        };
     }
-    settle() is ^Request {
+    hidden settle() is ^Request {
         confirm !paid else throw PurchaseError.not_payable;
         ^paid = true;
     }
@@ -47,7 +52,10 @@ object Stock {
     reserve(reference is string, units is int) is void {
         confirm units > 0 else throw PurchaseError.invalid_order;
         let reserved = reservations.value();
-        if reserved.has(reference) { return; };
+        if reserved.has(reference) {
+            confirm reserved[reference] == units else throw PurchaseError.reservation_conflict;
+            return;
+        };
         let free = remaining.value();
         confirm units <= free else throw PurchaseError.stock_short;
         remaining.replace(free - units);
@@ -96,19 +104,15 @@ object Checkout {
     Checkout(:stock, :gateway);
 
     settle(request is Request) is PaymentStage {
-        if request.releasable() { return PaymentStage.committed(request); };
-        try {
-            request.reserve(stock);
-        } catch PurchaseError.stock_short { return PaymentStage.rejected; };
-        match request.charge(gateway) {
-            case PaymentResult.paid { PaymentStage.committed(request.settle()); }
-            case PaymentResult.declined {
-                // The order owns the key, and stock owns its reservation.
-                request.release(stock);
-                PaymentStage.rejected;
-            }
-            case PaymentResult.unknown { PaymentStage.pending; }
+        try { request.reserve(stock); }
+        catch PurchaseError.stock_short { return PaymentStage.rejected; }
+        catch PurchaseError.reservation_conflict { return PaymentStage.rejected; };
+        let result = request.charge(gateway);
+        if result == PaymentStage.rejected {
+            // The order owns the key, and stock owns its reservation.
+            request.release(stock);
         };
+        result;
     }
 }
 
@@ -199,8 +203,22 @@ demo(reference is string, capacity is int, open is bool) is void {
         fulfillment: Fulfillment(stock: stock, courier: Courier(open: open_flag, deliveries: deliveries)),
         paid_orders: PaidOrders()
     );
-    out.writeln(reference, ": ", self.result_text(purchase.buy(Request(reference: reference, units: 2, paid: false))),
+    out.writeln(reference, ": ", self.result_text(purchase.buy(Request(reference: reference, units: 2))),
         " charges=", calls.value().string(), " shipments=", deliveries.value().size().string());
+    if reference == "unknown" {
+        out.writeln("unconfirmed resume: ", self.result_text(purchase.resume()),
+            " charges=", calls.value().string(), " shipments=", deliveries.value().size().string());
+        let altered = Request(reference: reference, units: 1);
+        out.writeln("conflicting reservation: ", self.result_text(purchase.buy(altered)),
+            " charges=", calls.value().string(), " shipments=", deliveries.value().size().string());
+        stock.verify(reference, 2);
+        out.writeln("original two-unit reservation survives");
+        out.writeln("unpaid direct fulfillment refused: ", try {
+            Fulfillment(stock: stock, courier: Courier(open: open_flag, deliveries: deliveries))
+                .ship(Request(reference: reference, units: 2));
+            false;
+        } catch PurchaseError.not_shippable { deliveries.value().size() == 0; });
+    };
     if !open {
         open_flag.replace(true);
         out.writeln("resume: ", self.result_text(purchase.resume()), " charges=", calls.value().string(),
