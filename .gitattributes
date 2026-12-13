@@ -1,0 +1,2 @@
+# Use TypeScript coloring for Okkama files on GitHub, without counting them as TypeScript.
+*.ok linguist-language=TypeScript -linguist-detectable
