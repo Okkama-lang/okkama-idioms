@@ -8,3 +8,34 @@ This corpus is proposed for author review. All examples are candidates. It does 
 - Build from the pinned Rust workspace: `RUSTFLAGS='--cfg okkama_release -C force-frame-pointers=yes' cargo build --release --locked -p okkama-cli -p sparrow-cli`. Tested on macOS arm64 with rustc 1.97.1 (8bab26f4f 2026-07-14).
 - Local tool SHA-256: Okkama `33838890085147b59fb2eae294829cee1852f29eda544523c2fc79c2d3a24799`; Sparrow `190483262a475f3aed62e17f9b91c8c12290e1d40b818ee1d1d2bedcf2ef102b`.
 - Replay through the [documented command](README.md): source checks, bytecode builds and verifier, then exact stdout with no stderr from source and bytecode through both Sparrow engines. No `-t`. Build, check and runtime claims refer to this pinned development build, not to a published stable SDK.
+
+## Implementation replay
+
+- 18 source checks, 18 builds, 18 bytecode checks; 72 functional replays comprising 88 exact-output process invocations. EX-0112 runs five separate processes per entry point/engine combination with isolated pairs of SQLite files.
+- EX-0104 exited 1 with exactly the path-normalized [expected successor-consumption diagnostic](interrupted-collaboration/rejected.txt). In the positive scenario a mismatched receipt produces no posting, a lost acknowledgement leaves the order open despite a committed posting, and retry produces one posting in total.
+- EX-0100 shares `document.ok` (SHA-256 `51c7df789402b18218f01ecd543225423949d7216ea9ac7e5b53aacdbddb6a72`). EX-0115 shares one physical `consumer.ok` (SHA-256 `d67fff1a64fd3af53eebe8b9d5db5de66ad80cf8bf5d946f86be8b3044369b07`) and one oracle across both assemblies.
+- The catalogue validator checked 7 templates and 139 records. All 10 validation unit tests passed.
+- Two integration controls compiled and passed bytecode verification, but failed the independent output oracles in both engines: releasing stock on unknown payment (EX-0103: held stock 0 rather than 3), and committing instead of rolling back after the SQLite trigger rejected credit (EX-0108: 46/45, total 91 instead of 55/45, total 100). The controls were scratch-only.
+
+The corpus verifies deterministic behavior under the conditions named in each scenario. A successful match does not establish concurrent safety, a common transaction for external effects, exactly-once transport, recovery across all crash windows, or stable-toolchain compatibility.
+
+## Independent review OI-IR-14
+
+Reviewer: `collab_review`, independent of the implementers. Exact reviewed source: `ef562d9e5ef45b756860cec65bf5af067f0cfe23`. The reviewer used a fresh Git archive, inspected responsibility ownership and limitations in all sixteen scenarios, then repeated the full replay, catalogue validation, ten unit tests, and diff check. Results matched the 18 checks/builds/bytecode verifications, 88 process outputs, and exact compiler rejection above. This follow-up commit records review evidence only.
+
+Exploratory review called out two ownership risks before the freeze: the shipment resource should not invent a carrier waybill (EX-0105), and the persistent process's save/submit/recover policy should not live in `main` (EX-0112). The reviewed source gives remote booking identity to the carrier, gives local confirmation storage to the shipment resource, and gives journal-before-submit and observe-before-complete ordering to `Procurement`. This also keeps a repeat of the original approval from regressing a confirmed record.
+
+The reviewer independently built eight disposable semantic controls. Each was rejected by the scenario oracle or exited unexpectedly in all four source/bytecode × JIT/interpreter routes:
+
+| Case | Deliberately wrong change |
+| --- | --- |
+| EX-0101 | Use gross rather than net goods when deciding delivery charges |
+| EX-0103 | Charge despite insufficient stock |
+| EX-0104 | Post before validating the receipt |
+| EX-0108 | Commit the partial debit after credit failure |
+| EX-0112 | Record the pending process under the wrong identity, breaking fresh-process resume |
+| EX-0113 | Discard the paid checkpoint |
+| EX-0114 | Remove the shared authorization check |
+| EX-0115 | Treat an unclassified gateway reply as a definitive decline |
+
+**Verdict:** no blockers for author review on that revision. This is not author acceptance or canonical certification.
