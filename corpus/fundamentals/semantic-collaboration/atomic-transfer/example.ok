@@ -1,0 +1,101 @@
+module semantic_collaboration/transfer;
+
+import "db/sqlite" take SqliteMemory, SqliteConnection, SqliteTransactionMode;
+import "db/transaction" take TransactionOptions;
+import "db/error" take DbFailure, DbFailureKind;
+import "db/value" take DbInteger, DbText;
+import "io/stdout" take Stdout;
+
+enum AccountFailure is Error = (invalid_amount, insufficient_funds, invalid_balance);
+enum TransferFailure is Error = (same_account);
+
+object Account {
+    has cents is int;
+    Account(:cents) {
+        confirm cents >= 0 else throw AccountFailure.invalid_balance;
+    }
+
+    debit(amount is int) is ^Account {
+        confirm amount > 0 else throw AccountFailure.invalid_amount;
+        confirm amount <= cents else throw AccountFailure.insufficient_funds;
+        ^cents = cents - amount;
+    }
+
+    credit(amount is int) is ^Account {
+        confirm amount > 0 else throw AccountFailure.invalid_amount;
+        ^cents = cents + amount;
+    }
+
+    cap Stored {
+        cents is int { cents; }
+    }
+}
+
+object InternalTransfer {
+    has database is SqliteConnection;
+    InternalTransfer(:database);
+
+    async move(source is string, destination is string, amount is int) is void {
+        confirm source != destination else throw TransferFailure.same_account;
+        let change = await database.transaction(options: TransactionOptions(), mode: SqliteTransactionMode.immediate);
+        try {
+            let read = "SELECT balance FROM accounts WHERE id = ?";
+            let write = "UPDATE accounts SET balance = ? WHERE id = ?";
+            let from_row = await change.query(read, DbText(source)).one();
+            let to_row = await change.query(read, DbText(destination)).one();
+            let from = Account(cents: from_row.int("balance"));
+            let to = Account(cents: to_row.int("balance"));
+            let debited = from.debit(amount)::Stored;
+            let credited = to.credit(amount)::Stored;
+            await change.execution(write, DbInteger(debited::cents), DbText(source));
+            await change.execution(write, DbInteger(credited::cents), DbText(destination));
+        } catch failure is Error {
+            await change.rollback();
+            throw failure;
+        };
+        // A commit failure is not interchangeable with a failed statement and
+        // confirmed rollback. It propagates; no automatic retry here.
+        await change.commit();
+    }
+}
+
+object BalanceReport {
+    BalanceReport();
+
+    async show(database is SqliteConnection, label is string) is void {
+        let rows = await database.query("SELECT balance FROM accounts ORDER BY id").all(2);
+        let left = rows[0].int("balance");
+        let right = rows[1].int("balance");
+        Stdout().writeln(label, ": ", left.string(), "/", right.string(), " total ", (left + right).string());
+    }
+}
+
+async main() is int {
+    let db = await SqliteMemory().connection();
+    defer db.close();
+    await db.execution("CREATE TABLE accounts (id TEXT PRIMARY KEY, balance INTEGER NOT NULL)");
+    await db.execution("INSERT INTO accounts VALUES ('a', 80), ('b', 20)");
+    let report = BalanceReport();
+    let transfer = InternalTransfer(database: db);
+    await transfer.move("a", "b", 25);
+    await report.show(db, "committed");
+    try {
+        await transfer.move("a", "b", 56);
+        Stdout().writeln("unexpected debit");
+    } catch AccountFailure.insufficient_funds {
+        await report.show(db, "insufficient");
+    };
+    // The injected rejection is conditional on seeing the uncommitted debit.
+    // SQLite ABORT cancels only this statement, so the transaction must roll back it all.
+    await db.execution("CREATE TRIGGER reject_credit BEFORE UPDATE ON accounts WHEN NEW.id = 'b' AND NEW.balance = 54 AND (SELECT balance FROM accounts WHERE id = 'a') = 46 BEGIN SELECT RAISE(ABORT, 'injected after debit'); END");
+    try {
+        await transfer.move("a", "b", 9);
+        Stdout().writeln("unexpected credit");
+    } catch DbFailure.detailed(kind, _, _, message) {
+        confirm kind == DbFailureKind.constraint && message == "injected after debit";
+        await report.show(db, "rolled back after debit");
+    };
+    await transfer.move("a", "b", 2);
+    await report.show(db, "next transaction");
+    0;
+}

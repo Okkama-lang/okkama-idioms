@@ -1,0 +1,150 @@
+module cancellation_compensation;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum Payment = (not_started, declined, unresolved, captured(receipt is string));
+enum PaymentFailure is Error = (missing_capture);
+enum RefundFailure is Error = (acknowledgement_lost);
+enum Outcome = (cancelled, payment_unknown, refund_unknown);
+
+object Order {
+    has reference is string;
+    has closed is bool = false;
+    Order(:reference) { confirm reference != ""; }
+
+    payment_reference() is string { reference; }
+    is_cancelled() is bool { closed; }
+    cancel() is ^Order {
+        confirm !closed;
+        ^closed = true;
+    }
+}
+
+role OrderStorage {
+    load(reference is string) is Order;
+    save(reference is string, order is Order) is void;
+
+    fake {
+        has stored is Atomic<%string:Order> = Atomic([:]);
+
+        load(reference is string) is Order {
+            let known = stored.value();
+            if known.has(reference) { return known[reference]; }
+            Order(reference: reference);
+        }
+        save(reference is string, order is Order) is void {
+            stored.replace(stored.value() + [reference: order]);
+        }
+    }
+}
+
+role PaymentHistory {
+    status(reference is string) is Payment;
+
+    fake {
+        status(reference is string) is Payment {
+            match reference {
+                case "declined" { Payment.declined; }
+                case "pending" { Payment.unresolved; }
+                case "paid" { Payment.captured("charge-1"); }
+                case "uncertain-refund" { Payment.captured("charge-2"); }
+                case _ { Payment.not_started; }
+            };
+        }
+    }
+}
+
+role RefundProvider {
+    refund(receipt is string) is void;
+    recorded_count() is int;
+
+    fake {
+        has refunds is Atomic<@string> = Atomic(@string());
+
+        refund(receipt is string) is void {
+            confirm receipt == "charge-1" || receipt == "charge-2" else throw PaymentFailure.missing_capture;
+            let known = refunds.value();
+            if known.contains(receipt) { return; }
+            refunds.replace(known + [receipt]);
+            confirm receipt != "charge-2" else throw RefundFailure.acknowledgement_lost;
+        }
+        recorded_count() is int { refunds.value().size(); }
+    }
+}
+
+role Warehouse {
+    reserved(reference is string) is bool;
+    release(reference is string) is void;
+
+    fake {
+        has held is Atomic<%string:bool> = Atomic([
+            "unpaid": true, "declined": true, "pending": true, "paid": true, "uncertain-refund": true
+        ]);
+
+        reserved(reference is string) is bool {
+            let snapshot = held.value();
+            snapshot.has(reference) && snapshot[reference];
+        }
+        release(reference is string) is void {
+            confirm self.reserved(reference);
+            held.replace(held.value() + [reference: false]);
+        }
+    }
+}
+
+object Cancellation {
+    has orders is OrderStorage;
+    has stock is Warehouse;
+    has payments is PaymentHistory;
+    has refunds is RefundProvider;
+    Cancellation(:orders, :stock, :payments, :refunds);
+
+    cancel(reference is string) is Outcome {
+        let order = orders.load(reference);
+        if order.is_cancelled() { return Outcome.cancelled; }
+        let payment = payments.status(order.payment_reference());
+        match payment {
+            case Payment.unresolved { return Outcome.payment_unknown; }
+            case Payment.captured(receipt) {
+                try { refunds.refund(receipt); }
+                catch RefundFailure.acknowledgement_lost { return Outcome.refund_unknown; };
+            }
+            case Payment.not_started {}
+            case Payment.declined {}
+        };
+        stock.release(reference);
+        orders.save(reference, order.cancel());
+        Outcome.cancelled;
+    }
+}
+
+main() is int {
+    let orders is OrderStorage = OrderStorage.fake();
+    let stock is Warehouse = Warehouse.fake();
+    let payments is PaymentHistory = PaymentHistory.fake();
+    let refunds is RefundProvider = RefundProvider.fake();
+    let cancellation = Cancellation(orders: orders, stock: stock, payments: payments, refunds: refunds);
+    let out = Stdout();
+    let previous = orders.load("unpaid");
+
+    out.writeln("before payment: ", cancellation.cancel("unpaid") == Outcome.cancelled);
+    out.writeln("before payment released: ", !stock.reserved("unpaid"));
+    out.writeln("declined: ", cancellation.cancel("declined") == Outcome.cancelled);
+    out.writeln("declined released: ", !stock.reserved("declined"));
+    out.writeln("payment unknown: ", cancellation.cancel("pending") == Outcome.payment_unknown);
+    out.writeln("pending still open and reserved: ", !orders.load("pending").is_cancelled() && stock.reserved("pending"));
+    out.writeln("refunds before paid cancellation: ", refunds.recorded_count());
+    out.writeln("paid cancellation: ", cancellation.cancel("paid") == Outcome.cancelled);
+    out.writeln("paid stock released: ", !stock.reserved("paid"));
+    out.writeln("payment history remains captured: ", payments.status("paid") == Payment.captured("charge-1"));
+    out.writeln("refund unknown: ", cancellation.cancel("uncertain-refund") == Outcome.refund_unknown);
+    out.writeln("unknown refund still open and reserved: ", !orders.load("uncertain-refund").is_cancelled() && stock.reserved("uncertain-refund"));
+    out.writeln("refund effects before retry: ", refunds.recorded_count());
+    out.writeln("refund retry: ", cancellation.cancel("uncertain-refund") == Outcome.cancelled);
+    out.writeln("repeated cancellation: ", cancellation.cancel("uncertain-refund") == Outcome.cancelled);
+    out.writeln("refunded stock released: ", !stock.reserved("uncertain-refund"));
+    out.writeln("no additional refund effect: ", refunds.recorded_count());
+    out.writeln("predecessor still open: ", !previous.is_cancelled());
+    0;
+}

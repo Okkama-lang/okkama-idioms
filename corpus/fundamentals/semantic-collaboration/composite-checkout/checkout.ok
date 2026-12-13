@@ -1,0 +1,274 @@
+module collaboration/checkout;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum OrderError is Error = (invalid_order, missing_order, invalid_transition, mismatched_receipt);
+enum WarehouseError is Error = (invalid_reservation, conflicting_reservation);
+enum PaymentFailure is Error = (invalid_request, invalid_receipt, key_conflict, outcome_unknown);
+enum LedgerFailure is Error = (conflicting_receipt);
+enum OrderState = (open, completed, declined);
+enum CheckoutResult = (out_of_stock, payment_unknown, completed, declined);
+
+// One immutable order, with fixed commercial terms for this checkout.
+object Order {
+    has reference is string;
+    has units, cents is int;
+    has state is OrderState;
+
+    Order(:reference, :units, :cents) {
+        self.state = OrderState.open;
+        confirm reference != "" && units > 0 && cents > 0
+            else throw OrderError.invalid_order;
+    }
+
+    validate_completion(receipt is Receipt) is void {
+        confirm state == OrderState.open
+            else throw OrderError.invalid_transition;
+        confirm receipt.covers(reference, cents)
+            else throw OrderError.mismatched_receipt;
+    }
+
+    complete(receipt is Receipt) is ^Order {
+        self.validate_completion(receipt);
+        ^state = OrderState.completed;
+    }
+
+    decline() is ^Order {
+        confirm state == OrderState.open
+            else throw OrderError.invalid_transition;
+        ^state = OrderState.declined;
+    }
+
+    // Accounted orders need no further effects; prior declines still permit release.
+    checkout_disposition() is OrderState { state; }
+
+    cap StorageKey {
+        reference is string { reference; }
+    }
+
+    cap Reservation {
+        reference is string { reference; }
+        units is int { units; }
+    }
+
+    cap Charge {
+        reference is string { reference; }
+        cents is int { cents; }
+    }
+}
+
+role OrderStorage {
+    save(order is Order) is void;
+    find(reference is string) is Maybe<Order>;
+
+    fake {
+        has orders is Atomic<%string:Order> = Atomic([:]);
+
+        save(order is Order) is void {
+            orders.replace(orders.value() + [order::StorageKey::reference: order]);
+        }
+
+        find(reference is string) is Maybe<Order> {
+            let current = orders.value();
+            if current.has(reference) {
+                Maybe.some(current[reference]);
+            } else {
+                Maybe.none;
+            };
+        }
+    }
+}
+
+// One SKU and five units; reservations are keyed by order reference.
+role Warehouse {
+    reserve(request is Order::Reservation) is bool;
+    release(reference is string) is void;
+    available() is int;
+
+    fake {
+        has reservations is Atomic<%string:int> = Atomic([:]);
+
+        reserve(request is Order::Reservation) is bool {
+            let reference = request::reference;
+            let units = request::units;
+            confirm reference != "" && units > 0
+                else throw WarehouseError.invalid_reservation;
+            let current = reservations.value();
+            if current.has(reference) {
+                confirm current[reference] == units
+                    else throw WarehouseError.conflicting_reservation;
+                return true;
+            }
+            let reserved = current.values().reduce(0) -> sum, count { sum + count; };
+            if units > 5 - reserved {
+                return false;
+            }
+            reservations.replace(current + [reference: units]);
+            true;
+        }
+
+        release(reference is string) is void {
+            let current = reservations.value();
+            if current.has(reference) {
+                reservations.replace(current - [reference: current[reference]]);
+            }
+        }
+
+        available() is int {
+            5 - reservations.value().values().reduce(0) -> sum, count { sum + count; };
+        }
+    }
+}
+
+object Receipt {
+    has reference, order_reference is string;
+    has cents is int;
+
+    Receipt(:reference, :order_reference, :cents) {
+        confirm reference != "" && order_reference != "" && cents > 0
+            else throw PaymentFailure.invalid_receipt;
+    }
+
+    covers(order is string, amount is int) is bool {
+        order_reference == order && cents == amount;
+    }
+
+    cap Posting {
+        reference is string { reference; }
+        order_reference is string { order_reference; }
+        cents is int { cents; }
+    }
+}
+
+enum PaymentDecision = (accepted(receipt is Receipt), declined);
+
+hidden object RecordedCharge {
+    has cents is int;
+    has decision is PaymentDecision;
+
+    RecordedCharge(:cents, :decision);
+
+    outcome() is PaymentDecision { decision; }
+
+    replay(amount is int) is PaymentDecision {
+        confirm cents == amount else throw PaymentFailure.key_conflict;
+        decision;
+    }
+}
+
+role PaymentGateway {
+    charge(request is Order::Charge) is PaymentDecision;
+    observe(reference is string) is Maybe<PaymentDecision>;
+
+    fake {
+        has records is Atomic<%string:RecordedCharge> = Atomic([:]);
+
+        charge(request is Order::Charge) is PaymentDecision {
+            let reference = request::reference;
+            let cents = request::cents;
+            confirm reference != "" && cents > 0 else throw PaymentFailure.invalid_request;
+            let current = records.value();
+            if current.has(reference) {
+                return current[reference].replay(cents);
+            }
+
+            // Fixture A: the first acceptance is recorded, then its reply is lost.
+            // Fixture B: a definitive decline. All other requests are accepted.
+            let decision = if reference == "B" {
+                PaymentDecision.declined;
+            } else {
+                PaymentDecision.accepted(Receipt(
+                    reference: "receipt/" + (current.size() + 1).string(),
+                    order_reference: reference,
+                    cents: cents
+                ));
+            };
+            records.replace(current + [reference: RecordedCharge(cents: cents, decision: decision)]);
+            confirm reference != "A" else throw PaymentFailure.outcome_unknown;
+            decision;
+        }
+
+        observe(reference is string) is Maybe<PaymentDecision> {
+            let current = records.value();
+            if !current.has(reference) { return Maybe.none; }
+            Maybe.some(current[reference].outcome());
+        }
+    }
+}
+
+// Cash receipts, not profit or accrual revenue.
+role CashLedger {
+    post(receipt is Receipt) is void;
+    received() is int;
+
+    fake {
+        has entries is Atomic<%string:Receipt> = Atomic([:]);
+
+        post(receipt is Receipt) is void {
+            let posting = receipt::Posting;
+            let current = entries.value();
+            if current.has(posting::reference) {
+                confirm current[posting::reference].covers(posting::order_reference, posting::cents)
+                    else throw LedgerFailure.conflicting_receipt;
+                return;
+            }
+            entries.replace(current + [posting::reference: receipt]);
+
+        }
+
+        received() is int {
+            entries.value().values().reduce(0) -> sum, receipt { sum + receipt::Posting::cents; };
+        }
+    }
+}
+
+// Owns the rules of the cross-domain interaction, not the participants' rules.
+// Sequential execution only. A retry resumes the same immutable order terms.
+object Checkout {
+    has orders is OrderStorage;
+    has warehouse is Warehouse;
+    has payments is PaymentGateway;
+    has ledger is CashLedger;
+
+    Checkout(:orders, :warehouse, :payments, :ledger);
+
+    run(reference is string) is CheckoutResult {
+        let order = orders.find(reference) else throw OrderError.missing_order;
+        let disposition = order.checkout_disposition();
+
+        if disposition == OrderState.completed {
+            return CheckoutResult.completed;
+        }
+        if disposition == OrderState.declined {
+            warehouse.release(reference);
+            return CheckoutResult.declined;
+        }
+        if !warehouse.reserve(order::Reservation) {
+            return CheckoutResult.out_of_stock;
+        }
+
+        let decision = try {
+            payments.charge(order::Charge);
+        } catch PaymentFailure.outcome_unknown {
+            return CheckoutResult.payment_unknown;
+        };
+
+        match decision {
+            case PaymentDecision.declined {
+                // Persist the terminal decision before releasing the stock.
+                // A retry of a declined checkout completes the release.
+                orders.save(order.decline());
+                warehouse.release(reference);
+                CheckoutResult.declined;
+            }
+            case PaymentDecision.accepted(receipt) {
+                order.validate_completion(receipt);
+                ledger.post(receipt);
+
+                orders.save(order.complete(receipt));
+                CheckoutResult.completed;
+            }
+        };
+    }
+}

@@ -1,0 +1,9 @@
+module collaboration/preview;
+
+object Document {
+    has heading, body is string;
+    Document(:heading, :body);
+    render() is string {
+        heading + "\n" + body;
+    }
+}

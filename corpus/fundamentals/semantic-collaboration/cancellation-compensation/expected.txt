@@ -1,0 +1,18 @@
+before payment: true
+before payment released: true
+declined: true
+declined released: true
+payment unknown: true
+pending still open and reserved: true
+refunds before paid cancellation: 0
+paid cancellation: true
+paid stock released: true
+payment history remains captured: true
+refund unknown: true
+unknown refund still open and reserved: true
+refund effects before retry: 2
+refund retry: true
+repeated cancellation: true
+refunded stock released: true
+no additional refund effect: 2
+predecessor still open: true

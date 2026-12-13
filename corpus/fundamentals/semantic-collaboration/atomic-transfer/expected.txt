@@ -1,0 +1,4 @@
+committed: 55/45 total 100
+insufficient: 55/45 total 100
+rolled back after debit: 55/45 total 100
+next transaction: 53/47 total 100

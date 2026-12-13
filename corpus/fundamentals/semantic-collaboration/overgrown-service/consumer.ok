@@ -1,0 +1,44 @@
+module semantic_collaboration/refactoring;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum DispatchError is Error = (invalid_quantity, insufficient_stock, unexpected_reply);
+
+object Terminal {
+    has observed is Atomic<string>;
+    has reply is string;
+    Terminal(:observed, :reply);
+    request(wire is string) is string {
+        observed.replace(wire);
+        reply;
+    }
+}
+
+object DispatchScenario {
+    DispatchScenario();
+    sample(label is string, available is int, quantity is int, reply is string) is void {
+        let out = Stdout();
+        let stock = Atomic(available);
+        let seen = Atomic("none");
+        let terminal = Terminal(observed: seen, reply: reply);
+        let result = try {
+            Application().run(stock, terminal, quantity);
+        }
+        catch DispatchError.invalid_quantity { "invalid quantity"; }
+        catch DispatchError.unexpected_reply { "unconfirmed, stock held"; };
+        out.writeln(label, ": ", result, "; remaining=", stock.value().string(), "; wire=", seen.value());
+    }
+}
+
+main() is int {
+    let scenario = DispatchScenario();
+    scenario.sample("invalid", 8, 0, "OK");
+    scenario.sample("too many", 8, 9, "OK");
+    scenario.sample("below discount", 8, 4, "OK");
+    scenario.sample("at discount", 8, 5, "OK");
+    scenario.sample("exact stock", 8, 8, "OK");
+    scenario.sample("definitive decline", 8, 5, "NO");
+    scenario.sample("unknown gateway reply", 8, 5, "timeout");
+    0;
+}

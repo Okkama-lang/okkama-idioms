@@ -1,0 +1,151 @@
+module subscription_renewal;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ChargeDecision = (accepted, declined);
+enum ChargeFailure is Error = (acknowledgement_lost, amount_conflict);
+enum SubscriptionFailure is Error = (invalid_calendar, too_early);
+enum Outcome = (not_due, declined, payment_unknown, renewed(subscription is Subscription));
+
+object CalendarDay {
+    has day is int;
+    CalendarDay(:day) { confirm day >= 0; }
+
+    reached(deadline is int) is bool { day >= deadline; }
+}
+
+object BillingTerms {
+    has seats, cents_per_seat is int;
+    BillingTerms(:seats, :cents_per_seat) { confirm seats > 0 && cents_per_seat > 0; }
+
+    renewal_price() is int { seats * cents_per_seat; }
+}
+
+object Subscription {
+    has reference is string;
+    has due_day, interval is int;
+    Subscription(:reference, :due_day, :interval) {
+        confirm reference != "" && due_day >= 0 && interval > 0 else throw SubscriptionFailure.invalid_calendar;
+    }
+    due(today is CalendarDay) is bool { today.reached(due_day); }
+    request_renewal(today is CalendarDay) is string {
+        confirm self.due(today) else throw SubscriptionFailure.too_early;
+        reference + "/" + due_day.string();
+    }
+    renew(today is CalendarDay) is ^Subscription {
+        self.request_renewal(today);
+        ^due_day = due_day + interval;
+    }
+}
+
+role Payments {
+    charge(period is string, cents is int) is ChargeDecision;
+    charged_total() is int;
+    charge_attempts() is int;
+
+    fake {
+        has accepted is Atomic<%string:int> = Atomic([:]);
+        has total is Atomic<int> = Atomic(0);
+        has attempts is Atomic<int> = Atomic(0);
+
+        charge(period is string, cents is int) is ChargeDecision {
+            confirm cents > 0;
+            attempts.replace(attempts.value() + 1);
+            let seen = accepted.value();
+            if seen.has(period) {
+                confirm seen[period] == cents else throw ChargeFailure.amount_conflict;
+                return ChargeDecision.accepted;
+            }
+            if period == "declined/10" { return ChargeDecision.declined; }
+            accepted.replace(seen + [period: cents]);
+            total.replace(total.value() + cents);
+            confirm period != "lost/10" else throw ChargeFailure.acknowledgement_lost;
+            ChargeDecision.accepted;
+        }
+        charged_total() is int { total.value(); }
+        charge_attempts() is int { attempts.value(); }
+    }
+}
+
+role Entitlements {
+    enable(period is string) is void;
+    enabled(period is string) is bool;
+    granted_count() is int;
+
+    fake {
+        has periods is Atomic<@string> = Atomic(@string());
+
+        enable(period is string) is void {
+            let known = periods.value();
+            if !known.contains(period) { periods.replace(known + [period]); }
+        }
+        enabled(period is string) is bool { periods.value().contains(period); }
+        granted_count() is int { periods.value().size(); }
+    }
+}
+
+object Renewal {
+    has terms is BillingTerms;
+    has payments is Payments;
+    has entitlements is Entitlements;
+    Renewal(:terms, :payments, :entitlements);
+
+    renew(subscription is Subscription, today is CalendarDay) is Outcome {
+        let period = try { subscription.request_renewal(today); }
+            catch SubscriptionFailure.too_early { return Outcome.not_due; };
+        let decision = try { payments.charge(period, terms.renewal_price()); }
+            catch ChargeFailure.acknowledgement_lost { return Outcome.payment_unknown; };
+        if decision == ChargeDecision.declined { return Outcome.declined; }
+        entitlements.enable(period);
+        Outcome.renewed(subscription.renew(today));
+    }
+}
+
+main() is int {
+    let payments is Payments = Payments.fake();
+    let entitlements is Entitlements = Entitlements.fake();
+    let renewal = Renewal(terms: BillingTerms(seats: 3, cents_per_seat: 125), payments: payments, entitlements: entitlements);
+    let out = Stdout();
+    let regular = Subscription(reference: "regular", due_day: 10, interval: 30);
+    let today = CalendarDay(day: 10);
+    out.writeln("before due: ", renewal.renew(regular, CalendarDay(day: 9)) == Outcome.not_due);
+    out.writeln("before due payment calls: ", payments.charge_attempts());
+    out.writeln("on due advances by interval: ", match renewal.renew(regular, today) {
+        case Outcome.renewed(evolved) { !evolved.due(CalendarDay(day: 39)) && evolved.due(CalendarDay(day: 40)); }
+        case _ { false; }
+    });
+    out.writeln("original unchanged: ", regular.due(today));
+    out.writeln("price charged: ", payments.charged_total());
+    out.writeln("granted at due: ", entitlements.enabled("regular/10"));
+    out.writeln("repeated original: ", match renewal.renew(regular, today) {
+        case Outcome.renewed(evolved) { evolved.due(CalendarDay(day: 40)); }
+        case _ { false; }
+    });
+    out.writeln("repeat does not charge: ", payments.charged_total());
+    out.writeln("repeat does not grant twice: ", entitlements.granted_count());
+    out.writeln("definitive decline: ", renewal.renew(Subscription(reference: "declined", due_day: 10, interval: 30), today) == Outcome.declined);
+    out.writeln("declined entitlement: ", entitlements.enabled("declined/10"));
+    let uncertain = Subscription(reference: "lost", due_day: 10, interval: 30);
+    out.writeln("unknown payment: ", renewal.renew(uncertain, today) == Outcome.payment_unknown);
+    out.writeln("unknown entitlement: ", entitlements.enabled("lost/10"));
+    out.writeln("unknown payment took effect: ", payments.charged_total());
+    out.writeln("confirmed on replay: ", match renewal.renew(uncertain, today) {
+        case Outcome.renewed(evolved) { evolved.due(CalendarDay(day: 40)); }
+        case _ { false; }
+    });
+    out.writeln("replay grants entitlement: ", entitlements.enabled("lost/10"));
+    out.writeln("replay does not charge twice: ", payments.charged_total());
+    out.writeln("next period starts a new charge: ", match renewal.renew(regular, today) {
+        case Outcome.renewed(next_period) {
+            match renewal.renew(next_period, CalendarDay(day: 40)) {
+                case Outcome.renewed(evolved) { evolved.due(CalendarDay(day: 70)); }
+                case _ { false; }
+            };
+        }
+        case _ { false; }
+    });
+    out.writeln("next period entitlement: ", entitlements.enabled("regular/40"));
+    out.writeln("three distinct periods charged: ", payments.charged_total());
+    0;
+}

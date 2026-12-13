@@ -1,0 +1,15 @@
+{
+  "kind": "example",
+  "id": "EX-0100",
+  "title": "Direct Collaboration Without an Intermediary",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-060",
+    "OI-065"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.9.0-dev",
+  "rules": []
+}

@@ -1,0 +1,16 @@
+module collaboration/preview;
+
+import "io/stdout" take Stdout;
+
+object PreviewService {
+    has document is Document;
+    PreviewService(:document);
+    preview() is string { document.render(); }
+}
+
+main() is int {
+    let out = Stdout();
+    out.writeln(PreviewService(document: Document(heading: "Notice", body: "")).preview());
+    out.writeln(PreviewService(document: Document(heading: "Workshop", body: "Starts at ten.")).preview());
+    0;
+}

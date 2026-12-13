@@ -1,0 +1,86 @@
+module collaboration/offer;
+
+import "io/stdout" take Stdout;
+
+enum OfferError is Error = (invalid_item, invalid_discount, invalid_delivery, empty_offer);
+
+object PricedItem {
+    has units, unit_cents is int;
+    PricedItem(:units, :unit_cents) {
+        confirm units > 0 && unit_cents > 0 else throw OfferError.invalid_item;
+    }
+    price() is int { units * unit_cents; }
+}
+
+object DiscountTerms {
+    has threshold, rebate is int;
+    DiscountTerms(:threshold, :rebate) {
+        confirm threshold > 0 && rebate >= 0 && rebate <= threshold else throw OfferError.invalid_discount;
+    }
+    apply(goods is int) is int {
+        if goods >= threshold { goods - rebate; } else { goods; };
+    }
+}
+
+object DeliveryTerms {
+    has fee, free_at is int;
+    DeliveryTerms(:fee, :free_at) {
+        confirm fee >= 0 && free_at > 0 else throw OfferError.invalid_delivery;
+    }
+    charge(net_goods is int) is int {
+        if net_goods >= free_at { 0; } else { fee; };
+    }
+}
+
+object Offer {
+    has items is @PricedItem;
+    has discount is DiscountTerms;
+    has delivery is DeliveryTerms;
+
+    Offer(:items, :discount, :delivery) {
+        confirm items.size() > 0 else throw OfferError.empty_offer;
+    }
+
+    add(item is PricedItem) is ^Offer {
+        ^items = items + [item];
+    }
+
+    total() is int {
+        let goods = items.reduce(0) -> sum, item { sum + item.price(); };
+        let net_goods = discount.apply(goods);
+        net_goods + delivery.charge(net_goods);
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let discount = DiscountTerms(threshold: 1000, rebate: 200);
+    let delivery = DeliveryTerms(fee: 100, free_at: 1000);
+    let small = Offer(items: [PricedItem(units: 2, unit_cents: 300)], discount: discount, delivery: delivery);
+    let at_discount = small.add(PricedItem(units: 1, unit_cents: 400));
+    let at_free_delivery = at_discount.add(PricedItem(units: 1, unit_cents: 200));
+    out.writeln("small ", small.total());
+    out.writeln("discount boundary ", at_discount.total());
+    out.writeln("free delivery boundary ", at_free_delivery.total());
+    out.writeln("previous offer ", at_discount.total());
+    out.writeln("original still ", small.total());
+    out.writeln("pickup ", Offer(items: [PricedItem(units: 2, unit_cents: 300)], discount: discount, delivery: DeliveryTerms(fee: 0, free_at: 1000)).total());
+    out.writeln(try {
+        PricedItem(units: 0, unit_cents: 300);
+        "invalid item accepted";
+    } catch OfferError.invalid_item { "invalid item refused"; });
+    out.writeln(try {
+        DiscountTerms(threshold: 100, rebate: 101);
+        "invalid discount accepted";
+    } catch OfferError.invalid_discount { "invalid discount refused"; });
+    out.writeln(try {
+        DeliveryTerms(fee: -1, free_at: 1000);
+        "invalid delivery accepted";
+    } catch OfferError.invalid_delivery { "invalid delivery refused"; });
+    out.writeln(try {
+        let empty is @PricedItem = [];
+        Offer(items: empty, discount: discount, delivery: delivery);
+        "empty offer accepted";
+    } catch OfferError.empty_offer { "empty offer refused"; });
+    0;
+}

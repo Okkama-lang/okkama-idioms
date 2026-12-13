@@ -1,0 +1,112 @@
+module semantic_collaboration/interfaces;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum BookingError is Error = (invalid_principal, invalid_slot, occupied);
+enum BookingResult = (booked, forbidden, unavailable, unknown_slot);
+
+object Principal {
+    has member is string;
+    Principal(:member) { confirm member != "" else throw BookingError.invalid_principal; }
+
+    may_book_for(person is string) is bool { person == member; }
+}
+
+object Claim {
+    has member, slot is string;
+    Claim(:member, :slot) { confirm member != "" && slot != "" else throw BookingError.invalid_slot; }
+
+    authorized_by(principal is Principal) is bool { principal.may_book_for(member); }
+    reserve_at(slots is SlotBooking) is void { slots.reserve(slot, member); }
+}
+
+role SlotBooking {
+    reserve(slot is string, member is string) is void;
+
+    fake {
+        has reservations is Atomic<%string:string> = Atomic([:]);
+        reserve(slot is string, member is string) is void {
+            confirm slot == "monday-10" || slot == "monday-11" else throw BookingError.invalid_slot;
+            confirm member != "" else throw BookingError.invalid_principal;
+            let current = reservations.value();
+            confirm !current.has(slot) else throw BookingError.occupied;
+            reservations.replace(current + [slot: member]);
+        }
+    }
+}
+
+object BookSlot {
+    has availability is SlotBooking;
+    BookSlot(:availability);
+
+    book(principal is Principal, claim is Claim) is BookingResult {
+        if !claim.authorized_by(principal) { return BookingResult.forbidden; };
+        try {
+            claim.reserve_at(availability);
+            BookingResult.booked;
+        }
+        catch BookingError.invalid_slot { BookingResult.unknown_slot; }
+        catch BookingError.occupied { BookingResult.unavailable; };
+    }
+}
+
+object BookingCli {
+    has application is BookSlot;
+    BookingCli(:application);
+
+    run(principal is Principal, argv is @string) is string {
+        if argv.size() != 3 || argv[0] != "book" || argv[1] == "" || argv[2] == "" {
+            return "usage: book MEMBER SLOT";
+        };
+        let request = Claim(member: argv[1], slot: argv[2]);
+        match application.book(principal, request) {
+            case BookingResult.booked { "booked"; }
+            case BookingResult.forbidden { "permission denied"; }
+            case BookingResult.unavailable { "slot occupied"; }
+            case BookingResult.unknown_slot { "unknown slot"; }
+        };
+    }
+}
+
+object BookingHttp {
+    has application is BookSlot;
+    BookingHttp(:application);
+
+    // In-process HTTP-style handler: no socket, library types or credential checks.
+    handle(principal is Principal, method is string, route is string, form is %string:string) is int {
+        if route != "/bookings" { return 404; };
+        if method != "POST" { return 405; };
+        if !form.has("member") || !form.has("slot") || form["member"] == "" || form["slot"] == "" {
+            return 400;
+        };
+        let request = Claim(member: form["member"], slot: form["slot"]);
+        match application.book(principal, request) {
+            case BookingResult.booked { 201; }
+            case BookingResult.forbidden { 403; }
+            case BookingResult.unavailable { 409; }
+            case BookingResult.unknown_slot { 404; }
+        };
+    }
+}
+
+main() is int {
+    let application = BookSlot(availability: SlotBooking.fake());
+    let cli = BookingCli(application: application);
+    let http = BookingHttp(application: application);
+    let ada = Principal(member: "ada");
+    let bo = Principal(member: "bo");
+    let out = Stdout();
+
+    out.writeln("CLI unauthorized: ", cli.run(ada, ["book", "bo", "monday-10"]));
+    out.writeln("HTTP unauthorized: ", http.handle(ada, "POST", "/bookings", ["member": "bo", "slot": "monday-10"]).string());
+    out.writeln("HTTP wrong method: ", http.handle(ada, "GET", "/bookings", ["member": "ada", "slot": "monday-10"]).string());
+    out.writeln("CLI missing arg: ", cli.run(ada, ["book", "ada"]));
+    out.writeln("HTTP missing field: ", http.handle(ada, "POST", "/bookings", ["member": "ada"]).string());
+    out.writeln("CLI unknown slot: ", cli.run(ada, ["book", "ada", "tuesday-10"]));
+    out.writeln("CLI books: ", cli.run(ada, ["book", "ada", "monday-10"]));
+    out.writeln("HTTP observes CLI booking: ", http.handle(bo, "POST", "/bookings", ["member": "bo", "slot": "monday-10"]).string());
+    out.writeln("HTTP books: ", http.handle(bo, "POST", "/bookings", ["member": "bo", "slot": "monday-11"]).string());
+    out.writeln("CLI observes HTTP booking: ", cli.run(ada, ["book", "ada", "monday-11"]));
+    0;
+}

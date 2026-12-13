@@ -1,0 +1,10 @@
+expired ineligible
+other sponsor ineligible
+free after refusals true
+last membership day booked
+second member unavailable
+other sponsor on occupied day ineligible
+next day booked
+original holder Ana
+invalid day refused
+invalid customer refused

@@ -1,0 +1,143 @@
+module order_fulfillment;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum OrderState = (awaiting_payment, paid);
+enum OrderFailure is Error = (not_paid);
+enum DeliveryFailure is Error = (acknowledgement_lost);
+enum MovementFailure is Error = (no_reservation);
+enum DispatchResult = (sent(shipment is string), not_paid, missing_reservation, rejected, unknown);
+
+object Order {
+    has key is string;
+    has state is OrderState;
+    Order(:key, :state) { confirm key != ""; }
+
+    request_dispatch() is string {
+        confirm state != OrderState.awaiting_payment else throw OrderFailure.not_paid;
+        key;
+    }
+
+}
+
+role ReservedInventory {
+    has_reservation(key is string) is bool;
+    dispatch(key is string) is void;
+    handed_over(key is string) is bool;
+    fake {
+        has pending is Atomic<%string:bool> = Atomic(["immediate": true, "reject": true, "lose-ack": true]);
+        has dispatched is Atomic<@string> = Atomic(@string());
+
+        has_reservation(key is string) is bool {
+            let known = pending.value();
+            known.has(key) && known[key];
+        }
+        dispatch(key is string) is void {
+            confirm self.has_reservation(key) else throw MovementFailure.no_reservation;
+            pending.replace(pending.value() + [key: false]);
+            dispatched.replace(dispatched.value() + [key]);
+        }
+        handed_over(key is string) is bool { dispatched.value().contains(key); }
+    }
+}
+
+enum CarrierBooking = (accepted(carrier_ref is string), rejected);
+enum Shipment = (created(waybill is string), rejected);
+
+role Delivery {
+    book(key is string) is CarrierBooking;
+    request_count() is int;
+    created_count() is int;
+
+    fake {
+        has bookings is Atomic<%string:string> = Atomic([:]);
+        has requests is Atomic<int> = Atomic(0);
+
+        book(key is string) is CarrierBooking {
+            requests.replace(requests.value() + 1);
+            let recorded = bookings.value();
+            if recorded.has(key) { return CarrierBooking.accepted(recorded[key]); }
+            if key == "reject" { return CarrierBooking.rejected; }
+            let carrier_ref = "waybill:" + key;
+            bookings.replace(recorded + [key: carrier_ref]);
+            confirm key != "lose-ack" else throw DeliveryFailure.acknowledgement_lost;
+            CarrierBooking.accepted(carrier_ref);
+        }
+        request_count() is int { requests.value(); }
+        created_count() is int { bookings.value().size(); }
+    }
+}
+
+object ShipmentResource {
+    has carrier is Delivery;
+    has confirmed is Atomic<%string:string> = Atomic([:]);
+    ShipmentResource(:carrier);
+
+    arrange(key is string) is Shipment {
+        let known = confirmed.value();
+        if known.has(key) { return Shipment.created(known[key]); }
+        match carrier.book(key) {
+            case CarrierBooking.accepted(waybill) {
+                confirm waybill != "";
+                confirmed.replace(known + [key: waybill]);
+                Shipment.created(waybill);
+            }
+            case CarrierBooking.rejected { Shipment.rejected; }
+        };
+    }
+}
+
+object Fulfillment {
+    has stock is ReservedInventory;
+    has shipments is ShipmentResource;
+    Fulfillment(:stock, :shipments);
+
+    send(order is Order) is DispatchResult {
+        let key = try { order.request_dispatch(); }
+            catch OrderFailure.not_paid { return DispatchResult.not_paid; };
+        if !stock.has_reservation(key) && !stock.handed_over(key) { return DispatchResult.missing_reservation; }
+        let arranged = try { shipments.arrange(key); }
+            catch DeliveryFailure.acknowledgement_lost { return DispatchResult.unknown; };
+        match arranged {
+            case Shipment.created(waybill) {
+                if !stock.handed_over(key) { stock.dispatch(key); }
+                DispatchResult.sent(waybill);
+            }
+            case Shipment.rejected { DispatchResult.rejected; }
+        };
+    }
+}
+
+main() is int {
+    let stock is ReservedInventory = ReservedInventory.fake();
+    let delivery is Delivery = Delivery.fake();
+    let fulfillment = Fulfillment(stock: stock, shipments: ShipmentResource(carrier: delivery));
+    let out = Stdout();
+    out.writeln("unpaid: ", fulfillment.send(Order(key: "immediate", state: OrderState.awaiting_payment)) == DispatchResult.not_paid);
+    out.writeln("missing reservation: ", fulfillment.send(Order(key: "unreserved", state: OrderState.paid)) == DispatchResult.missing_reservation);
+    out.writeln("carrier not called before eligibility: ", delivery.request_count());
+    out.writeln("sent: ", match fulfillment.send(Order(key: "immediate", state: OrderState.paid)) {
+        case DispatchResult.sent(waybill) { waybill == "waybill:immediate"; }
+        case _ { false; }
+    });
+    out.writeln("inventory handed over: ", stock.handed_over("immediate"));
+    out.writeln("carrier rejects: ", fulfillment.send(Order(key: "reject", state: OrderState.paid)) == DispatchResult.rejected);
+    out.writeln("rejected reservation retained: ", stock.has_reservation("reject"));
+    let uncertain = Order(key: "lose-ack", state: OrderState.paid);
+    out.writeln("lost acknowledgement: ", fulfillment.send(uncertain) == DispatchResult.unknown);
+    out.writeln("unknown reservation retained: ", stock.has_reservation("lose-ack"));
+    out.writeln("created before confirmation: ", delivery.created_count());
+    out.writeln("retry confirmed: ", match fulfillment.send(uncertain) {
+        case DispatchResult.sent(waybill) { waybill == "waybill:lose-ack"; }
+        case _ { false; }
+    });
+    out.writeln("retry handed over: ", stock.handed_over("lose-ack"));
+    out.writeln("successful replay: ", match fulfillment.send(uncertain) {
+        case DispatchResult.sent(waybill) { waybill == "waybill:lose-ack"; }
+        case _ { false; }
+    });
+    out.writeln("carrier attempts including one replay: ", delivery.request_count());
+    out.writeln("retry did not duplicate: ", delivery.created_count());
+    0;
+}

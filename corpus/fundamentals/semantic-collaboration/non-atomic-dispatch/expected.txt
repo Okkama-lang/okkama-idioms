@@ -1,0 +1,9 @@
+first A: sent #1
+first B: rejected
+first C: unknown
+first D: sent #3
+repeat C: sent #2
+repeat D: sent #3
+repeat B: rejected
+repeat A: sent #1
+after repeats E: sent #4

@@ -1,0 +1,6 @@
+stock short: rejected charges=0 shipments=0
+declined: rejected charges=1 shipments=0
+unknown: pending charges=1 shipments=0
+paid: shipped charges=1 shipments=1
+closed courier: fulfillment failed charges=1 shipments=0
+resume: shipped charges=1 shipments=1

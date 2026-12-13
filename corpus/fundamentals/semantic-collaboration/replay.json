@@ -1,0 +1,255 @@
+{
+  "cases": {
+    "EX-0100": [
+      "direct-collaboration",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "document.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "document.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0101": [
+      "constituent-composition",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0102": [
+      "stateless-booking",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0103": [
+      "composite-checkout",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "checkout.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0104": [
+      "interrupted-collaboration",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "model.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "premature-successor",
+          "sources": [
+            "model.ok",
+            "rejected.ok"
+          ],
+          "diagnostic": "rejected.txt"
+        }
+      ]
+    ],
+    "EX-0105": [
+      "order-fulfillment",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0106": [
+      "cancellation-compensation",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0107": [
+      "subscription-renewal",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0108": [
+      "atomic-transfer",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0109": [
+      "non-atomic-dispatch",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0110": [
+      "customer-overview",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0111": [
+      "financial-closing",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0112": [
+      "persistent-process",
+      [
+        {
+          "name": "restart",
+          "sources": [
+            "main.ok"
+          ],
+          "steps": [
+            {
+              "args": [
+                "start"
+              ],
+              "oracle": "started.txt"
+            },
+            {
+              "args": [
+                "resume"
+              ],
+              "oracle": "resumed.txt"
+            },
+            {
+              "args": [
+                "replay-start"
+              ],
+              "oracle": "replay-start.txt"
+            },
+            {
+              "args": [
+                "resume"
+              ],
+              "oracle": "resumed-again.txt"
+            },
+            {
+              "args": [
+                "supplier-only"
+              ],
+              "oracle": "supplier-only.txt"
+            }
+          ]
+        }
+      ]
+    ],
+    "EX-0113": [
+      "composite-of-composites",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0114": [
+      "shared-application-interfaces",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0115": [
+      "overgrown-service",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ]
+  }
+}

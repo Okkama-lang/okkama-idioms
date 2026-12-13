@@ -1,0 +1,72 @@
+module collaboration/checkout;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let orders is OrderStorage = OrderStorage.fake();
+    let warehouse is Warehouse = Warehouse.fake();
+    let payments is PaymentGateway = PaymentGateway.fake();
+    let ledger is CashLedger = CashLedger.fake();
+    let checkout = Checkout(orders: orders, warehouse: warehouse, payments: payments, ledger: ledger);
+
+    let a = Order(reference: "A", units: 3, cents: 3240);
+    orders.save(a);
+    orders.save(Order(reference: "B", units: 2, cents: 1800));
+    orders.save(Order(reference: "C", units: 3, cents: 2700));
+    orders.save(Order(reference: "D", units: 1, cents: 900));
+
+    out.writeln("unknown: ", checkout.run("A") == CheckoutResult.payment_unknown);
+    let after_unknown = orders.find("A") else throw OrderError.missing_order;
+    out.writeln("open after unknown: ", after_unknown.checkout_disposition() == OrderState.open);
+    out.writeln("held after unknown: ", 5 - warehouse.available());
+    out.writeln("booked receipts after unknown: ", ledger.received());
+    let observed = payments.observe("A") else panic "missing gateway outcome";
+    let original = match observed {
+        case PaymentDecision.accepted(receipt) { receipt; }
+        case PaymentDecision.declined { panic "expected an accepted charge"; }
+    };
+    out.writeln("gateway recorded A: ", original::Posting::reference);
+
+    let resumed = Checkout(orders: orders, warehouse: warehouse, payments: payments, ledger: ledger);
+    out.writeln("resumed: ", resumed.run("A") == CheckoutResult.completed);
+    out.writeln("same completed result: ", resumed.run("A") == CheckoutResult.completed);
+    out.writeln("available after replay: ", warehouse.available());
+    out.writeln("cash after replay: ", ledger.received());
+
+    out.writeln("declined: ", resumed.run("B") == CheckoutResult.declined);
+    out.writeln("available immediately after decline: ", warehouse.available());
+    out.writeln("still declined: ", resumed.run("B") == CheckoutResult.declined);
+    out.writeln("available after decline and release: ", warehouse.available());
+    out.writeln("shortage: ", resumed.run("C") == CheckoutResult.out_of_stock);
+    out.writeln("C no payment: ", payments.observe("C") == Maybe.none);
+    out.writeln("D completed: ", resumed.run("D") == CheckoutResult.completed);
+    let d = payments.observe("D") else panic "missing D gateway outcome";
+    out.writeln("D receipt sequence: ", match d {
+        case PaymentDecision.accepted(receipt) { receipt::Posting::reference; }
+        case PaymentDecision.declined { "declined"; }
+    });
+    out.writeln("final available: ", warehouse.available());
+    out.writeln("final cash: ", ledger.received());
+
+    let stored_a = orders.find("A") else throw OrderError.missing_order;
+    let stored_b = orders.find("B") else throw OrderError.missing_order;
+    let stored_c = orders.find("C") else throw OrderError.missing_order;
+    out.writeln("A now completed: ", stored_a.checkout_disposition() == OrderState.completed);
+    out.writeln("B now declined: ", stored_b.checkout_disposition() == OrderState.declined);
+    out.writeln("C still open: ", stored_c.checkout_disposition() == OrderState.open);
+    out.writeln("A predecessor still open: ", a.checkout_disposition() == OrderState.open);
+    out.writeln(try {
+        stored_a.decline().checkout_disposition();
+        "completed order declined";
+    } catch OrderError.invalid_transition { "completed order cannot be declined"; });
+    out.writeln(try {
+        stored_c.complete(original).checkout_disposition();
+        "mismatched receipt accepted";
+    } catch OrderError.mismatched_receipt { "mismatched receipt refused"; });
+    out.writeln(try {
+        Order(reference: "E", units: 0, cents: 99);
+        "invalid order accepted";
+    } catch OrderError.invalid_order { "invalid order refused"; });
+    0;
+}

@@ -1,0 +1,20 @@
+before due: true
+before due payment calls: 0
+on due advances by interval: true
+original unchanged: true
+price charged: 375
+granted at due: true
+repeated original: true
+repeat does not charge: 375
+repeat does not grant twice: 1
+definitive decline: true
+declined entitlement: false
+unknown payment: true
+unknown entitlement: false
+unknown payment took effect: 750
+confirmed on replay: true
+replay grants entitlement: true
+replay does not charge twice: 750
+next period starts a new charge: true
+next period entitlement: true
+three distinct periods charged: 1125

@@ -1,0 +1,26 @@
+unknown: true
+open after unknown: true
+held after unknown: 3
+booked receipts after unknown: 0
+gateway recorded A: receipt/1
+resumed: true
+same completed result: true
+available after replay: 2
+cash after replay: 3240
+declined: true
+available immediately after decline: 2
+still declined: true
+available after decline and release: 2
+shortage: true
+C no payment: true
+D completed: true
+D receipt sequence: receipt/3
+final available: 1
+final cash: 4140
+A now completed: true
+B now declined: true
+C still open: true
+A predecessor still open: true
+completed order cannot be declined
+mismatched receipt refused
+invalid order refused

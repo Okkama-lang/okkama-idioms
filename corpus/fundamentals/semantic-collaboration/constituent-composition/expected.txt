@@ -1,0 +1,10 @@
+small 700
+discount boundary 900
+free delivery boundary 1000
+previous offer 900
+original still 700
+pickup 600
+invalid item refused
+invalid discount refused
+invalid delivery refused
+empty offer refused

@@ -1,0 +1,10 @@
+CLI unauthorized: permission denied
+HTTP unauthorized: 403
+HTTP wrong method: 405
+CLI missing arg: usage: book MEMBER SLOT
+HTTP missing field: 400
+CLI unknown slot: unknown slot
+CLI books: booked
+HTTP observes CLI booking: 409
+HTTP books: 201
+CLI observes HTTP booking: slot occupied

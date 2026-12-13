@@ -1,0 +1,99 @@
+module semantic_collaboration/dispatch;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ShipmentOutcome = (sent(receipt is int), rejected, unknown);
+enum ShipmentFailure is Error = (invalid_reference, conflicting_route);
+enum Route = (ordinary, closed, delayed_acknowledgement);
+
+enum DispatchJob = (parcel(reference is string, route is Route));
+
+hidden object DispatchRecord {
+    has route is Route;
+    has outcome is ShipmentOutcome;
+    DispatchRecord(:route, :outcome);
+
+    replay(proposed is Route) is ShipmentOutcome {
+        confirm proposed == route else throw ShipmentFailure.conflicting_route;
+        outcome;
+    }
+}
+
+role ShipmentProvider {
+    send(reference is string, route is Route) is ShipmentOutcome;
+
+    fake {
+        has journal is Atomic<%string:DispatchRecord> = Atomic([:]);
+        has next_receipt is Atomic<int> = Atomic(1);
+
+        send(reference is string, route is Route) is ShipmentOutcome {
+            confirm reference != "" else throw ShipmentFailure.invalid_reference;
+            let recorded = journal.value();
+            if recorded.has(reference) {
+                return recorded[reference].replay(route);
+            }
+            let result = if route == Route.closed {
+                ShipmentOutcome.rejected;
+            } else {
+                let receipt = next_receipt.value();
+                next_receipt.replace(receipt + 1);
+                ShipmentOutcome.sent(receipt);
+            };
+            journal.replace(recorded + [reference: DispatchRecord(route: route, outcome: result)]);
+            if route == Route.delayed_acknowledgement { ShipmentOutcome.unknown; } else { result; };
+        }
+    }
+}
+
+object DispatchLine {
+    has reference is string;
+    has outcome is ShipmentOutcome;
+    DispatchLine(:reference, :outcome);
+
+    cap Manifest {
+        reference is string { reference; }
+        outcome is ShipmentOutcome { outcome; }
+    }
+}
+
+object Dispatch {
+    has carrier is ShipmentProvider;
+    Dispatch(:carrier);
+
+    run(shipments is @DispatchJob) is @DispatchLine {
+        shipments.map() -> shipment {
+            match shipment {
+                case DispatchJob.parcel(reference, route) {
+                    DispatchLine(reference: reference, outcome: carrier.send(reference, route));
+                }
+            };
+        };
+    }
+}
+
+main() is int {
+    let show = (label is string, lines is @DispatchLine) is void {
+        let out = Stdout();
+        for lines -> line {
+            let view = line::Manifest;
+            let status = match view::outcome {
+                case ShipmentOutcome.sent(receipt) { "sent #" + receipt.string(); }
+                case ShipmentOutcome.rejected { "rejected"; }
+                case ShipmentOutcome.unknown { "unknown"; }
+            };
+            out.writeln(label, " ", view::reference, ": ", status);
+        }
+    };
+    let batch = Dispatch(carrier: ShipmentProvider.fake());
+    let jobs = [
+        DispatchJob.parcel("A", Route.ordinary),
+        DispatchJob.parcel("B", Route.closed),
+        DispatchJob.parcel("C", Route.delayed_acknowledgement),
+        DispatchJob.parcel("D", Route.ordinary),
+    ];
+    show("first", batch.run(jobs));
+    show("repeat", batch.run([jobs[2], jobs[3], jobs[1], jobs[0]]));
+    show("after repeats", batch.run([DispatchJob.parcel("E", Route.ordinary)]));
+    0;
+}
