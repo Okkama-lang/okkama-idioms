@@ -1,3 +1,6 @@
+missing order: true
+missing order remains absent: true
+missing order emitted no effects: true
 before payment: true
 before payment released: true
 declined: true
@@ -15,4 +18,13 @@ refund retry: true
 repeated cancellation: true
 refunded stock released: true
 no additional refund effect: 2
+save rejected after release: true
+failed save leaves order open: true
+failed save leaves stock released: true
+refund effects after failed save: 3
+release effects after failed save: 5
+save continuation: true
+save continuation closed order: true
+save continuation did not duplicate refund: 3
+save continuation did not release twice: 5
 predecessor still open: true

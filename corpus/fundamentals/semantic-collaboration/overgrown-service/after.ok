@@ -33,14 +33,15 @@ object Stockroom {
 }
 
 object SalesReceipt {
-    has cents is int;
+    has cents, contribution_cents is int;
     SalesReceipt(:cents) {
         confirm cents > 0 else throw DispatchError.invalid_quantity;
+        contribution_cents = cents - 25;
     }
 
     cap SalesReport {
         cents is int { cents; }
-        contribution_cents is int { cents - 25; }
+        contribution_cents is int { contribution_cents; }
     }
 }
 

@@ -47,25 +47,25 @@ enum Shipment = (created(waybill is string), rejected);
 
 role Delivery {
     book(key is string) is CarrierBooking;
-    request_count() is int;
-    created_count() is int;
+}
 
-    fake {
-        has bookings is Atomic<%string:string> = Atomic([:]);
-        has requests is Atomic<int> = Atomic(0);
+// Fixture implementation. The harness keeps the request and creation counters;
+// ShipmentResource only receives the production-shaped Delivery contract.
+hidden object CarrierFixture does Delivery {
+    has bookings is Atomic<%string:string> = Atomic([:]);
+    has requests, created is Atomic<int>;
+    CarrierFixture(:requests, :created);
 
-        book(key is string) is CarrierBooking {
-            requests.replace(requests.value() + 1);
-            let recorded = bookings.value();
-            if recorded.has(key) { return CarrierBooking.accepted(recorded[key]); }
-            if key == "reject" { return CarrierBooking.rejected; }
-            let carrier_ref = "waybill:" + key;
-            bookings.replace(recorded + [key: carrier_ref]);
-            confirm key != "lose-ack" else throw DeliveryFailure.acknowledgement_lost;
-            CarrierBooking.accepted(carrier_ref);
-        }
-        request_count() is int { requests.value(); }
-        created_count() is int { bookings.value().size(); }
+    book(key is string) is CarrierBooking {
+        requests.replace(requests.value() + 1);
+        let recorded = bookings.value();
+        if recorded.has(key) { return CarrierBooking.accepted(recorded[key]); }
+        if key == "reject" { return CarrierBooking.rejected; }
+        let carrier_ref = "waybill:" + key;
+        bookings.replace(recorded + [key: carrier_ref]);
+        created.replace(created.value() + 1);
+        confirm key != "lose-ack" else throw DeliveryFailure.acknowledgement_lost;
+        CarrierBooking.accepted(carrier_ref);
     }
 }
 
@@ -111,12 +111,14 @@ object Fulfillment {
 
 main() is int {
     let stock is ReservedInventory = ReservedInventory.fake();
-    let delivery is Delivery = Delivery.fake();
+    let carrier_requests = Atomic(0);
+    let carrier_creations = Atomic(0);
+    let delivery is Delivery = CarrierFixture(requests: carrier_requests, created: carrier_creations);
     let fulfillment = Fulfillment(stock: stock, shipments: ShipmentResource(carrier: delivery));
     let out = Stdout();
     out.writeln("unpaid: ", fulfillment.send(Order(key: "immediate", state: OrderState.awaiting_payment)) == DispatchResult.not_paid);
     out.writeln("missing reservation: ", fulfillment.send(Order(key: "unreserved", state: OrderState.paid)) == DispatchResult.missing_reservation);
-    out.writeln("carrier not called before eligibility: ", delivery.request_count());
+    out.writeln("carrier not called before eligibility: ", carrier_requests.value());
     out.writeln("sent: ", match fulfillment.send(Order(key: "immediate", state: OrderState.paid)) {
         case DispatchResult.sent(waybill) { waybill == "waybill:immediate"; }
         case _ { false; }
@@ -127,7 +129,7 @@ main() is int {
     let uncertain = Order(key: "lose-ack", state: OrderState.paid);
     out.writeln("lost acknowledgement: ", fulfillment.send(uncertain) == DispatchResult.unknown);
     out.writeln("unknown reservation retained: ", stock.has_reservation("lose-ack"));
-    out.writeln("created before confirmation: ", delivery.created_count());
+    out.writeln("created before confirmation: ", carrier_creations.value());
     out.writeln("retry confirmed: ", match fulfillment.send(uncertain) {
         case DispatchResult.sent(waybill) { waybill == "waybill:lose-ack"; }
         case _ { false; }
@@ -137,7 +139,7 @@ main() is int {
         case DispatchResult.sent(waybill) { waybill == "waybill:lose-ack"; }
         case _ { false; }
     });
-    out.writeln("carrier attempts including one replay: ", delivery.request_count());
-    out.writeln("retry did not duplicate: ", delivery.created_count());
+    out.writeln("carrier attempts including one replay: ", carrier_requests.value());
+    out.writeln("retry did not duplicate: ", carrier_creations.value());
     0;
 }

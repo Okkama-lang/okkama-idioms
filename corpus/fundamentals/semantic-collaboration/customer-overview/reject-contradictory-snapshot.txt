@@ -1,0 +1,2 @@
+reject-contradictory-snapshot.ok:5:5: semantic error: No constructor of "Overview" accepts (open_count: int, received: int, due: Maybe<int>, points: Maybe<int>, attention: Attention)
+Available: Overview(open_count is int, received is int, due is Maybe<int>, points is Maybe<int>)

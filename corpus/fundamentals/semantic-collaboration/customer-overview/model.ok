@@ -1,0 +1,134 @@
+module semantic_collaboration/overview;
+
+import "async/atomic" take Atomic;
+
+enum InvalidFact is Error = (negative_cents, blank_customer);
+enum OrderState = (open, fulfilled, cancelled);
+enum PaymentState = (captured, pending);
+enum SettlementFailure is Error = (unknown_balance, invalid_payment);
+enum Attention = (review_balance, clear, unknown);
+
+object Order {
+    has customer is string;
+    has state is OrderState;
+    Order(:customer, :state) {
+        confirm customer != "" else throw InvalidFact.blank_customer;
+    }
+
+    is_open_for(client is string) is bool {
+        customer == client && state == OrderState.open;
+    }
+}
+
+object Orders {
+    has facts is @Order;
+    Orders(:facts);
+
+    open_count(customer is string) is int {
+        facts.reduce(0) -> count, order {
+            if order.is_open_for(customer) { count + 1; } else { count; };
+        };
+    }
+}
+
+object Payment {
+    has customer is string;
+    has cents is int;
+    has state is PaymentState;
+    Payment(:customer, :cents, :state) {
+        confirm customer != "" else throw InvalidFact.blank_customer;
+        confirm cents >= 0 else throw InvalidFact.negative_cents;
+    }
+
+    received_from(client is string) is int {
+        if client == customer && state == PaymentState.captured { cents; } else { 0; };
+    }
+}
+
+object Payments {
+    has facts is @Payment;
+    Payments(:facts);
+
+    received(customer is string) is int {
+        facts.reduce(0) -> total, payment { total + payment.received_from(customer); };
+    }
+}
+
+// Independent feeds. Returning none means that no observation is available,
+// not that the customer's balance or points are zero.
+role BalanceObservation {
+    due(customer is string) is Maybe<int>;
+}
+
+object Obligations does BalanceObservation {
+    has balances is Atomic<%string:int>;
+
+    Obligations(customer is string, cents is int) {
+        confirm customer != "" else throw InvalidFact.blank_customer;
+        confirm cents >= 0 else throw InvalidFact.negative_cents;
+        balances = Atomic([customer: cents]);
+    }
+
+    due(customer is string) is Maybe<int> {
+        let current = balances.value();
+        if current.has(customer) { Maybe.some(current[customer]); } else { Maybe.none; };
+    }
+
+    settle(customer is string, cents is int) is void {
+        let current = balances.value();
+        confirm current.has(customer) else throw SettlementFailure.unknown_balance;
+        confirm cents > 0 && cents <= current[customer] else throw SettlementFailure.invalid_payment;
+        balances.replace(current + [customer: current[customer] - cents]);
+    }
+}
+
+role Loyalty {
+    points(customer is string) is Maybe<int>;
+
+    fake {
+        points(customer is string) is Maybe<int> {
+            if customer == "bea" { Maybe.none; } else { Maybe.some(0); };
+        }
+    }
+}
+
+object Overview {
+    has open_count, received is int;
+    has due, points is Maybe<int>;
+    has attention is Attention;
+    Overview(:open_count, :received, :due, :points) {
+        attention = match due {
+            case Maybe.some(amount) {
+                if open_count > 0 && amount > 0 { Attention.review_balance; } else { Attention.clear; };
+            }
+            case Maybe.none { Attention.unknown; }
+        };
+    }
+
+    cap Display {
+        open_count is int { open_count; }
+        received is int { received; }
+        due is Maybe<int> { due; }
+        points is Maybe<int> { points; }
+        attention is Attention { attention; }
+    }
+}
+
+object CustomerOverview {
+    has orders is Orders;
+    has payments is Payments;
+    has obligations is BalanceObservation;
+    has loyalty is Loyalty;
+    CustomerOverview(:orders, :payments, :obligations, :loyalty);
+
+    materialize(customer is string) is Overview {
+        let open_count = orders.open_count(customer);
+        let due = obligations.due(customer);
+        Overview(
+            open_count: open_count,
+            received: payments.received(customer),
+            due: due,
+            points: loyalty.points(customer)
+        );
+    }
+}

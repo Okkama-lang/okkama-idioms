@@ -1,0 +1,131 @@
+module semantic_collaboration/closing;
+
+enum AccountingFailure is Error = (invalid_period, invalid_entry);
+enum CostClass = (stock, commission, operations);
+
+object Period {
+    has first, end is int;
+    Period(:first, :end) {
+        confirm first <= end else throw AccountingFailure.invalid_period;
+    }
+
+    includes(day is int) is bool {
+        first <= day && day < end;
+    }
+}
+
+object Sale {
+    has earned, cents is int;
+    has paid is Maybe<int>;
+    Sale(:earned, :paid, :cents) {
+        confirm cents > 0 else throw AccountingFailure.invalid_entry;
+    }
+
+    earned_in(period is Period) is int {
+        if period.includes(earned) { cents; } else { 0; };
+    }
+
+    received_in(period is Period) is int {
+        match paid {
+            case Maybe.some(day) {
+                if period.includes(day) { cents; } else { 0; };
+            }
+            case Maybe.none { 0; }
+        };
+    }
+}
+
+object SalesBook {
+    has facts is @Sale;
+    SalesBook(:facts);
+
+    revenue(period is Period) is int {
+        facts.reduce(0) -> total, sale { total + sale.earned_in(period); };
+    }
+
+    cash_received(period is Period) is int {
+        facts.reduce(0) -> total, sale { total + sale.received_in(period); };
+    }
+}
+
+object Refund {
+    has settled, cents is int;
+    Refund(:settled, :cents) {
+        confirm cents > 0 else throw AccountingFailure.invalid_entry;
+    }
+
+    settled_in(period is Period) is int {
+        if period.includes(settled) { cents; } else { 0; };
+    }
+}
+
+object RefundBook {
+    has facts is @Refund;
+    RefundBook(:facts);
+
+    settled_in(period is Period) is int {
+        facts.reduce(0) -> total, refund { total + refund.settled_in(period); };
+    }
+}
+
+object Expense {
+    has posted, cents is int;
+    has category is CostClass;
+    Expense(:posted, :category, :cents) {
+        confirm cents > 0 else throw AccountingFailure.invalid_entry;
+    }
+
+    recognized_in(period is Period, requested is CostClass) is int {
+        if category == requested && period.includes(posted) { cents; } else { 0; };
+    }
+}
+
+object ExpenseBook {
+    has facts is @Expense;
+    ExpenseBook(:facts);
+
+    recognized_in(period is Period, category is CostClass) is int {
+        facts.reduce(0) -> total, entry { total + entry.recognized_in(period, category); };
+    }
+}
+
+object ClosingStatement {
+    has revenue, cash, refunds, stock, commission, operations is int;
+    has profit is int;
+    ClosingStatement(:revenue, :cash, :refunds, :stock, :commission, :operations) {
+        profit = revenue - refunds - stock - commission - operations;
+    }
+
+    cap Statement {
+        revenue is int { revenue; }
+        cash_received is int { cash; }
+        refunds is int { refunds; }
+        stock is int { stock; }
+        commission is int { commission; }
+        operations is int { operations; }
+        profit is int { profit; }
+    }
+}
+
+object FinancialClosing {
+    has sales is SalesBook;
+    has refunds is RefundBook;
+    has expenses is ExpenseBook;
+    FinancialClosing(:sales, :refunds, :expenses);
+
+    statement(period is Period) is ClosingStatement {
+        let revenue = sales.revenue(period);
+        let refunds = self.refunds.settled_in(period);
+        let stock = expenses.recognized_in(period, CostClass.stock);
+        let commission = expenses.recognized_in(period, CostClass.commission);
+        let operations = expenses.recognized_in(period, CostClass.operations);
+        ClosingStatement(
+            revenue: revenue,
+            cash: sales.cash_received(period),
+            refunds: refunds,
+            stock: stock,
+            commission: commission,
+            operations: operations
+        );
+    }
+}

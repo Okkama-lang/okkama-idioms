@@ -41,47 +41,43 @@ object Subscription {
 
 role Payments {
     charge(period is string, cents is int) is ChargeDecision;
-    charged_total() is int;
-    charge_attempts() is int;
-
-    fake {
-        has accepted is Atomic<%string:int> = Atomic([:]);
-        has total is Atomic<int> = Atomic(0);
-        has attempts is Atomic<int> = Atomic(0);
-
-        charge(period is string, cents is int) is ChargeDecision {
-            confirm cents > 0;
-            attempts.replace(attempts.value() + 1);
-            let seen = accepted.value();
-            if seen.has(period) {
-                confirm seen[period] == cents else throw ChargeFailure.amount_conflict;
-                return ChargeDecision.accepted;
-            }
-            if period == "declined/10" { return ChargeDecision.declined; }
-            accepted.replace(seen + [period: cents]);
-            total.replace(total.value() + cents);
-            confirm period != "lost/10" else throw ChargeFailure.acknowledgement_lost;
-            ChargeDecision.accepted;
-        }
-        charged_total() is int { total.value(); }
-        charge_attempts() is int { attempts.value(); }
-    }
 }
 
 role Entitlements {
     enable(period is string) is void;
-    enabled(period is string) is bool;
-    granted_count() is int;
+}
 
-    fake {
-        has periods is Atomic<@string> = Atomic(@string());
+// Fixture-only backing state tracks effects independently of the idempotency
+// index. The renewal operation cannot reach these observations through its roles.
+hidden object PaymentFixture does Payments {
+    has accepted is Atomic<%string:int> = Atomic([:]);
+    has charges is Atomic<@int>;
+    has attempts is Atomic<int>;
+    PaymentFixture(:charges, :attempts);
 
-        enable(period is string) is void {
-            let known = periods.value();
-            if !known.contains(period) { periods.replace(known + [period]); }
+    charge(period is string, cents is int) is ChargeDecision {
+        confirm cents > 0;
+        attempts.replace(attempts.value() + 1);
+        let seen = accepted.value();
+        if seen.has(period) {
+            confirm seen[period] == cents else throw ChargeFailure.amount_conflict;
+            return ChargeDecision.accepted;
         }
-        enabled(period is string) is bool { periods.value().contains(period); }
-        granted_count() is int { periods.value().size(); }
+        if period == "declined/10" { return ChargeDecision.declined; }
+        accepted.replace(seen + [period: cents]);
+        charges.replace(charges.value() + [cents]);
+        confirm period != "lost/10" else throw ChargeFailure.acknowledgement_lost;
+        ChargeDecision.accepted;
+    }
+}
+
+hidden object EntitlementFixture does Entitlements {
+    has grants is Atomic<@string>;
+    EntitlementFixture(:grants);
+
+    enable(period is string) is void {
+        let known = grants.value();
+        if !known.contains(period) { grants.replace(known + [period]); }
     }
 }
 
@@ -103,39 +99,43 @@ object Renewal {
 }
 
 main() is int {
-    let payments is Payments = Payments.fake();
-    let entitlements is Entitlements = Entitlements.fake();
+    let attempts = Atomic(0);
+    let charges = Atomic(@int());
+    let grants = Atomic(@string());
+    let payments is Payments = PaymentFixture(charges: charges, attempts: attempts);
+    let entitlements is Entitlements = EntitlementFixture(grants: grants);
+    let charged_total = () is int { charges.value().reduce(0) -> sum, cents { sum + cents; }; };
     let renewal = Renewal(terms: BillingTerms(seats: 3, cents_per_seat: 125), payments: payments, entitlements: entitlements);
     let out = Stdout();
     let regular = Subscription(reference: "regular", due_day: 10, interval: 30);
     let today = CalendarDay(day: 10);
     out.writeln("before due: ", renewal.renew(regular, CalendarDay(day: 9)) == Outcome.not_due);
-    out.writeln("before due payment calls: ", payments.charge_attempts());
+    out.writeln("before due payment calls: ", attempts.value());
     out.writeln("on due advances by interval: ", match renewal.renew(regular, today) {
         case Outcome.renewed(evolved) { !evolved.due(CalendarDay(day: 39)) && evolved.due(CalendarDay(day: 40)); }
         case _ { false; }
     });
     out.writeln("original unchanged: ", regular.due(today));
-    out.writeln("price charged: ", payments.charged_total());
-    out.writeln("granted at due: ", entitlements.enabled("regular/10"));
+    out.writeln("price charged: ", charged_total());
+    out.writeln("granted at due: ", grants.value().contains("regular/10"));
     out.writeln("repeated original: ", match renewal.renew(regular, today) {
         case Outcome.renewed(evolved) { evolved.due(CalendarDay(day: 40)); }
         case _ { false; }
     });
-    out.writeln("repeat does not charge: ", payments.charged_total());
-    out.writeln("repeat does not grant twice: ", entitlements.granted_count());
+    out.writeln("repeat does not charge: ", charged_total());
+    out.writeln("repeat does not grant twice: ", grants.value().size());
     out.writeln("definitive decline: ", renewal.renew(Subscription(reference: "declined", due_day: 10, interval: 30), today) == Outcome.declined);
-    out.writeln("declined entitlement: ", entitlements.enabled("declined/10"));
+    out.writeln("declined entitlement: ", grants.value().contains("declined/10"));
     let uncertain = Subscription(reference: "lost", due_day: 10, interval: 30);
     out.writeln("unknown payment: ", renewal.renew(uncertain, today) == Outcome.payment_unknown);
-    out.writeln("unknown entitlement: ", entitlements.enabled("lost/10"));
-    out.writeln("unknown payment took effect: ", payments.charged_total());
+    out.writeln("unknown entitlement: ", grants.value().contains("lost/10"));
+    out.writeln("unknown payment took effect: ", charged_total());
     out.writeln("confirmed on replay: ", match renewal.renew(uncertain, today) {
         case Outcome.renewed(evolved) { evolved.due(CalendarDay(day: 40)); }
         case _ { false; }
     });
-    out.writeln("replay grants entitlement: ", entitlements.enabled("lost/10"));
-    out.writeln("replay does not charge twice: ", payments.charged_total());
+    out.writeln("replay grants entitlement: ", grants.value().contains("lost/10"));
+    out.writeln("replay does not charge twice: ", charged_total());
     out.writeln("next period starts a new charge: ", match renewal.renew(regular, today) {
         case Outcome.renewed(next_period) {
             match renewal.renew(next_period, CalendarDay(day: 40)) {
@@ -145,7 +145,7 @@ main() is int {
         }
         case _ { false; }
     });
-    out.writeln("next period entitlement: ", entitlements.enabled("regular/40"));
-    out.writeln("three distinct periods charged: ", payments.charged_total());
+    out.writeln("next period entitlement: ", grants.value().contains("regular/40"));
+    out.writeln("three distinct periods charged: ", charged_total());
     0;
 }

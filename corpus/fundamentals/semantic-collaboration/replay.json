@@ -145,9 +145,18 @@
         {
           "name": "main",
           "sources": [
+            "model.ok",
             "example.ok"
           ],
           "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-contradictory-snapshot",
+          "sources": [
+            "model.ok",
+            "reject-contradictory-snapshot.ok"
+          ],
+          "diagnostic": "reject-contradictory-snapshot.txt"
         }
       ]
     ],
@@ -157,9 +166,18 @@
         {
           "name": "main",
           "sources": [
+            "model.ok",
             "example.ok"
           ],
           "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-contradictory-snapshot",
+          "sources": [
+            "model.ok",
+            "reject-contradictory-snapshot.ok"
+          ],
+          "diagnostic": "reject-contradictory-snapshot.txt"
         }
       ]
     ],
