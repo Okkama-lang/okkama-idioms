@@ -1,0 +1,77 @@
+module workshop_inventory;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum InventoryRefusal is Error = (invalid_quantity, invalid_reference, duplicate_reference, insufficient_stock, unknown_reservation);
+
+role Inventory {
+    available() is int;
+    reserve(reference is string, quantity is int) is void;
+    release(reference is string) is void;
+
+    fake {
+        has reservations is Atomic<%string:int> = Atomic([:]);
+
+        available() is int {
+            5 - reservations.value().values().reduce(0) -> total, quantity { total + quantity; };
+        }
+
+        reserve(reference is string, quantity is int) is void {
+            confirm reference != "" else throw InventoryRefusal.invalid_reference;
+            confirm quantity > 0 else throw InventoryRefusal.invalid_quantity;
+            let current = reservations.value();
+            confirm !current.has(reference) else throw InventoryRefusal.duplicate_reference;
+            let reserved = current.values().reduce(0) -> total, count { total + count; };
+            confirm quantity <= 5 - reserved else throw InventoryRefusal.insufficient_stock;
+            reservations.replace(current + [reference: quantity]);
+        }
+
+        release(reference is string) is void {
+            let current = reservations.value();
+            confirm current.has(reference) else throw InventoryRefusal.unknown_reservation;
+            reservations.replace(current - [reference: current[reference]]);
+        }
+    }
+}
+
+main() is int {
+    let stock is Inventory = Inventory.fake();
+    let out = Stdout();
+    out.writeln("kits available: ", stock.available().string());
+    stock.reserve("morning class", 3);
+    out.writeln("after morning reservation: ", stock.available().string());
+    out.writeln(try {
+        stock.reserve("evening class", 3);
+        "shortage: unexpectedly accepted";
+    } catch InventoryRefusal.insufficient_stock { "shortage: refused"; });
+    out.writeln("after shortage: ", stock.available().string());
+    stock.reserve("evening class", 2);
+    out.writeln("after exact reservation: ", stock.available().string());
+    out.writeln(try {
+        stock.reserve("evening class", 1);
+        "duplicate reference: unexpectedly accepted";
+    } catch InventoryRefusal.duplicate_reference { "duplicate reference: refused"; });
+    out.writeln(try {
+        stock.reserve("extra class", 0);
+        "zero quantity: unexpectedly accepted";
+    } catch InventoryRefusal.invalid_quantity { "zero quantity: refused"; });
+    out.writeln(try {
+        stock.reserve("extra class", -1);
+        "negative quantity: unexpectedly accepted";
+    } catch InventoryRefusal.invalid_quantity { "negative quantity: refused"; });
+    out.writeln(try {
+        stock.reserve("", 1);
+        "blank reference: unexpectedly accepted";
+    } catch InventoryRefusal.invalid_reference { "blank reference: refused"; });
+    stock.release("morning class");
+    out.writeln("after release: ", stock.available().string());
+    out.writeln(try {
+        stock.release("morning class");
+        "duplicate release: unexpectedly accepted";
+    } catch InventoryRefusal.unknown_reservation { "duplicate release: refused"; });
+    out.writeln("after duplicate release: ", stock.available().string());
+    stock.release("evening class");
+    out.writeln("after both releases: ", stock.available().string());
+    0;
+}

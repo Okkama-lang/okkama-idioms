@@ -1,0 +1,6 @@
+miss: fetch copy
+hit: show [Hello]
+empty hit: show []
+expired: fetch copy
+empty expired: fetch copy
+replacement: show [Returning soon]

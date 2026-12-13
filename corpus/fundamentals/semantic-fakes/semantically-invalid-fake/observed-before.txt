@@ -1,0 +1,9 @@
+notice 42: queued
+notice 42: queued
+notice 43: queued
+notice 43: queued
+worker receives: 42
+worker receives: 42
+worker receives: 43
+worker receives: 43
+worker finds an empty queue

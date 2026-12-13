@@ -1,0 +1,11 @@
+module behavioral_compatibility;
+
+import "fs/temp" take TemporaryDirectory;
+import "io/stdout" take Stdout;
+
+main() is int {
+    let scratch = TemporaryDirectory(prefix: "okkama-pickup-notes-");
+    defer scratch.close();
+    PickupNotesCheck().verify(DirectoryNotes(root: scratch.path()));
+    0;
+}

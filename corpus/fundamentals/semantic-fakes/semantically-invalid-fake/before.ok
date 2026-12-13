@@ -1,0 +1,28 @@
+module semantically_invalid_fake;
+
+import "async/atomic" take Atomic;
+
+role DeliveryQueue {
+    enqueue_once(notice is int) is bool;
+    take_next() is Maybe<int>;
+
+    fake {
+        has backlog is Atomic<@int> = Atomic([]);
+
+        enqueue_once(notice is int) is bool {
+            backlog.replace(backlog.value() + [notice]);
+            true;
+        }
+
+        take_next() is Maybe<int> {
+            let queued = backlog.value();
+            if queued.size() == 0 {
+                Maybe.none;
+            }
+            else {
+                backlog.replace(queued.drop(1));
+                Maybe.some(queued[0]);
+            }
+        }
+    }
+}

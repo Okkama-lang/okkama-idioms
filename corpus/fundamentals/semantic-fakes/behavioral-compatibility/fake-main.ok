@@ -1,0 +1,6 @@
+module behavioral_compatibility;
+
+main() is int {
+    PickupNotesCheck().verify(PickupNotes.fake());
+    0;
+}

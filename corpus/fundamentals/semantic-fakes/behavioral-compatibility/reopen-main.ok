@@ -1,0 +1,25 @@
+module behavioral_compatibility;
+
+import "fs/temp" take TemporaryDirectory;
+import "io/stdout" take Stdout;
+
+main() is int {
+    let scratch = TemporaryDirectory(prefix: "okkama-pickup-notes-reopen-");
+    defer scratch.close();
+    let original = DirectoryNotes(root: scratch.path());
+    original.put(12, "use east entrance");
+
+    let reopened = DirectoryNotes(root: scratch.path());
+    let note = reopened.lookup(12) else "missing";
+    Stdout().writeln("fresh adapter: ", note);
+    scratch.close();
+    let lost_directory = try {
+        reopened.lookup(12);
+        "unexpected success";
+    }
+    catch NotesError.unavailable {
+        "unavailable, not a miss";
+    };
+    Stdout().writeln("lost directory: ", lost_directory);
+    0;
+}

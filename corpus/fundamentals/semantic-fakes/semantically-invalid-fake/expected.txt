@@ -1,0 +1,7 @@
+notice 42: queued
+notice 42: already pending
+notice 43: queued
+notice 43: already pending
+worker receives: 42
+worker receives: 43
+worker finds an empty queue

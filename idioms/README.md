@@ -35,3 +35,5 @@
 ## Composition
 
 - [OI-060 — No Redundant Intermediaries](OI-060.md) · Accepted ([decision](../decisions/DEC-0010.md)).
+
+- [OI-064 — Semantic Fakes](OI-064.md) · Proposed for author review; no approval decision recorded.

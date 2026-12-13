@@ -1,0 +1,13 @@
+kits available: 5
+after morning reservation: 2
+shortage: refused
+after shortage: 2
+after exact reservation: 0
+duplicate reference: refused
+zero quantity: refused
+negative quantity: refused
+blank reference: refused
+after release: 3
+duplicate release: refused
+after duplicate release: 3
+after both releases: 5

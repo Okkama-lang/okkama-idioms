@@ -1,0 +1,6 @@
+unknown pickup: missing
+initial note: use west entrance
+blank note: present blank
+revised note: use east entrance
+other note unchanged: present blank
+invalid pickup: rejected

@@ -1,0 +1,11 @@
+first: 40 cents
+overflow: full
+second: 20 cents
+extra page: full
+first: 60 cents
+overflow: full
+second: 30 cents
+extra page: 15 cents
+invalid: unknown profile
+desk without price: missing configuration
+desk with bad price: invalid rate
