@@ -64,7 +64,8 @@
       "group may exactly meet either admission limit",
       "a group that fits can still lack supervision",
       "seating refusal takes precedence",
-      "invalid group is not an admission decision"
+      "invalid group is not an admission decision",
+      "invalid capacity cannot construct a workshop"
     ],
     "controls": [
       {
@@ -77,6 +78,19 @@
         "failures": {
           "a group that fits can still lack supervision": [
             "expected needs_supervision, got admitted"
+          ]
+        }
+      },
+      {
+        "id": "admit-zero-capacity",
+        "source": "before.ok",
+        "replace": [
+          "confirm seats > 0",
+          "confirm seats >= 0"
+        ],
+        "failures": {
+          "invalid capacity cannot construct a workshop": [
+            "Panic: test.throws: the block did not throw AdmissionError"
           ]
         }
       }

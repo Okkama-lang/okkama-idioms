@@ -23,3 +23,8 @@ test "invalid group is not an admission decision" {
     test.is(test.throws(AdmissionError) { workshop.consider(0, 1); }, AdmissionError.invalid_group);
     test.is(test.throws(AdmissionError) { workshop.consider(2, -1); }, AdmissionError.invalid_group);
 }
+
+test "invalid capacity cannot construct a workshop" {
+    let refused = test.throws(AdmissionError) { WorkshopAdmission(seats: 0); };
+    test.is(refused, AdmissionError.invalid_capacity);
+}

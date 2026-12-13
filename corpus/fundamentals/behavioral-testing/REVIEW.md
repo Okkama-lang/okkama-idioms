@@ -17,13 +17,13 @@ No compiler, stable-release, canonical, or enforcement gate is changed.
   `check -t`, `build -t` and `sparrow check`, and all native tests in four
   routes: `okkama run -t --report json` and `sparrow test`, each with JIT and
   interpreter. This yields 64 successful suite executions.
-- 12 disposable compiling controls also passed source checks, compilation
-  and bytecode verification. All 48 native negative runs failed with exit 1,
+- 13 disposable compiling controls also passed source checks, compilation
+  and bytecode verification. All 52 native negative runs failed with exit 1,
   the expected named test failures and exact assertion details in the
   [manifest](replay.json); other tests in each suite still passed. A missing
   typed failure is reported by the native `test.throws` assertion as a test
   panic, not as a catchable domain failure or an application panic test.
-- In all, 28 test artifact builds, 112 suite executions and 348 named native
+- In all, 29 test artifact builds, 116 suite executions and 380 named native
   test outcomes; the separate entry-point probe also verified ordinary
   `main` versus test discovery for source and bytecode in both engines.
   The source runner produced native JSON; the pinned bytecode runner
@@ -33,7 +33,7 @@ No compiler, stable-release, canonical, or enforcement gate is changed.
 | Case | Shared `tests.ok` SHA-256 |
 | --- | --- |
 | EX-0167 | `0b7ae4135c97d8750fd532ce5586cd389fa42ac491626aba23ba54c7d9997696` |
-| EX-0168 | `56a8091e08f700500312f4fca75c9b7de651b2e3929d19d29e641f92ca0e19a8` |
+| EX-0168 | `a8401e20e00193deed7a62e2b06ca520e884935a3f8ab5ebd908219eb7273c48` |
 | EX-0169 | `00c153bcdd594c8cf5ceb5988fbe4b0a32bb1d13b11b98ddbcba8c7c861a7a08` |
 | EX-0172 | `52270f156fc73de5ad458354b195d1f9cd642f40244d13c762744d3bb7660620` |
 | EX-0174 | `14dc97742baa17fcdfa0e3428f87e9b0e31803f7210586caae15cbafe6c40862` |
