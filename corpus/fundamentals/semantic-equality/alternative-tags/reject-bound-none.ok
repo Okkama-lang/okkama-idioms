@@ -1,0 +1,9 @@
+module semantic_equality/dispatch;
+
+main() is int {
+    let north is Handling = SendToDepot(depot: "north");
+    let available is Maybe<Handling> = Maybe.some(north);
+    let absent is Maybe<Handling> = Maybe.none;
+    available == absent;
+    0;
+}

@@ -1,0 +1,109 @@
+module semantic_equality/scoped_stock;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum StockFailure is Error = (unknown_bin, invalid_quantity);
+
+object StockCount {
+    has units is int;
+    StockCount(:units) {
+        confirm units >= 0 else throw StockFailure.invalid_quantity;
+    }
+    cap Report {
+        units is int { units; }
+    }
+}
+
+hidden object Inventory {
+    has stock is Atomic<%string:%string:int>;
+    Inventory(initial is %string:%string:int) {
+        for initial.values() -> depot {
+            for depot.values() -> units {
+                confirm units >= 0 else throw StockFailure.invalid_quantity;
+            }
+        }
+        stock = Atomic(initial);
+    }
+
+    bin(scope is string, code is string) is Bin {
+        let current = stock.value();
+        confirm current.has(scope) && current[scope].has(code) else throw StockFailure.unknown_bin;
+        Bin(inventory: self, depot_scope: scope, code: code);
+    }
+
+    observe(scope is string, code is string) is StockCount {
+        let current = stock.value();
+        confirm current.has(scope) && current[scope].has(code) else throw StockFailure.unknown_bin;
+        StockCount(units: current[scope][code]);
+    }
+
+    receive(scope is string, code is string, units is int) is void {
+        confirm units > 0 else throw StockFailure.invalid_quantity;
+        let current = stock.value();
+        confirm current.has(scope) && current[scope].has(code) else throw StockFailure.unknown_bin;
+        let depot = current[scope];
+        stock.replace(current + [scope: depot + [code: depot[code] + units]]);
+    }
+}
+
+hidden object Bin {
+    has inventory is Inventory;
+    has depot_scope, code is string;
+    Bin(:inventory, :depot_scope, :code);
+
+    same_bin(other is Bin) is bool {
+        other.identifies(depot_scope, code);
+    }
+
+    identifies(scope is string, local_code is string) is bool {
+        depot_scope == scope && code == local_code;
+    }
+
+    stocktake() is StockCount { inventory.observe(depot_scope, code); }
+    receive(units is int) is void { inventory.receive(depot_scope, code, units); }
+}
+
+main() is int {
+    let inventory = Inventory(initial: [
+        "north": ["A-01": 4, "A-02": 4],
+        "south": ["A-01": 4]
+    ]);
+    let first = inventory.bin("north", "A-01");
+    let second = inventory.bin("north", "A-01");
+    let separate = inventory.bin("south", "A-01");
+    let neighbour = inventory.bin("north", "A-02");
+    let before = first.stocktake();
+    let other = separate.stocktake();
+    let out = Stdout();
+
+    if first.same_bin(second) {
+        out.writeln("same north location: combine replenishment requests");
+    };
+    if !first.same_bin(separate) {
+        out.writeln("same code, separate warehouses: keep two replenishment requests");
+    };
+    if !first.same_bin(neighbour) {
+        out.writeln("same warehouse, separate bins: keep two replenishment requests");
+    };
+    if before == other {
+        out.writeln("before receipt: two bins have equal stock");
+    };
+
+    second.receive(3);
+    let after = first.stocktake();
+    let south_after = separate.stocktake();
+    if before != after {
+        let old = before::Report;
+        let current = after::Report;
+        out.writeln("same location changed: ", old::units, " to ", current::units);
+    };
+    if south_after == other {
+        let unchanged = south_after::Report;
+        out.writeln("other warehouse stays at ", unchanged::units);
+    };
+    if after == second.stocktake() {
+        out.writeln("both handles see the receipt");
+    };
+    0;
+}

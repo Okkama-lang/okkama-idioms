@@ -1,0 +1,30 @@
+module semantic_equality/clearances;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let tool_setting = Clearance(magnitude: rat(5, 4), unit: Unit.millimeters);
+    let decision = (incoming is Clearance) is string {
+        if incoming == tool_setting { "retain tool setting"; } else { "set a new clearance"; };
+    };
+    out.writeln("5/4 mm: ", decision(Clearance(magnitude: rat(5, 4), unit: Unit.millimeters)));
+    out.writeln("1/8 cm: ", decision(Clearance(magnitude: rat(1, 8), unit: Unit.centimeters)));
+    out.writeln("12501/10000 mm: ", decision(Clearance(magnitude: rat(12501, 10000), unit: Unit.millimeters)));
+    out.writeln("1/8 mm: ", decision(Clearance(magnitude: rat(1, 8), unit: Unit.millimeters)));
+    let zero_stop = Clearance(magnitude: 0.rat(), unit: Unit.centimeters);
+    let independently_set_zero = Clearance(magnitude: 0.rat(), unit: Unit.millimeters);
+    out.writeln("zero cm and zero mm: ", if independently_set_zero == zero_stop {
+        "same closed stop";
+    } else {
+        "different setting";
+    });
+    out.writeln("positive gauge: ", if tool_setting != zero_stop { "not a closed stop"; } else { "closed stop"; });
+    out.writeln(try {
+        decision(Clearance(magnitude: rat(-1, 8), unit: Unit.centimeters));
+    } catch ClearanceError.negative_magnitude { "negative cm refused"; });
+    out.writeln(try {
+        decision(Clearance(magnitude: rat(-1, 8), unit: Unit.millimeters));
+    } catch ClearanceError.negative_magnitude { "negative mm refused"; });
+    0;
+}

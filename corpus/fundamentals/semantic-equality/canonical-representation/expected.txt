@@ -1,0 +1,8 @@
+5/4 mm: retain tool setting
+1/8 cm: retain tool setting
+12501/10000 mm: set a new clearance
+1/8 mm: set a new clearance
+zero cm and zero mm: same closed stop
+positive gauge: not a closed stop
+negative cm refused
+negative mm refused

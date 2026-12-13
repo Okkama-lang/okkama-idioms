@@ -1,0 +1,8 @@
+mm reading: retain tool setting
+cm reading: retain tool setting
+nearby reading: recalibrate
+different reports structurally equal: false
+reconstructed report structurally equal: true
+audit entry A: 5/4 mm
+audit entry B: 1/8 cm
+audit entry C: 13/10 mm

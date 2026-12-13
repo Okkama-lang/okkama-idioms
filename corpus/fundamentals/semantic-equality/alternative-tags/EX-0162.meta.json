@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0162",
+  "title": "Semantic Alternatives and Tag Comparison",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-028",
+    "OI-029",
+    "OI-033"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.9.0-dev",
+  "rules": []
+}

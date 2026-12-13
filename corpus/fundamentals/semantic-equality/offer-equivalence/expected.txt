@@ -1,0 +1,7 @@
+rebuilt: keep invoice / keep receiving plan / allow substitution / same terms
+collection at same price: keep invoice / review receiving plan / refuse substitution / different terms
+discount at same delivery: revise invoice / keep receiving plan / allow substitution / different terms
+later delivery deadline: keep invoice / review receiving plan / refuse substitution / different terms
+shorter warranty: keep invoice / keep receiving plan / refuse substitution / different terms
+improved offer: revise invoice / review receiving plan / allow substitution / different terms
+reverse of improvement: revise invoice / review receiving plan / refuse substitution / different terms

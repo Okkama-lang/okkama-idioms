@@ -1,0 +1,57 @@
+module semantic_equality/quotations;
+
+import "io/stdout" take Stdout;
+
+enum Currency = (usd, eur);
+enum QuotationError is Error = (negative_amount, invalid_delivery);
+
+object Money {
+    has minor_units is int;
+    has currency is Currency;
+
+    Money(:minor_units, :currency) {
+        confirm minor_units >= 0 else throw QuotationError.negative_amount;
+    }
+}
+
+object DeliveryTerms {
+    has max_days is int;
+    has tracking is bool;
+
+    DeliveryTerms(:max_days, :tracking) {
+        confirm max_days > 0 else throw QuotationError.invalid_delivery;
+    }
+}
+
+object Quotation {
+    has total is Money;
+    has terms is DeliveryTerms;
+
+    Quotation(:total, :terms);
+}
+
+main() is int {
+    let out = Stdout();
+    let approved = Quotation(total: Money(minor_units: 2800, currency: Currency.usd),
+        terms: DeliveryTerms(max_days: 3, tracking: true));
+    // The approval covers the exact quote, not merely the numeric amount.
+    let decision = (incoming is Quotation) is string {
+        if incoming == approved { "use existing approval"; } else { "request new approval"; };
+    };
+    out.writeln("reconstructed: ", decision(Quotation(
+        total: Money(minor_units: 2800, currency: Currency.usd),
+        terms: DeliveryTerms(max_days: 3, tracking: true))));
+    out.writeln("new amount: ", decision(Quotation(
+        total: Money(minor_units: 2801, currency: Currency.usd),
+        terms: DeliveryTerms(max_days: 3, tracking: true))));
+    out.writeln("new currency: ", decision(Quotation(
+        total: Money(minor_units: 2800, currency: Currency.eur),
+        terms: DeliveryTerms(max_days: 3, tracking: true))));
+    out.writeln("later arrival: ", decision(Quotation(
+        total: Money(minor_units: 2800, currency: Currency.usd),
+        terms: DeliveryTerms(max_days: 4, tracking: true))));
+    out.writeln("no tracking: ", decision(Quotation(
+        total: Money(minor_units: 2800, currency: Currency.usd),
+        terms: DeliveryTerms(max_days: 3, tracking: false))));
+    0;
+}

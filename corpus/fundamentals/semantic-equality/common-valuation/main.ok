@@ -1,0 +1,101 @@
+module common_valuation;
+
+import "io/stdout" take Stdout;
+
+enum Currency = (usd, eur, gbp);
+enum ValuationFailure is Error = (invalid_balance, invalid_holding, invalid_policy);
+
+object DollarValuation {
+    has cents is rat;
+    has day is int;
+    DollarValuation(:cents, :day) {
+        confirm cents >= 0.rat() && day > 0 else throw ValuationFailure.invalid_policy;
+    }
+
+    cap Report {
+        usd_cents is rat { cents; }
+        as_of_day is int { day; }
+    }
+}
+
+object DailyRates {
+    has day is int;
+    has usd_per_euro is Maybe<rat>;
+
+    DailyRates(:day, :usd_per_euro) {
+        confirm day > 0 else throw ValuationFailure.invalid_policy;
+        match usd_per_euro {
+            case Maybe.some(rate) { confirm rate > 0.rat() else throw ValuationFailure.invalid_policy; }
+            case Maybe.none {}
+        };
+    }
+
+    value_in_dollars(cents is int, currency is Currency) is Maybe<DollarValuation> {
+        match currency {
+            case Currency.usd { Maybe.some(DollarValuation(cents: cents.rat(), day: day)); }
+            case Currency.eur {
+                match usd_per_euro {
+                    case Maybe.some(rate) { Maybe.some(DollarValuation(cents: cents.rat() * rate, day: day)); }
+                    case Maybe.none { Maybe.none; }
+                };
+            }
+            case Currency.gbp { Maybe.none; }
+        };
+    }
+}
+
+object Deposit {
+    has cents is int;
+    has currency is Currency;
+
+    Deposit(:cents, :currency) {
+        confirm cents >= 0 else throw ValuationFailure.invalid_balance;
+    }
+
+    valued_using(rates is DailyRates) is Maybe<DollarValuation> {
+        rates.value_in_dollars(cents, currency);
+    }
+}
+
+object Holding {
+    has lots, cents_per_lot is int;
+    has currency is Currency;
+
+    Holding(:lots, :cents_per_lot, :currency) {
+        confirm lots > 0 && cents_per_lot > 0 else throw ValuationFailure.invalid_holding;
+    }
+
+    valued_using(rates is DailyRates) is Maybe<DollarValuation> {
+        rates.value_in_dollars(lots * cents_per_lot, currency);
+    }
+}
+
+main() is int {
+    let deposit = Deposit(cents: 1000, currency: Currency.usd);
+    let holding = Holding(lots: 2, cents_per_lot: 400, currency: Currency.eur);
+    let day_one = DailyRates(day: 1, usd_per_euro: Maybe.some(5.rat() / 4.rat()));
+    let day_two = DailyRates(day: 2, usd_per_euro: Maybe.some(6.rat() / 5.rat()));
+    let day_three = DailyRates(day: 3, usd_per_euro: Maybe.none);
+    let out = Stdout();
+
+    let deposit_first = deposit.valued_using(day_one) else panic "fixture has known USD valuation";
+    let holding_first = holding.valued_using(day_one) else panic "fixture has day-one rate";
+    let first_report = holding_first::Report;
+    out.writeln("same day-one value: ", deposit_first == holding_first);
+    out.writeln("day-one holding valued on day ", first_report::as_of_day, ": ", first_report::usd_cents.string(), " USD cents");
+
+    let deposit_next = deposit.valued_using(day_two) else panic "fixture has known USD valuation";
+    let holding_next = holding.valued_using(day_two) else panic "fixture has day-two rate";
+    out.writeln("same day-two value: ", deposit_next == holding_next);
+    let second_report = holding_next::Report;
+    out.writeln("day-two holding valued on day ", second_report::as_of_day, ": ", second_report::usd_cents.string(), " USD cents");
+    out.writeln("same fixed amount across days is not the same dated valuation: ", deposit_first != deposit_next);
+
+    out.writeln("missing rate yields no valuation: ", holding.valued_using(day_three) == Maybe<DollarValuation>.none);
+    let sterling = Deposit(cents: 1000, currency: Currency.gbp);
+    out.writeln("unsupported currency yields no valuation: ", sterling.valued_using(day_one) == Maybe<DollarValuation>.none);
+    let zero = Deposit(cents: 0, currency: Currency.usd).valued_using(day_three) else panic "zero USD is known";
+    let zero_report = zero::Report;
+    out.writeln("known zero remains valid: ", zero_report::usd_cents.string(), " USD cents");
+    0;
+}

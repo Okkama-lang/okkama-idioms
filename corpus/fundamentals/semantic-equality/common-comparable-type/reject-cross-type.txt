@@ -1,0 +1,1 @@
+reject-cross-type.ok:6:8: semantic error: Cannot compare Distance and Duration

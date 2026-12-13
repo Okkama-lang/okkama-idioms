@@ -1,0 +1,13 @@
+module semantic_equality/dispatch;
+
+enum DispatchNotice = (waiting, sent(reference is string), stopped(reason is string));
+
+role Handling {
+    instruction() is string;
+}
+object SendToDepot does Handling {
+    has depot is string;
+    SendToDepot(:depot);
+    instruction() is string { "route to " + depot; }
+}
+enum Plan = (waiting, rerouted(handling is Handling));

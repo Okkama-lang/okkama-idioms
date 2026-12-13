@@ -1,0 +1,21 @@
+module semantic_equality/transport;
+
+enum MeasurementError is Error = (negative_distance, negative_duration);
+
+object Distance {
+    has magnitude is int;
+
+    Distance(kilometers is int) {
+        confirm kilometers >= 0 else throw MeasurementError.negative_distance;
+        self.magnitude = kilometers;
+    }
+}
+
+object Duration {
+    has magnitude is int;
+
+    Duration(minutes is int) {
+        confirm minutes >= 0 else throw MeasurementError.negative_duration;
+        self.magnitude = minutes;
+    }
+}

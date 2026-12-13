@@ -1,0 +1,6 @@
+same complete quote: false
+same position by landed price: true
+ranked options:
+1000 due day 7
+1200 due day 4
+eligible by day 2: none

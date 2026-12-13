@@ -1,0 +1,56 @@
+module successor_order_identity;
+
+import "io/stdout" take Stdout;
+
+enum Packing = (awaiting, packed);
+enum OrderFailure is Error = (invalid, already_packed);
+
+object Order {
+    has merchant, sku is string;
+    has number, units is int;
+    has stage is Packing;
+
+    Order(:merchant, :number, :sku, :units, :stage) {
+        confirm merchant != "" && sku != "" && number > 0 && units > 0 else throw OrderFailure.invalid;
+    }
+
+    packed() is ^Order {
+        confirm stage == Packing.awaiting else throw OrderFailure.already_packed;
+        ^stage = Packing.packed;
+    }
+
+    identifies(merchant is string, number is int) is bool {
+        merchant == self.merchant && number == self.number;
+    }
+
+    same_order(candidate is Order) is bool {
+        candidate.identifies(merchant, number);
+    }
+
+    ready_for_pickup() is bool { stage == Packing.packed; }
+}
+
+main() is int {
+    let before = Order(merchant: "north", number: 17, sku: "tea", units: 2, stage: Packing.awaiting);
+    let packed = before.packed();
+    let restored = Order(merchant: "north", number: 17, sku: "tea", units: 2, stage: Packing.packed);
+    let other_market = Order(merchant: "south", number: 17, sku: "tea", units: 2, stage: Packing.packed);
+    let next_order = Order(merchant: "north", number: 18, sku: "tea", units: 2, stage: Packing.packed);
+    let out = Stdout();
+
+    out.writeln("structurally changed: ", before != packed);
+    out.writeln("successor keeps identity: ", before.same_order(packed) && packed.same_order(before));
+    out.writeln("independently restored state: ", restored == packed);
+    out.writeln("same serial at another merchant: ", before.same_order(other_market));
+    out.writeln("same merchant different serial: ", before.same_order(next_order));
+    out.writeln("predecessor still unready: ", !before.ready_for_pickup());
+
+    // A packing report may authorize pickup only for the matching order.
+    out.writeln("matching packing report: ",
+        if before.same_order(restored) && restored.ready_for_pickup() { "notify pickup"; } else { "hold"; });
+    out.writeln("other merchant report: ",
+        if before.same_order(other_market) && other_market.ready_for_pickup() { "notify pickup"; } else { "hold"; });
+    out.writeln("other serial report: ",
+        if before.same_order(next_order) && next_order.ready_for_pickup() { "notify pickup"; } else { "hold"; });
+    0;
+}

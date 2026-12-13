@@ -1,0 +1,24 @@
+module semantic_equality/ordering;
+
+import "collections/ordering" take SortedBy;
+
+object ShoppingList {
+    has ranked is SortedBy<Quote, int>;
+
+    ShoppingList(quotes is @Quote) {
+        // Incorrect: a ranking key does not uniquely name an option.
+        let starting is %int:Quote = [:];
+        let unique_price = quotes.reduce(starting) -> kept, quote { kept + [quote.landed_price(): quote]; };
+        ranked = SortedBy(origin: unique_price.values(), key: (quote is Quote) is int { quote.landed_price(); });
+    }
+
+    by_price() is SortedBy<Quote, int> { ranked; }
+
+    // Buy the lowest-price option that can actually make the assembly date.
+    option_for(last_day is int) is Maybe<Quote> {
+        for ranked -> quote {
+            if quote.arrives_by(last_day) { return Maybe.some(quote); }
+        }
+        Maybe.none;
+    }
+}

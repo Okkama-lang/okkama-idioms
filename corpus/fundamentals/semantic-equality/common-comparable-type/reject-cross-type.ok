@@ -1,0 +1,7 @@
+module semantic_equality/transport;
+
+main() is int {
+    let planned_distance = Distance(40);
+    let planned_duration = Duration(40);
+    if planned_distance == planned_duration { 1; } else { 0; };
+}

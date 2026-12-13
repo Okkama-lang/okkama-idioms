@@ -1,0 +1,43 @@
+module semantic_equality/ordering;
+
+import "collections/ordering" take Ranked;
+import "compare" take Order;
+import "io/stdout" take Stdout;
+
+object Quote {
+    has goods, shipping, delivery_day is int;
+    Quote(:goods, :shipping, :delivery_day) {
+        confirm goods > 0 && shipping >= 0 && delivery_day > 0;
+    }
+
+    landed_price() is int { goods + shipping; }
+
+    arrives_by(last_day is int) is bool { delivery_day <= last_day; }
+
+    cap Card {
+        day is int { delivery_day; }
+    }
+}
+
+main() is int {
+    let fast = Quote(goods: 1000, shipping: 200, delivery_day: 1);
+    let standard = Quote(goods: 1000, shipping: 200, delivery_day: 4);
+    let slow = Quote(goods: 900, shipping: 100, delivery_day: 7);
+    let out = Stdout();
+    out.writeln("same complete quote: ", fast == standard);
+    let fast_rank = Ranked(item: fast, key: fast.landed_price());
+    let standard_rank = Ranked(item: standard, key: standard.landed_price());
+    out.writeln("same position by landed price: ", fast_rank.order(standard_rank) == Order.equal);
+    let shopping = ShoppingList([fast, standard, slow]);
+    let ranked = shopping.by_price();
+    out.writeln("ranked options:");
+    for ranked -> quote {
+        let card = quote::Card;
+        out.writeln(quote.landed_price().string(), " due day ", card::day.string());
+    }
+    match shopping.option_for(2) {
+        case Maybe.some(quote) { out.writeln("eligible by day 2: ", quote.landed_price().string()); }
+        case Maybe.none { out.writeln("eligible by day 2: none"); }
+    };
+    0;
+}

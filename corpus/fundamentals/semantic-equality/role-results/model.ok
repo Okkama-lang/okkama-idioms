@@ -1,0 +1,52 @@
+module semantic_equality/quotes;
+
+enum PricingFailure is Error = (invalid_rate, invalid_quantity);
+
+object ParcelCount {
+    has units is int;
+
+    ParcelCount(:units) {
+        confirm units > 0 else throw PricingFailure.invalid_quantity;
+    }
+
+    charge_at(cents_per_parcel is int) is int {
+        units * cents_per_parcel;
+    }
+}
+
+object PostageQuote {
+    has cents is int;
+
+    PostageQuote(:cents) {
+        confirm cents >= 0 else throw PricingFailure.invalid_rate;
+    }
+
+    cap InvoiceLine {
+        cents is int { cents; }
+    }
+}
+
+role QuotingPostage {
+    quote(batch is ParcelCount) is PostageQuote;
+}
+
+object FlatPostage does QuotingPostage {
+    has fee is PostageQuote;
+    FlatPostage(:fee);
+
+    quote(batch is ParcelCount) is PostageQuote {
+        fee;
+    }
+}
+
+object PerParcelPostage does QuotingPostage {
+    has cents_per_parcel is int;
+
+    PerParcelPostage(:cents_per_parcel) {
+        confirm cents_per_parcel >= 0 else throw PricingFailure.invalid_rate;
+    }
+
+    quote(batch is ParcelCount) is PostageQuote {
+        PostageQuote(cents: batch.charge_at(cents_per_parcel));
+    }
+}

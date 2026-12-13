@@ -1,0 +1,24 @@
+module subscription_obligations;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let early_terms = RenewalTerms(plan: Plan.basic, cents: 1000);
+    let alice = Subscription(account: "alice", terms: early_terms);
+    let bea = Subscription(account: "bea", terms: early_terms);
+    let revised_bea = bea.revised(RenewalTerms(plan: Plan.basic, cents: 1500));
+    let out = Stdout();
+
+    out.writeln("both initially offer matching renewal conditions: ", alice.matching_conditions(bea));
+    out.writeln("different subscriptions: ", !alice.same_subscription(bea));
+    out.writeln("changed conditions still describe Bea's subscription: ",
+        bea.same_subscription(revised_bea) && !bea.matching_conditions(revised_bea));
+
+    let first = RenewalBatch().reconciled(alice);
+    let both = first.reconciled(bea);
+    out.writeln("initial obligations: Alice ", both.due_for("alice"), ", Bea ", both.due_for("bea"));
+    let refreshed = both.reconciled(revised_bea);
+    out.writeln("refreshed obligations: Alice ", refreshed.due_for("alice"), ", Bea ", refreshed.due_for("bea"));
+    out.writeln("refreshed aggregate cents: ", refreshed.total_due());
+    0;
+}

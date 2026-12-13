@@ -1,0 +1,8 @@
+same day-one value: true
+day-one holding valued on day 1: 1000 USD cents
+same day-two value: false
+day-two holding valued on day 2: 960 USD cents
+same fixed amount across days is not the same dated valuation: true
+missing rate yields no valuation: true
+unsupported currency yields no valuation: true
+known zero remains valid: 0 USD cents

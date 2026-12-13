@@ -1,0 +1,4 @@
+40 km: matches route distance
+41 km: review route distance
+40 minutes: matches timetable
+39 minutes: review timetable

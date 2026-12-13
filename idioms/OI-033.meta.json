@@ -1,0 +1,21 @@
+{
+  "kind": "idiom",
+  "id": "OI-033",
+  "title": "Semantic Equality",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-004",
+    "OI-009",
+    "OI-013",
+    "OI-014",
+    "OI-028",
+    "OI-029",
+    "OI-055",
+    "OI-060",
+    "OI-065"
+  ]
+}

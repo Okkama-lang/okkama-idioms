@@ -1,0 +1,9 @@
+exact A before update: true
+exact revised A before update: false
+logical A already booked: true
+unused docks after revision: 1
+stale A remains: false
+revised A booked: true
+B still booked: true
+earlier plan unchanged: true
+C allocated a dock

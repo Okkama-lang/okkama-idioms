@@ -1,0 +1,1 @@
+reject-containing-object.ok:8:23: semantic error: Cannot compare Entrance and Entrance: Entrance.policy → EntryPolicy is a role

@@ -1,0 +1,20 @@
+module semantic_equality/clearances;
+
+object GaugeReading {
+    has original_magnitude is rat;
+    has original_unit is Unit;
+    has setting is Clearance;
+
+    GaugeReading(magnitude is rat, unit is Unit) {
+        self.setting = Clearance(magnitude: magnitude, unit: unit);
+        self.original_magnitude = magnitude;
+        self.original_unit = unit;
+    }
+
+    usable_at(clearance is Clearance) is bool { setting == clearance; }
+
+    cap AuditLine {
+        magnitude is rat { original_magnitude; }
+        unit is Unit { original_unit; }
+    }
+}

@@ -1,0 +1,18 @@
+module semantic_equality/quotes;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let flat is QuotingPostage = FlatPostage(fee: PostageQuote(cents: 1000));
+    let per_piece is QuotingPostage = PerParcelPostage(cents_per_parcel: 200);
+    let assess = (description is string, baseline is QuotingPostage, candidate is QuotingPostage, batch is ParcelCount) is void {
+        let agreed = baseline.quote(batch);
+        let offered = candidate.quote(batch);
+        let status = if agreed == offered { "budget unchanged"; } else { "recheck budget"; };
+        Stdout().writeln(description, ": ", agreed::InvoiceLine::cents.string(), " vs ",
+                         offered::InvoiceLine::cents.string(), "; ", status);
+    };
+    assess("five parcels", flat, per_piece, ParcelCount(units: 5));
+    assess("two parcels", flat, per_piece, ParcelCount(units: 2));
+    0;
+}

@@ -1,0 +1,10 @@
+module semantic_equality/entry;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let left = EveningRoster.policy_for_evening(MembersOnly());
+    let right = EveningRoster.policy_for_evening(MembersOnly());
+    Stdout().writeln((left == right).string());
+    0;
+}

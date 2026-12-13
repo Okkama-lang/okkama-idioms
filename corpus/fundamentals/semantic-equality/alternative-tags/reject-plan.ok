@@ -1,0 +1,10 @@
+module semantic_equality/dispatch;
+
+main() is int {
+    let north is Handling = SendToDepot(depot: "north");
+    let south is Handling = SendToDepot(depot: "south");
+    let a = Plan.rerouted(north);
+    let b = Plan.rerouted(south);
+    a == b;
+    0;
+}

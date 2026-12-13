@@ -1,0 +1,7 @@
+module semantic_equality/clearances;
+
+main() is int {
+    let first = GaugeReading(magnitude: rat(5, 4), unit: Unit.millimeters);
+    let second = GaugeReading(magnitude: rat(5, 4), unit: Unit.millimeters);
+    if first::AuditLine == second::AuditLine { 1; } else { 0; };
+}

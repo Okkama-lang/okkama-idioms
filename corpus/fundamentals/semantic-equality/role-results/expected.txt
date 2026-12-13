@@ -1,0 +1,2 @@
+five parcels: 1000 vs 1000; budget unchanged
+two parcels: 1000 vs 400; recheck budget
