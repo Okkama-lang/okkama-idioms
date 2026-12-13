@@ -1,0 +1,12 @@
+{
+  "kind": "approval",
+  "id": "DEC-0014",
+  "title": "Accept OI-055: Semantic Effect Boundaries",
+  "revision": "1",
+  "references": [],
+  "subject": "OI-055",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/32b2605d1966739c964dba13187a820b6a1e3f9f/decisions/DEC-0014.md"
+}

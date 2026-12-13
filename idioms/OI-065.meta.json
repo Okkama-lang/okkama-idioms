@@ -2,7 +2,7 @@
   "kind": "idiom",
   "id": "OI-065",
   "title": "Semantic Collaboration",
-  "status": "proposed",
+  "status": "approved",
   "revision": "1",
   "references": [
     "OI-001",
@@ -14,5 +14,6 @@
     "OI-028",
     "OI-060",
     "OI-064"
-  ]
+  ],
+  "decision": "DEC-0016"
 }

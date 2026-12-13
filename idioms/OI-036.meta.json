@@ -2,7 +2,7 @@
   "kind": "idiom",
   "id": "OI-036",
   "title": "Semantic Failure",
-  "status": "proposed",
+  "status": "approved",
   "revision": "1",
   "references": [
     "OI-001",
@@ -16,5 +16,6 @@
     "OI-060",
     "OI-064",
     "OI-065"
-  ]
+  ],
+  "decision": "DEC-0012"
 }

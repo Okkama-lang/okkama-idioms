@@ -1,0 +1,12 @@
+{
+  "kind": "approval",
+  "id": "DEC-0013",
+  "title": "Accept OI-038: Failure Boundaries",
+  "revision": "1",
+  "references": [],
+  "subject": "OI-038",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/32b2605d1966739c964dba13187a820b6a1e3f9f/decisions/DEC-0013.md"
+}

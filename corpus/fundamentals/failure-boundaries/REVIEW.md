@@ -1,6 +1,6 @@
 # Verification and architectural review
 
-OI-038 is proposed for author review. All twelve examples are candidates; this replay does not change stable or canonical gates.
+The OI-038 text is accepted separately. All twelve examples are candidates; this replay does not change stable or canonical gates.
 
 ## Pinned toolchain
 

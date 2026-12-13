@@ -2,7 +2,7 @@
   "kind": "idiom",
   "id": "OI-055",
   "title": "Semantic Effect Boundaries",
-  "status": "proposed",
+  "status": "approved",
   "revision": "1",
   "references": [
     "OI-001",
@@ -15,5 +15,6 @@
     "OI-060",
     "OI-064",
     "OI-065"
-  ]
+  ],
+  "decision": "DEC-0014"
 }

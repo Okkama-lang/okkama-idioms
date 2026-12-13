@@ -34,18 +34,18 @@
 
 ## Failure Semantics
 
-- [OI-036 — Semantic Failure](OI-036.md) · Proposed for author review; no approval decision recorded.
+- [OI-036 — Semantic Failure](OI-036.md) · Accepted ([decision](../decisions/DEC-0012.md)).
 
-- [OI-038 — Failure Boundaries](OI-038.md) · Proposed for author review; no approval decision recorded.
+- [OI-038 — Failure Boundaries](OI-038.md) · Accepted ([decision](../decisions/DEC-0013.md)).
 
 ## Effects and Resource Ownership
 
-- [OI-055 — Semantic Effect Boundaries](OI-055.md) · Proposed for author review; no approval decision recorded.
+- [OI-055 — Semantic Effect Boundaries](OI-055.md) · Accepted ([decision](../decisions/DEC-0014.md)).
 
 ## Composition
 
 - [OI-060 — No Redundant Intermediaries](OI-060.md) · Accepted ([decision](../decisions/DEC-0010.md)).
 
-- [OI-064 — Semantic Fakes](OI-064.md) · Proposed for author review; no approval decision recorded.
+- [OI-064 — Semantic Fakes](OI-064.md) · Accepted ([decision](../decisions/DEC-0015.md)).
 
-- [OI-065 — Semantic Collaboration](OI-065.md) · Proposed for author review; no approval decision recorded.
+- [OI-065 — Semantic Collaboration](OI-065.md) · Accepted ([decision](../decisions/DEC-0016.md)).
