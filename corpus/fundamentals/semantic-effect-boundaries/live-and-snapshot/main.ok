@@ -1,0 +1,98 @@
+module semantic_effect_boundaries/stocktake;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ChangeFailure is Error = (invalid_receipt, missing_bin, unavailable);
+enum SnapshotFailure is Error = (invalid_fact);
+enum Acquisition = (missing, unavailable, acquired(snapshot is StockSnapshot));
+
+object StockSnapshot {
+    has bin is string;
+    has quantity is int;
+    has reorder is bool;
+
+    StockSnapshot(:bin, :quantity) {
+        confirm bin != "" && quantity >= 0 else throw SnapshotFailure.invalid_fact;
+        reorder = quantity < 3;
+    }
+
+    cap Report {
+        bin is string { bin; }
+        quantity is int { quantity; }
+        reorder is bool { reorder; }
+    }
+}
+
+object Inventory {
+    has stock is Atomic<%string:int>;
+    has open is Atomic<bool>;
+
+    Inventory() {
+        stock = Atomic(["aisle-a": 2, "aisle-b": 0]);
+        open = Atomic(true);
+    }
+
+    receive(bin is string, units is int) is void {
+        confirm open.value() else throw ChangeFailure.unavailable;
+        confirm units > 0 else throw ChangeFailure.invalid_receipt;
+        let known = stock.value();
+        confirm known.has(bin) else throw ChangeFailure.missing_bin;
+        stock.replace(known + [bin: known[bin] + units]);
+    }
+
+    stocktake(bin is string) is Acquisition {
+        if !open.value() { return Acquisition.unavailable; };
+        let known = stock.value();
+        if !known.has(bin) { return Acquisition.missing; };
+        Acquisition.acquired(StockSnapshot(bin: bin, quantity: known[bin]));
+    }
+
+    close() is void {
+        open.replace(false);
+    }
+}
+
+hidden object StockReport {
+    StockReport();
+    render(acquisition is Acquisition) is string {
+        match acquisition {
+            case Acquisition.acquired(snapshot) {
+                let report = snapshot::Report;
+                report::bin + " stock=" + report::quantity.string() + " reorder=" + report::reorder.string();
+            }
+            case Acquisition.missing { "missing"; }
+            case Acquisition.unavailable { "unavailable"; }
+        };
+    }
+}
+
+main() is int {
+    let inventory = Inventory();
+    let report = StockReport();
+    let out = Stdout();
+    let first = inventory.stocktake("aisle-a");
+    let zero = inventory.stocktake("aisle-b");
+    out.writeln("first: ", report.render(first));
+    out.writeln("zero: ", report.render(zero));
+    out.writeln("unknown bin: ", report.render(inventory.stocktake("aisle-c")));
+    inventory.receive("aisle-a", 1);
+    let second = inventory.stocktake("aisle-a");
+    out.writeln("second: ", report.render(second));
+
+    inventory.close();
+    out.writeln("first after close: ", report.render(first));
+    out.writeln("second after close: ", report.render(second));
+    out.writeln("zero after close: ", report.render(zero));
+    out.writeln("new known observation: ", report.render(inventory.stocktake("aisle-a")));
+    out.writeln("new unknown observation: ", report.render(inventory.stocktake("aisle-c")));
+    out.writeln("snapshot rejects blank bin: ", try {
+        StockSnapshot(bin: "", quantity: 2);
+        false;
+    } catch SnapshotFailure.invalid_fact { true; });
+    out.writeln("snapshot rejects negative stock: ", try {
+        StockSnapshot(bin: "aisle-a", quantity: -1);
+        false;
+    } catch SnapshotFailure.invalid_fact { true; });
+    0;
+}

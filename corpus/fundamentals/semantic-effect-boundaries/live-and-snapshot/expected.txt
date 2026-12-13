@@ -1,0 +1,11 @@
+first: aisle-a stock=2 reorder=true
+zero: aisle-b stock=0 reorder=true
+unknown bin: missing
+second: aisle-a stock=3 reorder=false
+first after close: aisle-a stock=2 reorder=true
+second after close: aisle-a stock=3 reorder=false
+zero after close: aisle-b stock=0 reorder=true
+new known observation: unavailable
+new unknown observation: unavailable
+snapshot rejects blank bin: true
+snapshot rejects negative stock: true

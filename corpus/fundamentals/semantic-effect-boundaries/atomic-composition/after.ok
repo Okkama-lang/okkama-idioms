@@ -1,0 +1,25 @@
+module semantic_effect_boundaries/last_unit;
+
+import "async/atomic" take Atomic;
+import "async/barrier" take Barrier;
+
+hidden object ConditionalClaim does IssuingFinalUnit {
+    has available is Atomic<int>;
+    has contenders is Barrier;
+
+    ConditionalClaim(:contenders) {
+        available = Atomic(1);
+    }
+
+    async claim() is bool {
+        let seen = available.value();
+        if seen == 0 { return false; };
+        // Same verification seam; the write now checks whether its read is stale.
+        await contenders.wait();
+        available.compare_and_replace(expected: seen, revised: 0);
+    }
+}
+
+async main() is int {
+    await LastUnitScenario().report(ConditionalClaim(contenders: Barrier(parties: 2)));
+}

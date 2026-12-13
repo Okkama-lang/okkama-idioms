@@ -1,0 +1,54 @@
+module effect_free_representation;
+
+import "async/atomic" take Atomic;
+import "json" take Json, JsonField;
+
+enum AcquisitionFailure is Error = (unavailable);
+
+object QueueReading {
+    has pending, capacity is int;
+    has saturated is bool;
+
+    QueueReading(:pending, :capacity) {
+        confirm capacity > 0 && pending >= 0 && pending <= capacity;
+        self.saturated = pending == capacity;
+    }
+
+    cap View {
+        queued is int { pending; }
+        full is bool { saturated; }
+    }
+}
+
+role QueueSource {
+    acquire() is QueueReading;
+}
+
+hidden object QueueFixture does QueueSource {
+    has state is Atomic<QueueReading> = Atomic(QueueReading(pending: 2, capacity: 3));
+    has available is Atomic<bool> = Atomic(true);
+    has acquisitions is Atomic<int> = Atomic(0);
+    QueueFixture();
+
+    acquire() is QueueReading {
+        acquisitions.replace(acquisitions.value() + 1);
+        confirm available.value() else throw AcquisitionFailure.unavailable;
+        state.value();
+    }
+
+    enqueue_last_slot() is void { state.replace(QueueReading(pending: 3, capacity: 3)); }
+    stop_reading() is void { available.replace(false); }
+    reads() is int { acquisitions.value(); }
+}
+
+object StatusFormatting {
+    StatusFormatting();
+
+    text_view(view is QueueReading::View) is string {
+        "queued=" + view::queued.string() + ", full=" + view::full.string();
+    }
+
+    json_view(view is QueueReading::View) is string {
+        Json(JsonField("queued", view::queued), JsonField("full", view::full)).string();
+    }
+}

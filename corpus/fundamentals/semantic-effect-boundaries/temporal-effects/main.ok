@@ -1,0 +1,81 @@
+module semantic_effect_boundaries/session_time;
+
+import "io/stdout" take Stdout;
+import "time/clock" take Instant;
+import "time/duration" take Duration;
+import "time/rfc3339" take Rfc3339;
+import "compare" take Order;
+
+enum SessionFault is Error = (invalid_interval);
+enum SessionStatus = (not_started, valid, expired);
+
+object Session {
+    has begins, expires is Instant;
+
+    Session(:begins, :expires) {
+        confirm begins.order(expires) == Order.less else throw SessionFault.invalid_interval;
+    }
+
+    status_at(at is Instant) is SessionStatus {
+        if at.order(begins) == Order.less { SessionStatus.not_started; }
+            else if at.order(expires) == Order.less { SessionStatus.valid; }
+            else { SessionStatus.expired; };
+    }
+}
+
+object SessionObservation {
+    has at is Instant;
+    has status is SessionStatus;
+    SessionObservation(session is Session, at is Instant) {
+        self.at = at;
+        status = session.status_at(at);
+    }
+
+    cap Report {
+        at is Instant { at; }
+        status is SessionStatus { status; }
+    }
+}
+
+hidden object SessionReport {
+    SessionReport();
+    render(observation is SessionObservation) is string {
+        let report = observation::Report;
+        let label = match report::status {
+            case SessionStatus.not_started { "not started"; }
+            case SessionStatus.valid { "valid"; }
+            case SessionStatus.expired { "expired"; }
+        };
+        report::at.string() + " " + label;
+    }
+}
+
+main() is int {
+    let starts = Instant(origin: Duration(seconds: 5.rat()));
+    let deadline = Instant(origin: Duration(seconds: 10.rat()));
+    let tick = Duration(seconds: rat(1, 1000000000));
+    let session = Session(begins: starts, expires: deadline);
+    let report = SessionReport();
+    let output = Stdout();
+
+    let early = SessionObservation(session: session, at: starts.minus(tick));
+    let opening = SessionObservation(session: session, at: starts);
+    let captured = SessionObservation(session: session, at: deadline.minus(tick));
+    let exact = SessionObservation(session: session, at: deadline);
+    let later = SessionObservation(session: session, at: deadline.plus(tick));
+    // A second input boundary supplies the same instant from an external timestamp.
+    let from_wire = SessionObservation(session: session, at: Rfc3339("1970-01-01T00:00:09.999999999Z").instant());
+
+    output.writeln("before start: ", report.render(early));
+    output.writeln("at start: ", report.render(opening));
+    output.writeln("before expiration: ", report.render(captured));
+    output.writeln("at expiration: ", report.render(exact));
+    output.writeln("after expiration: ", report.render(later));
+    output.writeln("original capture: ", report.render(captured));
+    output.writeln("timestamp source: ", report.render(from_wire));
+    output.writeln("empty validity interval rejected: ", try {
+        Session(begins: starts, expires: starts);
+        false;
+    } catch SessionFault.invalid_interval { true; });
+    0;
+}

@@ -1,0 +1,50 @@
+module effect_boundaries/admission;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let room = Admission(capacity: 2);
+    out.writeln(try {
+        room.admit("");
+        "blank admitted";
+    } catch AdmissionError.invalid_badge { "blank refused"; });
+
+    room.admit("A");
+    room.admit("B");
+
+    out.writeln(try {
+        room.admit("A");
+        "duplicate admitted";
+    } catch AdmissionError.already_admitted { "duplicate refused"; });
+    out.writeln(try {
+        room.admit("C");
+        "overflow admitted";
+    } catch AdmissionError.full { "overflow refused"; });
+    out.writeln("A and B still inside: ", room.admitted("A") && room.admitted("B"));
+    out.writeln("C outside after refusal: ", !room.admitted("C"));
+    out.writeln("blank outside after refusal: ", !room.admitted(""));
+
+    room.release("A");
+    out.writeln("A outside after release: ", !room.admitted("A"));
+    out.writeln(try {
+        room.release("A");
+        "duplicate release accepted";
+    } catch AdmissionError.not_admitted { "duplicate release refused"; });
+    out.writeln("B remains admitted: ", room.admitted("B"));
+    room.admit("C");
+    out.writeln("C now admitted: ", room.admitted("C"));
+    out.writeln(try {
+        room.admit("A");
+        "re-admitted to full room";
+    } catch AdmissionError.full { "re-admission refused while full"; });
+    room.release("B");
+    room.admit("A");
+    out.writeln("A and C now inside: ", room.admitted("A") && room.admitted("C"));
+    out.writeln("B now outside: ", !room.admitted("B"));
+    out.writeln(try {
+        Admission(capacity: 0);
+        "zero capacity accepted";
+    } catch AdmissionError.invalid_capacity { "zero capacity refused"; });
+    0;
+}

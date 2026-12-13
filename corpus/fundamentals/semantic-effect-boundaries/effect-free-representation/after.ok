@@ -1,0 +1,29 @@
+module effect_free_representation;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let queue = QueueFixture();
+    let source is QueueSource = queue;
+    let out = Stdout();
+    let formatting = StatusFormatting();
+
+    let reading = source.acquire();
+    let view = reading::View;
+    out.writeln("acquisitions before first format: ", queue.reads());
+    out.writeln("text: ", formatting.text_view(view));
+    queue.enqueue_last_slot();
+    out.writeln("JSON: ", formatting.json_view(view));
+    out.writeln("acquisitions after both formats: ", queue.reads());
+
+    let later = source.acquire();
+    out.writeln("later observation: ", formatting.text_view(later::View));
+    queue.stop_reading();
+    out.writeln("failed acquisition: ", try {
+        let failed = source.acquire();
+        formatting.text_view(failed::View);
+    } catch AcquisitionFailure.unavailable { "unavailable, no view"; });
+    out.writeln("original after failure: ", formatting.text_view(view));
+    out.writeln("acquisitions total: ", queue.reads());
+    0;
+}

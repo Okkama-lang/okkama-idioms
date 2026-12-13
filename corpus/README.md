@@ -5,3 +5,5 @@ The first proposed group is [OI-001: Behavioral Objects](fundamentals/behavioral
 [OI-064: Semantic Fakes](fundamentals/semantic-fakes/README.md) adds candidates for behavioral development before infrastructure selection. Its ordinary-mode examples require the 0.9 development line; they do not extend the stable 0.8 pilot or its canonical gate.
 
 [OI-065: Semantic Collaboration](fundamentals/semantic-collaboration/README.md) adds sixteen proposed cases on composing behavior without appropriating collaborator responsibilities. Its ordinary-mode fakes require the 0.9 development line.
+
+[OI-055: Semantic Effect Boundaries](fundamentals/semantic-effect-boundaries/README.md) adds nine candidate cases on resource identity, consistency, snapshots, time, and observable effects. Replay uses a pinned development build; the canonical gate is unchanged.

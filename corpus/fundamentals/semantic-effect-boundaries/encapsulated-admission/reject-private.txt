@@ -1,0 +1,1 @@
+reject-private.ok:5:10: semantic error: Field "inside" of object "Admission" is private; call an action instead

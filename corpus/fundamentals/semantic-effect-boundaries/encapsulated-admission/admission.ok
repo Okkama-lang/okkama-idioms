@@ -1,0 +1,33 @@
+module effect_boundaries/admission;
+
+import "async/atomic" take Atomic;
+
+enum AdmissionError is Error = (invalid_capacity, invalid_badge, already_admitted, full, not_admitted);
+
+object Admission {
+    has capacity is int;
+    has inside is Atomic<%string:bool>;
+
+    Admission(:capacity) {
+        confirm capacity > 0 else throw AdmissionError.invalid_capacity;
+        self.inside = Atomic([:]);
+    }
+
+    admit(badge is string) is void {
+        confirm badge != "" else throw AdmissionError.invalid_badge;
+        let current = inside.value();
+        confirm !current.has(badge) else throw AdmissionError.already_admitted;
+        confirm current.size() < capacity else throw AdmissionError.full;
+        inside.replace(current + [badge: true]);
+    }
+
+    release(badge is string) is void {
+        let current = inside.value();
+        confirm current.has(badge) else throw AdmissionError.not_admitted;
+        inside.replace(current - [badge: true]);
+    }
+
+    admitted(badge is string) is bool {
+        inside.value().has(badge);
+    }
+}

@@ -1,0 +1,11 @@
+before: north 8, south 5
+other north handle: 5
+first north handle: 3
+other bin: 5
+same address in another warehouse: 11
+shortage refused
+zero withdrawal refused
+north after refusals: 3
+known empty bin: 0
+unknown bin refused
+negative stock refused

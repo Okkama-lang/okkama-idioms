@@ -1,0 +1,24 @@
+module semantic_effect_boundaries/last_unit;
+
+import "io/stdout" take Stdout;
+
+role IssuingFinalUnit {
+    async claim() is bool;
+}
+
+hidden object LastUnitScenario {
+    LastUnitScenario();
+
+    async report(stock is IssuingFinalUnit) is int {
+        let claim is async () is bool = stock.claim;
+        let first = spawn claim();
+        let second = spawn claim();
+        let won_first = await first;
+        let won_second = await second;
+        let first_count = if won_first { 1; } else { 0; };
+        let second_count = if won_second { 1; } else { 0; };
+        let later = await stock.claim();
+        Stdout().writeln("issued: ", (first_count + second_count).string(), "; later claim: ", later.string());
+        0;
+    }
+}

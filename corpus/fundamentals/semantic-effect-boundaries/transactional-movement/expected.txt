@@ -1,0 +1,4 @@
+committed: stock 6; issues [first=3]
+insufficient: stock 6; issues [first=3]
+confirmed rollback: stock 6; issues [first=3]
+next transaction: stock 4; issues [first=3,second=2]

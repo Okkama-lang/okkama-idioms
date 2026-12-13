@@ -1,0 +1,108 @@
+module semantic_effect_boundaries/movement;
+
+import "db/sqlite" take SqliteMemory, SqliteConnection, SqliteTransactionMode;
+import "db/transaction" take TransactionOptions;
+import "db/error" take DbFailure, IndeterminateCommit;
+import "db/value" take DbInteger, DbText;
+import "io/stdout" take Stdout;
+
+enum StockRefusal is Error = (invalid_stock, invalid_issue, insufficient);
+enum StockEffectFailure is Error = (rolled_back(detail is string), commit_unknown);
+
+object AvailableStock {
+    has units is int;
+    AvailableStock(:units) {
+        confirm units >= 0 else throw StockRefusal.invalid_stock;
+    }
+
+    issue(amount is int) is ^AvailableStock {
+        confirm amount > 0 else throw StockRefusal.invalid_issue;
+        confirm amount <= units else throw StockRefusal.insufficient;
+        ^units = units - amount;
+    }
+
+    cap Stored {
+        units is int { units; }
+    }
+}
+
+object StockBin {
+    has identity is string;
+    has storage is SqliteConnection;
+    StockBin(:identity, :storage);
+
+    async issue(reference is string, amount is int) is void {
+        let entry = await storage.transaction(options: TransactionOptions(), mode: SqliteTransactionMode.immediate);
+        try {
+            let row = await entry.query("SELECT units FROM bins WHERE id = ?", DbText(identity)).one();
+            let stock = AvailableStock(units: row.int("units"));
+            let revised = stock.issue(amount)::Stored;
+            await entry.execution("UPDATE bins SET units = ? WHERE id = ?", DbInteger(revised::units), DbText(identity));
+            await entry.execution("INSERT INTO issues (reference, bin, units) VALUES (?, ?, ?)", DbText(reference), DbText(identity), DbInteger(amount));
+        } catch refusal is StockRefusal {
+            await entry.rollback();
+            throw refusal;
+        } catch DbFailure.detailed(_, _, _, message) {
+            await entry.rollback();
+            throw StockEffectFailure.rolled_back(message);
+        } catch failure is Error {
+            await entry.rollback();
+            throw StockEffectFailure.rolled_back(failure.text());
+        };
+        // Never report confirmed rollback for loss of commit acknowledgement.
+        try {
+            await entry.commit();
+        } catch IndeterminateCommit.indeterminate {
+            throw StockEffectFailure.commit_unknown;
+        };
+    }
+}
+
+hidden object PersistedIssueObservations {
+    has db is SqliteConnection;
+    PersistedIssueObservations(:db);
+
+    async show(label is string) is void {
+        let levels = await db.query("SELECT units FROM bins WHERE id = 'shelf'").one();
+        let facts = await db.query("SELECT reference, units FROM issues ORDER BY reference").all(8);
+        let log = facts.reduce("") -> printed, row {
+            let separator = if printed == "" { ""; } else { ","; };
+            printed + separator + row.text("reference") + "=" + row.int("units").string();
+        };
+        Stdout().writeln(label, ": stock ", levels.int("units").string(), "; issues [", log, "]");
+    }
+}
+
+async main() is int {
+    let db = await SqliteMemory().connection();
+    defer db.close();
+    await db.execution("CREATE TABLE bins (id TEXT PRIMARY KEY, units INTEGER NOT NULL)");
+    await db.execution("INSERT INTO bins VALUES ('shelf', 9)");
+    await db.execution("CREATE TABLE issues (reference TEXT PRIMARY KEY, bin TEXT NOT NULL, units INTEGER NOT NULL)");
+    let bin = StockBin(identity: "shelf", storage: db);
+    let observed = PersistedIssueObservations(db: db);
+
+    await bin.issue("first", 3);
+    await observed.show("committed");
+    try {
+        await bin.issue("excess", 7);
+        Stdout().writeln("unexpected success");
+    } catch StockRefusal.insufficient {
+        await observed.show("insufficient");
+    };
+
+    // This statement-only error fires only when the first write is visible
+    // inside the transaction. The committed level before this attempt is 6.
+    await db.execution("CREATE TRIGGER fail_issue BEFORE INSERT ON issues WHEN NEW.reference = 'fault' AND (SELECT units FROM bins WHERE id = NEW.bin) = 4 BEGIN SELECT RAISE(ABORT, 'injected after stock update'); END");
+    try {
+        await bin.issue("fault", 2);
+        Stdout().writeln("unexpected success");
+    } catch StockEffectFailure.rolled_back(detail) {
+        confirm detail == "injected after stock update";
+        await observed.show("confirmed rollback");
+    };
+
+    await bin.issue("second", 2);
+    await observed.show("next transaction");
+    0;
+}

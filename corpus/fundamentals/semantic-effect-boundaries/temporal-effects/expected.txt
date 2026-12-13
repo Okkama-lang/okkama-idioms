@@ -1,0 +1,8 @@
+before start: 1970-01-01T00:00:04.999999999Z not started
+at start: 1970-01-01T00:00:05Z valid
+before expiration: 1970-01-01T00:00:09.999999999Z valid
+at expiration: 1970-01-01T00:00:10Z expired
+after expiration: 1970-01-01T00:00:10.000000001Z expired
+original capture: 1970-01-01T00:00:09.999999999Z valid
+timestamp source: 1970-01-01T00:00:09.999999999Z valid
+empty validity interval rejected: true

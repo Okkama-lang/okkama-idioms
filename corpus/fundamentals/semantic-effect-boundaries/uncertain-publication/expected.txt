@@ -1,0 +1,32 @@
+without intent refused: true
+without intent submitted: 0
+local intent recorded: true
+pending intent rejects another key: true
+pending intent rejects different content: true
+pending intent cannot be rebound: true
+pending intent rejects unrelated confirmation: true
+pending binding remains: true
+invalid pending attempts made no remote calls: true
+unavailable before first publish: true
+unavailable did not submit: 0
+confirmed absent: true
+publish acknowledgement lost: true
+remote actually serves: Snow closure
+local completion not confirmed: true
+unavailable after unknown outcome: true
+local intent retained: true
+unavailable never retried submission: 1
+remote found original: true
+confirmed remotely but local write rejected: true
+write rejection leaves intent: true
+remote still serves after rejected write: Snow closure
+reconciled: true
+local receipt confirmed: true
+stable completion: true
+completed journal rejects another key: true
+completed journal rejects different content: true
+replay and invalid completed attempts made no remote calls: true
+outlet rejects different edition under same key: true
+conflicting intent remains unconfirmed: true
+original document still served: Snow closure
+still only one submission: 1
