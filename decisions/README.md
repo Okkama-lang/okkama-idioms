@@ -15,3 +15,8 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0009 — Accept OI-028: Semantic Alternatives](DEC-0009.md).
 - [DEC-0010 — Accept OI-060: No Redundant Intermediaries](DEC-0010.md).
 - [DEC-0011 — Accept OI-029: Semantic Absence](DEC-0011.md).
+- [DEC-0012 — Accept OI-036: Semantic Failure](DEC-0012.md).
+- [DEC-0013 — Accept OI-038: Failure Boundaries](DEC-0013.md).
+- [DEC-0014 — Accept OI-055: Semantic Effect Boundaries](DEC-0014.md).
+- [DEC-0015 — Accept OI-064: Semantic Fakes](DEC-0015.md).
+- [DEC-0016 — Accept OI-065: Semantic Collaboration](DEC-0016.md).

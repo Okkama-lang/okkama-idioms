@@ -1,6 +1,6 @@
 # Verification and architectural review
 
-OI-036 is proposed for author review. The examples are candidates; this does not change the canonical or stable-release gate.
+The OI-036 text is accepted separately. The examples are candidates; this does not change the canonical or stable-release gate.
 
 ## Pinned toolchain
 

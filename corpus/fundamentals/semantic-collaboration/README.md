@@ -1,6 +1,6 @@
 # Semantic Collaboration — candidate examples
 
-These examples accompany [OI-065 — Semantic Collaboration](../../../idioms/OI-065.md), a proposal for author review. They are not canonical and do not advance the stable replay gate.
+These examples accompany [OI-065 — Semantic Collaboration](../../../idioms/OI-065.md), whose normative text is accepted. They are not canonical and do not advance the stable replay gate.
 
 A composite is justified by the behavior lost if it is removed, not by the number of collaborators or the presence of state. The cases distinguish direct collaboration, constituent composition, operation-level coordination across independent models, and composition of observations. These are alternatives, not mandatory layers.
 

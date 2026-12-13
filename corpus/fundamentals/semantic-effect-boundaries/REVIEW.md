@@ -1,6 +1,6 @@
 # Verification and architectural review
 
-OI-055 is proposed for author review. The examples are candidates. This replay neither verifies stable-toolchain compatibility nor changes the canonical gate.
+The OI-055 text is accepted separately. The examples are candidates. This replay neither verifies stable-toolchain compatibility nor changes the canonical gate.
 
 ## Pinned toolchain
 
