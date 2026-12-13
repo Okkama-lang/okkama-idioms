@@ -121,6 +121,19 @@
             "expected 14, got 24"
           ]
         }
+      },
+      {
+        "id": "admit-blank-allocation",
+        "source": "before.ok",
+        "replace": [
+          "confirm reference != \"\" else throw AllocationFailure.blank_reference;",
+          ""
+        ],
+        "failures": {
+          "zero weight and a missing reference cannot reserve capacity": [
+            "Panic: test.throws: the block did not throw AllocationFailure"
+          ]
+        }
       }
     ]
   },
@@ -241,7 +254,8 @@
     "tests": [
       "a successful booking is visible to dispatch",
       "a repeated reference cannot replace its existing destination",
-      "an invalid reference leaves no dispatch assignment"
+      "an invalid reference leaves no dispatch assignment",
+      "a blank route is not a dispatch assignment"
     ],
     "controls": [
       {
@@ -254,6 +268,19 @@
         "failures": {
           "a successful booking is visible to dispatch": [
             "expected Maybe.some(\"consolidation\"), got Maybe.none"
+          ]
+        }
+      },
+      {
+        "id": "admit-blank-route",
+        "source": "after.ok",
+        "replace": [
+          "confirm route != \"\" else throw DispatchFailure.invalid_destination;",
+          ""
+        ],
+        "failures": {
+          "a blank route is not a dispatch assignment": [
+            "Panic: test.throws: the block did not throw DispatchFailure"
           ]
         }
       }

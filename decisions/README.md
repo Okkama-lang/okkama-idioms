@@ -21,6 +21,9 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0015 — Accept OI-064: Semantic Fakes](DEC-0015.md).
 - [DEC-0016 — Accept OI-065: Semantic Collaboration](DEC-0016.md).
 
+- [DEC-0017 — Accept OI-033: Semantic Equality](DEC-0017.md).
+- [DEC-0018 — Accept OI-061: Behavioral Testing](DEC-0018.md).
+
 ## Catalogue dispositions without a normative revision
 
 - [OI-048 — Semantic Collections](OI-048-disposition.md): not pursued as a standalone idiom. The identifier remains reserved.

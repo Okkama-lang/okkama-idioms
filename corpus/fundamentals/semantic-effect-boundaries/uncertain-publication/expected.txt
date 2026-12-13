@@ -1,6 +1,7 @@
 without intent refused: true
 without intent submitted: 0
 local intent recorded: true
+pending intent rejects another outlet: true
 pending intent rejects another key: true
 pending intent rejects different content: true
 pending intent cannot be rebound: true
@@ -23,6 +24,7 @@ remote still serves after rejected write: Snow closure
 reconciled: true
 local receipt confirmed: true
 stable completion: true
+completed journal rejects another outlet: true
 completed journal rejects another key: true
 completed journal rejects different content: true
 replay and invalid completed attempts made no remote calls: true
@@ -30,3 +32,5 @@ outlet rejects different edition under same key: true
 conflicting intent remains unconfirmed: true
 original document still served: Snow closure
 still only one submission: 1
+replay cannot retarget the confirmed journal: true
+same key absent at unrelated outlet: true

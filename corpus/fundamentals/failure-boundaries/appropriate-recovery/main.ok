@@ -39,9 +39,8 @@ object ShippingQuote {
         cents <= max_cents && (!tracking_required || tracked);
     }
 
-    cap InvoiceLine {
-        option is DeliveryOption { option; }
-        cents is int { cents; }
+    include_in_offer(goods is int) is CommercialQuote {
+        CommercialQuote(goods: goods, shipping_cents: cents, option: option);
     }
 }
 
@@ -66,17 +65,17 @@ object DeliveryTerms {
 
 object CommercialQuote {
     has combined_total is int;
-    has shipping is ShippingQuote::InvoiceLine;
+    has option is DeliveryOption;
 
-    CommercialQuote(goods is int, shipping is ShippingQuote::InvoiceLine) {
-        confirm goods > 0 else throw QuoteFailure.invalid_offer;
-        self.combined_total = goods + shipping::cents;
-        self.shipping = shipping;
+    CommercialQuote(goods is int, shipping_cents is int, option is DeliveryOption) {
+        confirm goods > 0 && shipping_cents >= 0 else throw QuoteFailure.invalid_offer;
+        self.combined_total = goods + shipping_cents;
+        self.option = option;
     }
 
     cap Invoice {
         total is int { combined_total; }
-        option is DeliveryOption { shipping::option; }
+        option is DeliveryOption { option; }
     }
 }
 
@@ -102,7 +101,7 @@ object Offer {
             self.quote_option(DeliveryOption.pickup, destination);
         };
         confirm terms.accepts_price_and_tracking(shipping) else throw QuoteFailure.shipping_outside_terms;
-        CommercialQuote(goods: goods, shipping: shipping::InvoiceLine);
+        shipping.include_in_offer(goods);
     }
 }
 

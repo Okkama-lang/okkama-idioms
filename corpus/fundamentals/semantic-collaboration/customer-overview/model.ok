@@ -2,7 +2,7 @@ module semantic_collaboration/overview;
 
 import "async/atomic" take Atomic;
 
-enum InvalidFact is Error = (negative_cents, blank_customer);
+enum InvalidFact is Error = (negative_cents, blank_customer, negative_observation);
 enum OrderState = (open, fulfilled, cancelled);
 enum PaymentState = (captured, pending);
 enum SettlementFailure is Error = (unknown_balance, invalid_payment);
@@ -97,8 +97,14 @@ object Overview {
     has due, points is Maybe<int>;
     has attention is Attention;
     Overview(:open_count, :received, :due, :points) {
+        confirm open_count >= 0 && received >= 0 else throw InvalidFact.negative_observation;
+        match points {
+            case Maybe.some(count) { confirm count >= 0 else throw InvalidFact.negative_observation; }
+            case Maybe.none {}
+        };
         attention = match due {
             case Maybe.some(amount) {
+                confirm amount >= 0 else throw InvalidFact.negative_observation;
                 if open_count > 0 && amount > 0 { Attention.review_balance; } else { Attention.clear; };
             }
             case Maybe.none { Attention.unknown; }

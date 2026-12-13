@@ -3,8 +3,9 @@ module uncertain_publication;
 import "async/atomic" take Atomic;
 import "io/stdout" take Stdout;
 
-enum LocalState = (unregistered, intended, completed(receipt is string));
-hidden enum JournalEntry = (unregistered, bound(key is string, edition is Edition, state is LocalState));
+enum LocalState = (unregistered, intended(publishing is Publishing), completed(receipt is string));
+enum Outlet = (schools, municipal);
+hidden enum JournalEntry = (unregistered, bound(outlet is Outlet, key is string, edition is Edition, state is LocalState));
 enum ExternalObservation = (absent, found(receipt is string), unavailable);
 enum PublishFailure is Error = (acknowledgement_lost, key_conflict);
 enum JournalFailure is Error = (intent_required, binding_conflict, write_rejected);
@@ -18,18 +19,17 @@ object Edition {
     Edition(:text) { confirm text != ""; }
 
     same_content(edition is Edition) is bool {
-        let print = edition::Printable;
-        text == print::body;
+        self == edition;
     }
 
-    cap Printable {
+    cap PublicationPayload {
         body is string { text; }
     }
 }
 
 role Publishing {
-    observe(key is string, edition is Edition) is ExternalObservation;
-    publish(key is string, edition is Edition) is string;
+    observe(outlet is Outlet, key is string, edition is Edition) is ExternalObservation;
+    publish(outlet is Outlet, key is string, edition is Edition) is string;
 }
 
 // Only the composition root and oracle see the fixture controls and journals.
@@ -42,71 +42,83 @@ hidden object PublishingFixture does Publishing {
 
     block_observation(blocked is bool) is void { unavailable.replace(blocked); }
 
-    observe(key is string, edition is Edition) is ExternalObservation {
+    hidden scoped_key(outlet is Outlet, key is string) is string {
+        match outlet {
+            case Outlet.schools { "schools:" + key; }
+            case Outlet.municipal { "municipal:" + key; }
+        };
+    }
+
+    observe(outlet is Outlet, key is string, edition is Edition) is ExternalObservation {
+        let scoped = self.scoped_key(outlet, key);
         observations.replace(observations.value() + 1);
         if unavailable.value() { return ExternalObservation.unavailable; }
         let known = published.value();
-        if !known.has(key) { return ExternalObservation.absent; }
-        let print = edition::Printable;
-        confirm known[key] == print::body else throw PublishFailure.key_conflict;
-        ExternalObservation.found("live:" + key);
+        if !known.has(scoped) { return ExternalObservation.absent; }
+        let print = edition::PublicationPayload;
+        confirm known[scoped] == print::body else throw PublishFailure.key_conflict;
+        ExternalObservation.found("live:" + scoped);
     }
 
-    publish(key is string, edition is Edition) is string {
+    publish(outlet is Outlet, key is string, edition is Edition) is string {
+        let scoped = self.scoped_key(outlet, key);
         submissions.replace(submissions.value() + 1);
         let known = published.value();
-        let print = edition::Printable;
-        if known.has(key) {
-            confirm known[key] == print::body else throw PublishFailure.key_conflict;
-            return "live:" + key;
+        let print = edition::PublicationPayload;
+        if known.has(scoped) {
+            confirm known[scoped] == print::body else throw PublishFailure.key_conflict;
+            return "live:" + scoped;
         }
-        published.replace(known + [key: print::body]);
+        published.replace(known + [scoped: print::body]);
         throw PublishFailure.acknowledgement_lost;
     }
 
     // One fixture journal records attempts; the remote store proves the effect.
     requests() is int { submissions.value(); }
     lookups() is int { observations.value(); }
-    served(key is string) is string { published.value()[key]; }
+    served(outlet is Outlet, key is string) is string { published.value()[self.scoped_key(outlet, key)]; }
 }
 
 // One journal represents one local publication record. Rejecting the first
 // confirmation before writing models a definite local failure, not a timeout.
 role PublicationJournal {
-    status(key is string, edition is Edition) is LocalState;
-    begin(key is string, edition is Edition) is void;
-    confirm_publication(key is string, edition is Edition, receipt is string) is void;
+    status(outlet is Outlet, key is string, edition is Edition) is LocalState;
+    begin(outlet is Outlet, key is string, edition is Edition, publishing is Publishing) is void;
+    confirm_publication(outlet is Outlet, key is string, edition is Edition, receipt is string) is void;
 
     fake {
         has entry is Atomic<JournalEntry> = Atomic(JournalEntry.unregistered);
         has reject_next_confirmation is Atomic<bool> = Atomic(true);
 
-        status(key is string, edition is Edition) is LocalState {
+        status(outlet is Outlet, key is string, edition is Edition) is LocalState {
             match entry.value() {
                 case JournalEntry.unregistered { LocalState.unregistered; }
-                case JournalEntry.bound(registered_key, registered_edition, state) {
-                    confirm registered_key == key && registered_edition.same_content(edition)
+                case JournalEntry.bound(registered_outlet, registered_key, registered_edition, state) {
+                    confirm registered_outlet == outlet && registered_key == key && registered_edition.same_content(edition)
                         else throw JournalFailure.binding_conflict;
                     state;
                 }
             };
         }
 
-        begin(key is string, edition is Edition) is void {
+        begin(outlet is Outlet, key is string, edition is Edition, publishing is Publishing) is void {
             confirm key != "";
-            if self.status(key, edition) == LocalState.unregistered {
-                entry.replace(JournalEntry.bound(key, edition, LocalState.intended));
+            if self.status(outlet, key, edition) == LocalState.unregistered {
+                entry.replace(JournalEntry.bound(outlet, key, edition, LocalState.intended(publishing)));
             }
         }
 
-        confirm_publication(key is string, edition is Edition, receipt is string) is void {
-            confirm self.status(key, edition) == LocalState.intended else throw JournalFailure.intent_required;
+        confirm_publication(outlet is Outlet, key is string, edition is Edition, receipt is string) is void {
+            match self.status(outlet, key, edition) {
+                case LocalState.intended(_) {}
+                case _ { throw JournalFailure.intent_required; }
+            };
             confirm receipt != "";
             if reject_next_confirmation.value() {
                 reject_next_confirmation.replace(false);
                 throw JournalFailure.write_rejected;
             }
-            entry.replace(JournalEntry.bound(key, edition, LocalState.completed(receipt)));
+            entry.replace(JournalEntry.bound(outlet, key, edition, LocalState.completed(receipt)));
         }
     }
 }
@@ -114,27 +126,27 @@ role PublicationJournal {
 object Publication {
     has key is string;
     has edition is Edition;
-    has outlet is Publishing;
+    has outlet is Outlet;
     has local is PublicationJournal;
     Publication(:key, :edition, :outlet, :local) { confirm key != ""; }
 
     advance() is Outcome {
-        let state = try { local.status(key, edition); }
+        let state = try { local.status(outlet, key, edition); }
             catch JournalFailure.binding_conflict { return Outcome.journal_conflict; };
-        match state {
+        let publishing = match state {
             case LocalState.unregistered { return Outcome.intent_required; }
             case LocalState.completed(_) { return Outcome.completed; }
-            case LocalState.intended {}
+            case LocalState.intended(bound_port) { bound_port; }
         };
         let receipt = try {
-            match outlet.observe(key, edition) {
+            match publishing.observe(outlet, key, edition) {
                 case ExternalObservation.found(existing) { existing; }
                 case ExternalObservation.unavailable { return Outcome.observation_unavailable; }
-                case ExternalObservation.absent { outlet.publish(key, edition); }
+                case ExternalObservation.absent { publishing.publish(outlet, key, edition); }
             };
         } catch PublishFailure.acknowledgement_lost { return Outcome.outcome_unknown; }
           catch PublishFailure.key_conflict { return Outcome.edition_conflict; };
-        try { local.confirm_publication(key, edition, receipt); }
+        try { local.confirm_publication(outlet, key, edition, receipt); }
         catch JournalFailure.write_rejected { return Outcome.local_write_rejected; };
         Outcome.completed;
     }
@@ -144,59 +156,80 @@ main() is int {
     let outlet = PublishingFixture();
     let journal is PublicationJournal = PublicationJournal.fake();
     let edition = Edition(text: "Snow closure");
-    let publication = Publication(key: "bulletin-7", edition: edition, outlet: outlet, local: journal);
+    let publication = Publication(key: "bulletin-7", edition: edition, outlet: Outlet.schools, local: journal);
     let out = Stdout();
 
     out.writeln("without intent refused: ", publication.advance() == Outcome.intent_required);
     out.writeln("without intent submitted: ", outlet.requests());
-    journal.begin("bulletin-7", edition);
-    out.writeln("local intent recorded: ", journal.status("bulletin-7", edition) == LocalState.intended);
+    journal.begin(Outlet.schools, "bulletin-7", edition, outlet);
+    let other_service = PublishingFixture();
+    // A matching replay cannot replace the actual service associated with intent.
+    journal.begin(Outlet.schools, "bulletin-7", edition, other_service);
+    out.writeln("local intent recorded: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
     let other_edition = Edition(text: "School reopened");
-    let wrong_key = Publication(key: "bulletin-8", edition: edition, outlet: outlet, local: journal);
-    let wrong_content = Publication(key: "bulletin-7", edition: other_edition, outlet: outlet, local: journal);
+    let wrong_key = Publication(key: "bulletin-8", edition: edition, outlet: Outlet.schools, local: journal);
+    let wrong_content = Publication(key: "bulletin-7", edition: other_edition, outlet: Outlet.schools, local: journal);
+    let wrong_outlet = Publication(key: "bulletin-7", edition: edition, outlet: Outlet.municipal, local: journal);
+    out.writeln("pending intent rejects another outlet: ", wrong_outlet.advance() == Outcome.journal_conflict);
     out.writeln("pending intent rejects another key: ", wrong_key.advance() == Outcome.journal_conflict);
     out.writeln("pending intent rejects different content: ", wrong_content.advance() == Outcome.journal_conflict);
     out.writeln("pending intent cannot be rebound: ", try {
-        journal.begin("bulletin-8", other_edition);
+        journal.begin(Outlet.schools, "bulletin-8", other_edition, other_service);
         false;
     } catch JournalFailure.binding_conflict { true; });
     out.writeln("pending intent rejects unrelated confirmation: ", try {
-        journal.confirm_publication("bulletin-7", other_edition, "live:unrelated");
+        journal.confirm_publication(Outlet.schools, "bulletin-7", other_edition, "live:unrelated");
         false;
     } catch JournalFailure.binding_conflict { true; });
-    out.writeln("pending binding remains: ", journal.status("bulletin-7", edition) == LocalState.intended);
+    out.writeln("pending binding remains: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
     out.writeln("invalid pending attempts made no remote calls: ", outlet.lookups() == 0 && outlet.requests() == 0);
     outlet.block_observation(true);
     out.writeln("unavailable before first publish: ", publication.advance() == Outcome.observation_unavailable);
     out.writeln("unavailable did not submit: ", outlet.requests());
     outlet.block_observation(false);
-    out.writeln("confirmed absent: ", outlet.observe("bulletin-7", edition) == ExternalObservation.absent);
+    out.writeln("confirmed absent: ", outlet.observe(Outlet.schools, "bulletin-7", edition) == ExternalObservation.absent);
 
     out.writeln("publish acknowledgement lost: ", publication.advance() == Outcome.outcome_unknown);
-    out.writeln("remote actually serves: ", outlet.served("bulletin-7"));
-    out.writeln("local completion not confirmed: ", journal.status("bulletin-7", edition) == LocalState.intended);
+    out.writeln("remote actually serves: ", outlet.served(Outlet.schools, "bulletin-7"));
+    out.writeln("local completion not confirmed: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
 
     outlet.block_observation(true);
     out.writeln("unavailable after unknown outcome: ", publication.advance() == Outcome.observation_unavailable);
-    out.writeln("local intent retained: ", journal.status("bulletin-7", edition) == LocalState.intended);
+    out.writeln("local intent retained: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
     out.writeln("unavailable never retried submission: ", outlet.requests());
 
     outlet.block_observation(false);
-    out.writeln("remote found original: ", match outlet.observe("bulletin-7", edition) {
-        case ExternalObservation.found(receipt) { receipt == "live:bulletin-7"; }
+    out.writeln("remote found original: ", match outlet.observe(Outlet.schools, "bulletin-7", edition) {
+        case ExternalObservation.found(receipt) { receipt == "live:schools:bulletin-7"; }
         case _ { false; }
     });
     out.writeln("confirmed remotely but local write rejected: ", publication.advance() == Outcome.local_write_rejected);
-    out.writeln("write rejection leaves intent: ", journal.status("bulletin-7", edition) == LocalState.intended);
-    out.writeln("remote still serves after rejected write: ", outlet.served("bulletin-7"));
+    out.writeln("write rejection leaves intent: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
+    out.writeln("remote still serves after rejected write: ", outlet.served(Outlet.schools, "bulletin-7"));
     out.writeln("reconciled: ", publication.advance() == Outcome.completed);
-    out.writeln("local receipt confirmed: ", match journal.status("bulletin-7", edition) {
-        case LocalState.completed(receipt) { receipt == "live:bulletin-7"; }
+    out.writeln("local receipt confirmed: ", match journal.status(Outlet.schools, "bulletin-7", edition) {
+        case LocalState.completed(receipt) { receipt == "live:schools:bulletin-7"; }
         case _ { false; }
     });
     let observed = outlet.lookups();
-    let replay = Publication(key: "bulletin-7", edition: Edition(text: "Snow closure"), outlet: outlet, local: journal);
+    let replay = Publication(key: "bulletin-7", edition: Edition(text: "Snow closure"), outlet: Outlet.schools, local: journal);
     out.writeln("stable completion: ", replay.advance() == Outcome.completed);
+    out.writeln("completed journal rejects another outlet: ", wrong_outlet.advance() == Outcome.journal_conflict);
     out.writeln("completed journal rejects another key: ", wrong_key.advance() == Outcome.journal_conflict);
     out.writeln("completed journal rejects different content: ", wrong_content.advance() == Outcome.journal_conflict);
     out.writeln("replay and invalid completed attempts made no remote calls: ",
@@ -205,11 +238,19 @@ main() is int {
     // An independently registered wrong edition passes the local gate but
     // conflicts with what the outlet actually published under the same key.
     let conflict_log is PublicationJournal = PublicationJournal.fake();
-    conflict_log.begin("bulletin-7", other_edition);
-    let conflict = Publication(key: "bulletin-7", edition: other_edition, outlet: outlet, local: conflict_log);
+    conflict_log.begin(Outlet.schools, "bulletin-7", other_edition, outlet);
+    let conflict = Publication(key: "bulletin-7", edition: other_edition, outlet: Outlet.schools, local: conflict_log);
     out.writeln("outlet rejects different edition under same key: ", conflict.advance() == Outcome.edition_conflict);
-    out.writeln("conflicting intent remains unconfirmed: ", conflict_log.status("bulletin-7", other_edition) == LocalState.intended);
-    out.writeln("original document still served: ", outlet.served("bulletin-7"));
+    out.writeln("conflicting intent remains unconfirmed: ", match conflict_log.status(Outlet.schools, "bulletin-7", other_edition) {
+        case LocalState.intended(_) { true; }
+        case _ { false; }
+    });
+    out.writeln("original document still served: ", outlet.served(Outlet.schools, "bulletin-7"));
     out.writeln("still only one submission: ", outlet.requests());
+    journal.begin(Outlet.schools, "bulletin-7", edition, other_service);
+    out.writeln("replay cannot retarget the confirmed journal: ",
+        replay.advance() == Outcome.completed && other_service.lookups() == 0 && other_service.requests() == 0);
+    out.writeln("same key absent at unrelated outlet: ",
+        outlet.observe(Outlet.municipal, "bulletin-7", edition) == ExternalObservation.absent);
     0;
 }

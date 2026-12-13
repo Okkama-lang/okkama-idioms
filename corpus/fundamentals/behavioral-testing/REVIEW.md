@@ -1,6 +1,6 @@
 # Verification and architectural review
 
-OI-061 is proposed for author review. The ten examples are candidates.
+OI-061 was proposed at the initial review revision; see the [catalogue](../../../idioms/README.md) for its current status. The ten examples are candidates.
 No compiler, stable-release, canonical, or enforcement gate is changed.
 
 ## Pinned environment

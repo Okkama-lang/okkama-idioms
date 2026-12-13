@@ -34,3 +34,10 @@ object ReservationDesk {
         stock.reserve(requested);
     }
 }
+
+main() is int {
+    let desk = ReservationDesk();
+    Fixture().run((stock is Stock, amount is int) is Stock {
+        desk.reserve(stock, amount);
+    });
+}

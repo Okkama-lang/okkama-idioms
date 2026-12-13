@@ -2,11 +2,7 @@ module subscription_access;
 
 enum InvalidSubscription is Error = (invalid_period);
 
-role AccessPeriod {
-    active_on(day is int) is bool;
-}
-
-object Subscription does AccessPeriod {
+object Subscription {
     has opening, duration is int;
 
     Subscription(opening is int, closing is int) {
@@ -23,7 +19,7 @@ object Subscription does AccessPeriod {
 object Admission {
     Admission();
 
-    decision(subscription is AccessPeriod, day is int) is string {
+    decision(subscription is Subscription, day is int) is string {
         if subscription.active_on(day) {
             "admit";
         } else { "deny"; };

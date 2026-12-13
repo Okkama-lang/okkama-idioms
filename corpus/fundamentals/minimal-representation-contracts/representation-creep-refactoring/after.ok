@@ -23,10 +23,9 @@ object Stock {
     }
 }
 
-object ReservationDesk {
-    ReservationDesk();
-
-    reserve(stock is Stock, requested is int) is Stock {
-        stock.reserve(requested);
-    }
+main() is int {
+    Fixture().run((stock is Stock, amount is int) is Stock {
+        let reserved = stock.reserve(amount);
+        reserved;
+    });
 }

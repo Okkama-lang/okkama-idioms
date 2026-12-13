@@ -1,0 +1,4 @@
+accepted purchase cannot establish pending intent
+confirmation without supplier submission refused: true
+journal remains awaiting: A-18 due 9
+unrelated supplier submissions: 1

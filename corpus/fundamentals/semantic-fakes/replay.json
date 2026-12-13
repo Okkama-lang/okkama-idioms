@@ -123,6 +123,14 @@
             "reopen-main.ok"
           ],
           "oracle": "expected-reopen.txt"
+        },
+        {
+          "name": "unavailable-diagnostic",
+          "sources": [
+            "register.ok",
+            "unavailable-main.ok"
+          ],
+          "diagnostic": "expected-unavailable.txt"
         }
       ]
     ],

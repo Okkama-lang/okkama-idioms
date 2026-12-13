@@ -1,0 +1,9 @@
+module behavioral_compatibility;
+
+import "fs/path" take Path;
+
+main() is int {
+    let notes is PickupNotes = DirectoryNotes(root: Path("missing-notes"));
+    notes.lookup(12);
+    0;
+}

@@ -1,6 +1,6 @@
 # Verification and architectural review
 
-OI-033 is proposed for author review. The examples are candidates and do not change compiler, stable release, or canonical gates.
+OI-033 was proposed at the initial review revision; see the [catalogue](../../../idioms/README.md) for its current status. The examples are candidates and do not change compiler, stable release, or canonical gates.
 
 ## Pinned toolchain and semantics
 

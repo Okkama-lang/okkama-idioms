@@ -34,7 +34,7 @@
 
 ## Equality and Identity
 
-- [OI-033 — Semantic Equality](OI-033.md) · Proposed for author review; no approval decision recorded.
+- [OI-033 — Semantic Equality](OI-033.md) · Accepted ([decision](../decisions/DEC-0017.md)).
 
 ## Failure Semantics
 
@@ -56,7 +56,7 @@
 
 ## Behavioral Verification
 
-- [OI-061 — Behavioral Testing](OI-061.md) · Proposed for author review; no approval decision recorded.
+- [OI-061 — Behavioral Testing](OI-061.md) · Accepted ([decision](../decisions/DEC-0018.md)).
 
 ## Reserved, not pursued
 

@@ -12,8 +12,11 @@ object Document {
         confirm reference != "" && content != "" else throw DocumentFailure.invalid_document;
     }
 
-    cap CustomerCopy {
+    cap StorageKey {
         reference is string { reference; }
+    }
+
+    cap CustomerCopy {
         content is string { content; }
     }
 }
@@ -38,10 +41,10 @@ role DocumentStorage {
         }
 
         create(document is Document) is void {
-            let copy = document::CustomerCopy;
+            let key = document::StorageKey;
             let current = saved.value();
-            confirm !current.has(copy::reference) else throw DocumentFailure.already_exists(copy::reference);
-            saved.replace(current + [copy::reference: document]);
+            confirm !current.has(key::reference) else throw DocumentFailure.already_exists(key::reference);
+            saved.replace(current + [key::reference: document]);
         }
     }
 }

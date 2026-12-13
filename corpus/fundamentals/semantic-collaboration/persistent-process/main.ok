@@ -26,23 +26,18 @@ object ApprovedPurchase {
         ^phase = PurchasePhase.awaiting_confirmation;
     }
 
-    accept() is ^ApprovedPurchase {
+    require_awaiting() is void {
         confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
+    }
+
+    accept() is ^ApprovedPurchase {
+        self.require_awaiting();
         ^phase = PurchasePhase.accepted;
     }
 
     async submit(port is SupplierPort) is void {
-        confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
+        self.require_awaiting();
         await port.submit(reference, supplier);
-    }
-
-    async confirmed(port is SupplierPort) is bool {
-        if phase == PurchasePhase.accepted {
-            true;
-        } else {
-            confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
-            await port.confirmed(reference, supplier);
-        }
     }
 
     accepted() is bool { phase == PurchasePhase.accepted; }
@@ -86,9 +81,11 @@ object SupplierPort {
 
 object PurchaseJournal {
     has db is SqliteConnection;
-    PurchaseJournal(:db);
+    has supplier is SupplierPort;
+    PurchaseJournal(:db, :supplier);
 
     async begin(purchase is ApprovedPurchase) is bool {
+        purchase.require_awaiting();
         let record = purchase::Record;
         let inserted = await db.execution(
             "INSERT INTO approvals(reference, supplier, decision, deadline, phase) VALUES (?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING",
@@ -97,11 +94,16 @@ object PurchaseJournal {
         inserted.affected_rows() == 1;
     }
 
-    async save_confirmation(purchase is ApprovedPurchase) is void {
-        let record = purchase::Record;
-        let updated = await db.execution("UPDATE approvals SET phase = ? WHERE reference = ? AND phase = 'awaiting'",
-            DbText(record::phase), DbText(record::reference));
+    async save_confirmation(reference is string) is bool {
+        let waiting = await self.load(reference);
+        let record = waiting::Record;
+        if !await supplier.confirmed(record::reference, record::supplier) { return false; };
+        let accepted = waiting.accept();
+        let updated = await db.execution(
+            "UPDATE approvals SET phase = ? WHERE reference = ? AND phase = 'awaiting'",
+            DbText(accepted::Record::phase), DbText(record::reference));
         confirm updated.affected_rows() == 1 else throw ProcessFailure.wrong_phase;
+        true;
     }
 
     async load(reference is string) is ApprovedPurchase {
@@ -133,15 +135,13 @@ object Procurement {
             // The process remains pending; do not advance or resubmit.
             return Recovery.unresolved;
         };
-        await journal.save_confirmation(waiting.accept());
-        Recovery.confirmed;
+        await self.resume(approved::Record::reference);
     }
 
     async resume(reference is string) is Recovery {
         let waiting = await journal.load(reference);
         if waiting.accepted() { return Recovery.already_accepted; };
-        if !await waiting.confirmed(supplier) { return Recovery.unresolved; };
-        await journal.save_confirmation(waiting.accept());
+        if !await journal.save_confirmation(reference) { return Recovery.unresolved; };
         Recovery.confirmed;
     }
 }
@@ -155,8 +155,8 @@ async main() is int {
     defer remote.close();
     await db.execution("CREATE TABLE IF NOT EXISTS approvals(reference TEXT PRIMARY KEY, supplier TEXT NOT NULL, decision TEXT NOT NULL, deadline INTEGER NOT NULL, phase TEXT NOT NULL)");
     await remote.execution("CREATE TABLE IF NOT EXISTS submissions(reference TEXT PRIMARY KEY, supplier TEXT NOT NULL)");
-    let journal = PurchaseJournal(db: db);
     let supplier = SupplierPort(db: remote);
+    let journal = PurchaseJournal(db: db, supplier: supplier);
     let procurement = Procurement(journal: journal, supplier: supplier);
     let out = Stdout();
     if arguments[0] == "start" || arguments[0] == "replay-start" {
@@ -176,6 +176,21 @@ async main() is int {
             case Recovery.already_accepted { panic "new process already accepted"; }
             case Recovery.already_started { out.writeln("duplicate start rejected"); }
         };
+    } else if arguments[0] == "unobserved-confirmation" {
+        let approved = ApprovedPurchase(reference: "PO-6", supplier: "copper", decision: "A-18", deadline: 9, phase: PurchasePhase.approved);
+        let awaiting = approved.start(9);
+        try {
+            await journal.begin(awaiting.accept());
+            panic "unexpected insertion of a completed purchase";
+        } catch ProcessFailure.wrong_phase {
+            out.writeln("accepted purchase cannot establish pending intent");
+        };
+        confirm await journal.begin(awaiting);
+        out.writeln("confirmation without supplier submission refused: ", !await journal.save_confirmation("PO-6"));
+        let unchanged = await journal.load("PO-6");
+        let record = unchanged::Record;
+        out.writeln("journal remains ", record::phase, ": ", record::decision, " due ", record::deadline.string());
+        out.writeln("unrelated supplier submissions: ", (await supplier.submission_count()).string());
     } else if arguments[0] == "supplier-only" {
         // Independent control: real remote fact under another reference, no process facts.
         try {

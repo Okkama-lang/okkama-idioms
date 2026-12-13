@@ -14,13 +14,16 @@ object Reconciliation {
             return;
         };
         Stdout().writeln(label, ": constructed");
-        self.summarize(label, batch);
+        self.statement(label, batch::Summary);
+        self.reconcile(label, batch::Summary);
     }
 
-    summarize(label is string, batch is BatchSummary) is void {
-        let out = Stdout();
-        out.writeln(label, ": statement ", batch.net_change().string());
-        out.writeln(label, ": reconciliation ", batch.net_change().string());
+    statement(label is string, summary is PostingBatch::Summary) is void {
+        Stdout().writeln(label, ": statement ", summary::net_change.string());
+    }
+
+    reconcile(label is string, summary is PostingBatch::Summary) is void {
+        Stdout().writeln(label, ": reconciliation ", summary::net_change.string());
     }
 }
 

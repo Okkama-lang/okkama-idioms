@@ -2,18 +2,16 @@ module customer_export_before;
 
 import "io/stdout" take Stdout;
 
-role NoticeConsent {
-    accepts_notices() is bool;
-}
-
-object Customer does NoticeConsent {
+object Customer {
     has given, family is string;
     has account_number is int;
     has opt_in is bool;
 
     Customer(:given, :family, :account_number, :opt_in);
 
-    accepts_notices() is bool { opt_in; }
+    cap NoticePreference {
+        enabled is bool { opt_in; }
+    }
 
     given_name() is string { given; }
     family_name() is string { family; }
@@ -32,8 +30,8 @@ object ExportAdapter {
 object NoticeReporter {
     NoticeReporter();
 
-    report_notice(consent is NoticeConsent) is string {
-        if consent.accepts_notices() { "enabled"; } else { "disabled"; };
+    report_notice(preference is Customer::NoticePreference) is string {
+        if preference::enabled { "enabled"; } else { "disabled"; };
     }
 }
 
@@ -44,7 +42,7 @@ main() is int {
     let out = Stdout();
     out.writeln("export: ", ExportAdapter().export_row(ada));
     out.writeln("export: ", ExportAdapter().export_row(noor));
-    out.writeln("first notices: ", NoticeReporter().report_notice(ada));
-    out.writeln("second notices: ", NoticeReporter().report_notice(noor));
+    out.writeln("first notices: ", NoticeReporter().report_notice(ada::NoticePreference));
+    out.writeln("second notices: ", NoticeReporter().report_notice(noor::NoticePreference));
     0;
 }

@@ -13,9 +13,9 @@ object PhysicalCountReport {
 object Fixture {
     Fixture();
 
-    attempt(desk is ReservationDesk, stock is Stock, requested is int) is string {
+    attempt(reserve is (Stock, int) is Stock, stock is Stock, requested is int) is string {
         try {
-            let successor = desk.reserve(stock, requested);
+            let successor = reserve(stock, requested);
             "reserved | " + PhysicalCountReport().row(successor::CountSheet);
         }
         catch ReservationRejected.nonpositive { "nonpositive"; }
@@ -38,28 +38,26 @@ object Fixture {
         }
         catch InvalidStock.invalid_quantity { "invalid quantities"; };
     }
-}
-
-main() is int {
-    let out = Stdout();
-    let desk = ReservationDesk();
-    let report = PhysicalCountReport();
-    let original = Stock(item: "bolts", on_hand: 10, held: 2);
-    let partial = desk.reserve(original, 3);
-    let full = desk.reserve(partial, 5);
-    out.writeln("initial: ", report.row(original::CountSheet));
-    out.writeln("partial: ", report.row(partial::CountSheet));
-    out.writeln("exact: ", report.row(full::CountSheet));
-    out.writeln("too large after partial: ", Fixture().attempt(desk, partial, 6));
-    out.writeln("nothing left after exact: ", Fixture().direct(full, 1));
-    out.writeln("original still has eight free: ", Fixture().direct(original, 8));
-    out.writeln("partial still has five free: ", Fixture().direct(partial, 5));
-    out.writeln("direct above boundary: ", Fixture().direct(original, 9));
-    out.writeln("zero at desk: ", Fixture().attempt(desk, original, 0));
-    out.writeln("negative directly: ", Fixture().direct(original, -1));
-    out.writeln("empty stock: ", Fixture().construction(0, 0));
-    out.writeln("negative count: ", Fixture().construction(-1, 0));
-    out.writeln("negative hold: ", Fixture().construction(1, -1));
-    out.writeln("over-held: ", Fixture().construction(1, 2));
-    0;
+    run(reserve is (Stock, int) is Stock) is int {
+        let out = Stdout();
+        let report = PhysicalCountReport();
+        let original = Stock(item: "bolts", on_hand: 10, held: 2);
+        let partial = reserve(original, 3);
+        let full = reserve(partial, 5);
+        out.writeln("initial: ", report.row(original::CountSheet));
+        out.writeln("partial: ", report.row(partial::CountSheet));
+        out.writeln("exact: ", report.row(full::CountSheet));
+        out.writeln("too large after partial: ", self.attempt(reserve, partial, 6));
+        out.writeln("nothing left after exact: ", self.direct(full, 1));
+        out.writeln("original still has eight free: ", self.direct(original, 8));
+        out.writeln("partial still has five free: ", self.direct(partial, 5));
+        out.writeln("direct above boundary: ", self.direct(original, 9));
+        out.writeln("zero at desk: ", self.attempt(reserve, original, 0));
+        out.writeln("negative directly: ", self.direct(original, -1));
+        out.writeln("empty stock: ", self.construction(0, 0));
+        out.writeln("negative count: ", self.construction(-1, 0));
+        out.writeln("negative hold: ", self.construction(1, -1));
+        out.writeln("over-held: ", self.construction(1, 2));
+        0;
+    }
 }

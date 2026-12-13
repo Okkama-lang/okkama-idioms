@@ -7,7 +7,7 @@ These scenarios illustrate accepted [OI-002 — Behavioral Autonomy](../../../id
 | EX-0008 | [State interpretation](state-interpretation/EX-0008.md) | A workshop asks for area; the rectangle interprets dimensions or coordinates. |
 | EX-0009 | [Behavioral invariants](behavioral-invariants/EX-0009.md) | The account owns the withdrawal checks and returns a successor only on success. |
 | EX-0010 | [Semantic queries](semantic-queries/EX-0010.md) | The coordinator uses the customer’s permission to route an expired subscription; the revised subscription answers expiry itself. |
-| EX-0011 | [Representation through caps](representation-through-caps/EX-0011.md) | A directory exporter uses a deliberate projection while contact permission remains behavior. |
+| EX-0011 | [Representation through caps](representation-through-caps/EX-0011.md) | A directory exporter and a settings report each get only their own representation. |
 | EX-0012 | [Representation independence](representation-independence/EX-0012.md) | Private naming becomes a composed object, with the same typed cap, role and literal consumer file. |
 | EX-0013 | [Representation misuse](representation-misuse/EX-0013.md) | Both render an invoice using the same cap; only the better collection path asks the invoice for the amount due. |
 | EX-0014 | [Autonomous delegation](autonomous-delegation/EX-0014.md) | An insurance policy can delegate internal pricing while preserving the premium contract and literal consumer. |

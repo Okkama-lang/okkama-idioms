@@ -13,9 +13,7 @@ main() is int {
     out.writeln(review.classify(draft));
     out.writeln(review.classify(signed));
     out.writeln(publication.release(signed));
-    out.writeln(try {
-        publication.release(draft);
-    } catch BulletinFailure.unsigned { "unsigned bulletin cannot publish"; });
+    out.writeln(publication.release(draft));
     out.writeln(try {
         Bulletin(body: "");
         "unexpected blank bulletin";

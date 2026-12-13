@@ -29,3 +29,10 @@ test "an invalid reference leaves no dispatch assignment" {
     test.is(refused, DispatchFailure.invalid_reference);
     test.is(register.destination(""), Maybe<string>.none);
 }
+
+test "a blank route is not a dispatch assignment" {
+    let register = BookingRegister();
+    let refused = test.throws(DispatchFailure) { register.record("BX-12", ""); };
+    test.is(refused, DispatchFailure.invalid_destination);
+    test.is(register.destination("BX-12"), Maybe<string>.none);
+}

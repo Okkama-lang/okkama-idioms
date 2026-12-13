@@ -5,7 +5,7 @@ import "io/stdout" take Stdout;
 
 enum ShipmentOutcome = (sent(receipt is int), rejected, unknown);
 enum ShipmentFailure is Error = (invalid_reference, conflicting_route);
-enum Route = (ordinary, closed, delayed_acknowledgement);
+enum Route = (ordinary, closed);
 
 enum DispatchJob = (parcel(reference is string, route is Route));
 
@@ -26,6 +26,8 @@ role ShipmentProvider {
     fake {
         has journal is Atomic<%string:DispatchRecord> = Atomic([:]);
         has next_receipt is Atomic<int> = Atomic(1);
+        // A test condition on the first attempt, not a route or customer option.
+        has lose_acknowledgement_for is string = "C";
 
         send(reference is string, route is Route) is ShipmentOutcome {
             confirm reference != "" else throw ShipmentFailure.invalid_reference;
@@ -41,7 +43,9 @@ role ShipmentProvider {
                 ShipmentOutcome.sent(receipt);
             };
             journal.replace(recorded + [reference: DispatchRecord(route: route, outcome: result)]);
-            if route == Route.delayed_acknowledgement { ShipmentOutcome.unknown; } else { result; };
+            if reference == lose_acknowledgement_for && result != ShipmentOutcome.rejected {
+                ShipmentOutcome.unknown;
+            } else { result; };
         }
     }
 }
@@ -89,7 +93,7 @@ main() is int {
     let jobs = [
         DispatchJob.parcel("A", Route.ordinary),
         DispatchJob.parcel("B", Route.closed),
-        DispatchJob.parcel("C", Route.delayed_acknowledgement),
+        DispatchJob.parcel("C", Route.ordinary),
         DispatchJob.parcel("D", Route.ordinary),
     ];
     show("first", batch.run(jobs));

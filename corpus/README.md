@@ -15,3 +15,5 @@ The first proposed group is [OI-001: Behavioral Objects](fundamentals/behavioral
 [OI-033: Semantic Equality](fundamentals/semantic-equality/README.md) adds fourteen candidate cases separating structural equality, domain/resource identity, specific equivalence and ordering. Its pinned development replay does not change the canonical gate.
 
 [OI-061: Behavioral Testing](fundamentals/behavioral-testing/README.md) proposes ten candidate cases using native unit tests of public behavior. Its pinned development replay does not change the canonical gate.
+
+See [post-audit verification](POST-AUDIT.md) for the consolidated candidate replay and independent review evidence.
