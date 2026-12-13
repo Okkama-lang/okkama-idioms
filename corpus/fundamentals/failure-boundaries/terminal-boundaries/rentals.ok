@@ -2,7 +2,7 @@ module failure_boundaries/rental;
 
 import "async/atomic" take Atomic;
 
-enum RentalFailure is Error = (invalid_duration, invalid_station, already_booked, temporarily_unavailable(cause is string));
+enum RentalFailure is Error = (invalid_duration, invalid_station, already_booked, temporarily_unavailable(partition is string, observation is string));
 enum InventoryFailure is Error = (offline(partition is string, observation is string));
 
 object Fleet {
@@ -32,7 +32,7 @@ object RentalDesk {
         try {
             fleet.take(station);
         } catch InventoryFailure.offline(partition, observation) {
-            throw RentalFailure.temporarily_unavailable(partition + ": " + observation);
+            throw RentalFailure.temporarily_unavailable(partition, observation);
         };
         "reservation at " + station + " for " + hours.string() + " hours";
     }

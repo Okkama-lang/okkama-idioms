@@ -36,15 +36,18 @@ def require_stdout(actual, expected, label):
         raise SystemExit(f"{label}: stdout mismatch\n{diff or repr(actual)}")
 
 
-def verify_effects(cwd, item, label):
+def verify_effects(cwd, case, item, label):
     for name in item.get("absent_paths", []):
         if (cwd / name).exists():
             raise SystemExit(f"{label}: unexpected side effect {name}")
-    for name, expected in item.get("file_contents", {}).items():
+    witnesses = {name: value.encode() for name, value in item.get("file_contents", {}).items()}
+    witnesses.update({name: (case / oracle).read_bytes()
+                      for name, oracle in item.get("file_oracles", {}).items()})
+    for name, expected in witnesses.items():
         path = cwd / name
         if not path.is_file():
             raise SystemExit(f"{label}: missing effect witness {name}")
-        require_stdout(path.read_bytes(), expected.encode(), f"{label}/{name}")
+        require_stdout(path.read_bytes(), expected, f"{label}/{name}")
 
 
 def normalize_stderr(data, case, paths, std, run_dir):
@@ -142,7 +145,7 @@ def main():
                             diagnostic = normalize_stderr(result.stderr, case, paths, std, run_dir)
                             require_stdout(diagnostic, (case / item["stderr"][entry]).read_bytes(),
                                            route + "/stderr")
-                            verify_effects(run_dir, item, route)
+                            verify_effects(run_dir, case, item, route)
                             if "expected_primary" in item:
                                 primary = diagnostic.partition(b"\n")[0]
                                 matches = primary == item["expected_primary"].encode()
@@ -158,7 +161,7 @@ def main():
                         if wrong_path and actual == oracle:
                             raise SystemExit(f"{route}: the wrong design escaped the oracle")
                         require_stdout(actual, observed, route)
-                        verify_effects(run_dir, item, route)
+                        verify_effects(run_dir, case, item, route)
                         if wrong_path:
                             wrong_runs += 1
                         else:

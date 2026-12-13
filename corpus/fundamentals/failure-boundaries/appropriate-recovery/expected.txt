@@ -4,6 +4,9 @@ substitution prohibited: original unavailability
 unrelated failure: invalid
 pickup over cap refused
 untracked pickup refused
+home-only provider mismatch: requested home, returned pickup
+pickup-permitted provider mismatch: requested home, returned pickup
+fallback provider mismatch: requested pickup, returned home
 quoted home/city
 quoted home/rural
 quoted pickup/rural
@@ -13,3 +16,7 @@ quoted home/rural expensive
 quoted pickup/rural expensive
 quoted home/rural untracked
 quoted pickup/rural untracked
+quoted home/mismatched home
+quoted home/mismatched home
+quoted home/mismatched pickup
+quoted pickup/mismatched pickup

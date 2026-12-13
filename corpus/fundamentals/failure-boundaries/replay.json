@@ -254,7 +254,10 @@
             "rentals.ok",
             "cli.ok"
           ],
-          "oracle": "cli-ok.txt"
+          "oracle": "cli-ok.txt",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "cli-invalid",
@@ -272,7 +275,10 @@
             "source": "cli-invalid.txt",
             "bytecode": "cli-invalid.txt"
           },
-          "classification": "terminal"
+          "classification": "terminal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "cli-unknown",
@@ -290,7 +296,10 @@
             "source": "cli-unknown.txt",
             "bytecode": "cli-unknown.txt"
           },
-          "classification": "terminal"
+          "classification": "terminal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "cli-booked",
@@ -308,7 +317,10 @@
             "source": "cli-booked.txt",
             "bytecode": "cli-booked.txt"
           },
-          "classification": "terminal"
+          "classification": "terminal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "cli-offline",
@@ -326,7 +338,10 @@
             "source": "cli-offline.txt",
             "bytecode": "cli-offline.txt"
           },
-          "classification": "terminal"
+          "classification": "terminal",
+          "file_oracles": {
+            "reservation-incidents.jsonl": "cli-offline-incident.jsonl"
+          }
         },
         {
           "name": "cli-malformed",
@@ -344,7 +359,10 @@
             "source": "cli-malformed.txt",
             "bytecode": "cli-malformed.txt"
           },
-          "classification": "terminal"
+          "classification": "terminal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "cli-defect",
@@ -362,7 +380,10 @@
             "source": "cli-defect-source.txt",
             "bytecode": "cli-defect-bytecode.txt"
           },
-          "classification": "fatal"
+          "classification": "fatal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "http",
@@ -370,7 +391,10 @@
             "rentals.ok",
             "http-style.ok"
           ],
-          "oracle": "http.txt"
+          "oracle": "http.txt",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         },
         {
           "name": "http-defect",
@@ -387,7 +411,10 @@
             "source": "http-defect-source.txt",
             "bytecode": "http-defect-bytecode.txt"
           },
-          "classification": "fatal"
+          "classification": "fatal",
+          "absent_paths": [
+            "reservation-incidents.jsonl"
+          ]
         }
       ]
     ]

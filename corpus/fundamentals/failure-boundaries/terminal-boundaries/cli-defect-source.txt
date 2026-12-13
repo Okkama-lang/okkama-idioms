@@ -6,4 +6,4 @@ RuntimeError: confirm failed
 Stack trace (most recent call first):
   at Fleet.take (rentals.ok:20:9)
   at RentalDesk.reserve (rentals.ok:33:13)
-  at main (cli.ok:23:26)
+  at main (cli.ok:25:26)

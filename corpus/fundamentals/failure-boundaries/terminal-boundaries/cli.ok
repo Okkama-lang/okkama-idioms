@@ -3,6 +3,9 @@ module failure_boundaries/rental;
 import "async/atomic" take Atomic;
 import "cli/arguments" take ProcessArguments;
 import "io/stdout" take Stdout, Stderr;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "json" take Json, JsonField;
 import "strings/parse" take Number, InvalidInteger;
 
 main() is int {
@@ -18,7 +21,6 @@ main() is int {
     };
     let fleet = Fleet(capacity: Atomic(["park": 1, "full": 0, "broken": -1]), offline: ["mobile"]);
     let desk = RentalDesk(fleet: fleet);
-    let diagnostics = Diagnostics(entries: Atomic(@string()));
     try {
         Stdout().writeln(desk.reserve(argv[0], hours));
         0;
@@ -31,8 +33,14 @@ main() is int {
     } catch RentalFailure.already_booked {
         error.writeln("no bicycle available");
         3;
-    } catch RentalFailure.temporarily_unavailable(cause) {
-        diagnostics.observe(argv[0], cause);
+    } catch RentalFailure.temporarily_unavailable(partition, observation) {
+        let journal = File(path: Path("reservation-incidents.jsonl"), mode: FileMode.appending);
+        defer journal.close();
+        let entry = Json(JsonField("station", argv[0]),
+            JsonField("condition", "inventory_offline"),
+            JsonField("partition", partition),
+            JsonField("observation", observation));
+        journal.text().writeln(entry.string());
         error.writeln("reservations temporarily unavailable");
         75;
     };

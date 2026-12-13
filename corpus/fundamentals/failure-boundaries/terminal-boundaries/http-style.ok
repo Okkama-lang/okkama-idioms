@@ -28,8 +28,8 @@ object ReservationHandler {
             Reply(status: 400, body: "unknown station");
         } catch RentalFailure.already_booked {
             Reply(status: 409, body: "no bicycle available");
-        } catch RentalFailure.temporarily_unavailable(cause) {
-            diagnostics.observe(station, cause);
+        } catch RentalFailure.temporarily_unavailable(partition, observation) {
+            diagnostics.observe(station, partition + ": " + observation);
             Reply(status: 503, body: "reservations temporarily unavailable");
         };
     }

@@ -3,8 +3,10 @@ module failure_boundaries/offers;
 import "async/atomic" take Atomic;
 import "io/stdout" take Stdout;
 
-enum QuoteFailure is Error = (invalid_offer, primary_unavailable, invalid_destination(destination is string), shipping_outside_terms);
 enum DeliveryOption = (home, pickup);
+enum QuoteFailure is Error = (invalid_offer, primary_unavailable,
+    invalid_destination(destination is string), shipping_outside_terms,
+    provider_option_mismatch(requested is DeliveryOption, returned is DeliveryOption));
 
 object Pricing {
     has unit_cents is int;
@@ -27,6 +29,10 @@ object ShippingQuote {
 
     ShippingQuote(:option, :cents, :tracked) {
         confirm cents >= 0 else throw QuoteFailure.invalid_offer;
+    }
+
+    require_option(requested is DeliveryOption) is void {
+        confirm option == requested else throw QuoteFailure.provider_option_mismatch(requested, option);
     }
 
     meets_terms(max_cents is int, tracking_required is bool) is bool {
@@ -53,7 +59,7 @@ object DeliveryTerms {
 
     allows_pickup() is bool { pickup_permitted; }
 
-    accepts(quote is ShippingQuote) is bool {
+    accepts_price_and_tracking(quote is ShippingQuote) is bool {
         quote.meets_terms(max_cents, tracking_required);
     }
 }
@@ -81,15 +87,21 @@ object Offer {
 
     Offer(:pricing, :delivery, :terms);
 
+    hidden quote_option(option is DeliveryOption, destination is string) is ShippingQuote {
+        let response = delivery.quote(option, destination);
+        response.require_option(option);
+        response;
+    }
+
     quote(quantity is int, destination is string) is CommercialQuote {
         let goods = pricing.goods(quantity);
         let shipping = try {
-            delivery.quote(DeliveryOption.home, destination);
+            self.quote_option(DeliveryOption.home, destination);
         } catch QuoteFailure.primary_unavailable {
             if !terms.allows_pickup() { throw; }
-            delivery.quote(DeliveryOption.pickup, destination);
+            self.quote_option(DeliveryOption.pickup, destination);
         };
-        confirm terms.accepts(shipping) else throw QuoteFailure.shipping_outside_terms;
+        confirm terms.accepts_price_and_tracking(shipping) else throw QuoteFailure.shipping_outside_terms;
         CommercialQuote(goods: goods, shipping: shipping::InvoiceLine);
     }
 }
@@ -106,8 +118,14 @@ hidden object LocalQuotation does DeliveryQuotes {
         confirm destination != "invalid" else throw QuoteFailure.invalid_destination(destination);
 
         if option == DeliveryOption.home {
+            if destination == "mismatched home" {
+                return ShippingQuote(option: DeliveryOption.pickup, cents: 300, tracked: true);
+            }
             confirm destination == "city" else throw QuoteFailure.primary_unavailable;
             return ShippingQuote(option: option, cents: 300, tracked: true);
+        }
+        if destination == "mismatched pickup" {
+            return ShippingQuote(option: DeliveryOption.home, cents: 400, tracked: true);
         }
         if destination == "rural expensive" {
             return ShippingQuote(option: option, cents: 501, tracked: true);
@@ -150,6 +168,28 @@ main() is int {
         let quote = allowing_pickup.quote(3, "rural untracked");
         "untracked replacement quoted: " + quote::Invoice::total.string();
     } catch QuoteFailure.shipping_outside_terms { "untracked pickup refused"; });
+
+    let option_name = (option is DeliveryOption) is string {
+        if option == DeliveryOption.home { "home"; } else { "pickup"; };
+    };
+    out.writeln(try {
+        let quote = home_only.quote(3, "mismatched home");
+        "home-only made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "home-only provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "mismatched home");
+        "pickup-permitted made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "pickup-permitted provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
+    out.writeln(try {
+        let quote = allowing_pickup.quote(3, "mismatched pickup");
+        "mismatched fallback made an offer: " + quote::Invoice::total.string();
+    } catch QuoteFailure.provider_option_mismatch(requested, returned) {
+        "fallback provider mismatch: requested " + option_name(requested) + ", returned " + option_name(returned);
+    });
 
     for requests.value() -> attempt { out.writeln("quoted ", attempt); }
     0;
