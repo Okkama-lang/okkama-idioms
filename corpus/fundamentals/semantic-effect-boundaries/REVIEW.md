@@ -37,3 +37,19 @@ Nine disposable wrong implementations passed compilation and bytecode verificati
 | EX-0124 | Reacquire for JSON rather than format the captured observation |
 
 **Verdict:** no blockers for author review. Review confirmed the concurrency, storage, and representation claims within the documented boundaries. It does not establish OS-thread safety, general crash recovery, cross-resource atomicity, canonical classification, or author approval.
+
+## Author review correction: publication identity
+
+Only EX-0123's source, oracle and explanation changed. The OI-055 text and eight accepted examples are byte-for-byte unchanged. The original OI-IR-16 remains evidence for its earlier source revision.
+
+Against the pre-correction source, isolated reproductions showed both a wrong key and changed content obtaining false completion, and a pending journal allowing publication of a different key. The journal now stores one binding of key, immutable edition and lifecycle. Status, intent registration and confirmation all check the same binding; the coordinator cannot act on an unscoped phase. Neither a pending nor a completed mismatch contacts the outlet. A new instance with the same key and exact text replays completion without a lookup or submission. A separate local journal still cannot bypass the outlet's independent key/content rule.
+
+The older acknowledgement-loss, unavailable-observation, definite pre-write rejection, reconciliation and single-submission checks still pass. The pinned full matrix passed: 11 source checks, 11 builds, 11 bytecode checks, 36 exact positive outputs, 8 expected behavioral rejections, and 1 exact compiler rejection. Catalogue validation checked 7 templates and 149 records; all 10 unit tests passed.
+
+### Independent follow-up OI-IR-17
+
+Reviewer: `collab_review`, independent of implementation. Exact corrected source: `ac7ee7022a4bf3978701b512a9e698250fd6df90`. From a fresh Git archive the reviewer reproduced the full pinned matrix, catalogue and unit tests, and independently confirmed that the correction touched only the EX-0123 source, oracle and case documentation. This follow-up commit records evidence only.
+
+Four independent scratch regressions compiled and passed Sparrow verification, then failed the behavioral checks on all four runtime routes: return completion before validating binding, return pending before validating binding, validate only the key, and validate only the content. The controls detected false results or unexpected effects even when the provider's own validation stayed active. None is committed.
+
+**Verdict:** no blockers for final author review on the corrected revision. The only remote submission is still the original publication. This does not introduce new persistence, concurrency or transactional guarantees.
