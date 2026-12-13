@@ -1,0 +1,23 @@
+module behavioral_testing/unchanged_suite;
+
+test "daytime price sheet" {
+    let tariff = CourierTariff();
+    test.is(tariff.quote(1, false), 700);
+    test.is(tariff.quote(2, false), 880);
+    test.is(tariff.quote(3, false), 1060);
+    test.is(tariff.quote(4, false), 1240);
+}
+
+test "evening price sheet" {
+    let tariff = CourierTariff();
+    test.is(tariff.quote(1, true), 960);
+    test.is(tariff.quote(2, true), 1140);
+    test.is(tariff.quote(3, true), 1320);
+    test.is(tariff.quote(4, true), 1500);
+}
+
+test "zero and oversize loads are refused" {
+    let tariff = CourierTariff();
+    test.is(test.throws(QuoteFailure) { tariff.quote(0, false); }, QuoteFailure.invalid_parcel_count);
+    test.is(test.throws(QuoteFailure) { tariff.quote(5, true); }, QuoteFailure.invalid_parcel_count);
+}

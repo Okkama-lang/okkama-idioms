@@ -1,0 +1,25 @@
+module behavioral_testing/hidden_objects;
+
+test "group may exactly meet either admission limit" {
+    let workshop = WorkshopAdmission(seats: 11);
+    test.is(workshop.consider(8, 2), Admission.admitted);
+    test.is(workshop.consider(8, 3), Admission.admitted);
+}
+
+test "a group that fits can still lack supervision" {
+    let workshop = WorkshopAdmission(seats: 11);
+    test.is(workshop.consider(9, 2), Admission.needs_supervision);
+    test.is(workshop.consider(2, 0), Admission.needs_supervision);
+}
+
+test "seating refusal takes precedence" {
+    let workshop = WorkshopAdmission(seats: 11);
+    test.is(workshop.consider(9, 3), Admission.no_seats);
+    test.is(workshop.consider(11, 1), Admission.no_seats);
+}
+
+test "invalid group is not an admission decision" {
+    let workshop = WorkshopAdmission(seats: 11);
+    test.is(test.throws(AdmissionError) { workshop.consider(0, 1); }, AdmissionError.invalid_group);
+    test.is(test.throws(AdmissionError) { workshop.consider(2, -1); }, AdmissionError.invalid_group);
+}

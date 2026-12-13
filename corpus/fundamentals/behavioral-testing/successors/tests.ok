@@ -1,0 +1,34 @@
+module behavioral_testing/parking_reservation;
+
+test "an extension changes only the successor admission window" {
+    let original = ParkingReservation(reference: "P-17", arrival: 8, departure: 10, stay_limit: 12);
+    let extended = original.extend(12);
+    test.is(extended.admits(7), false);
+    test.ok(extended.admits(8));
+    test.ok(extended.admits(10));
+    test.ok(extended.admits(11));
+    test.is(extended.admits(12), false);
+    test.ok(original.admits(9));
+    test.is(original.admits(10), false);
+    test.ok(original.identifies("P-17"));
+    test.ok(extended.identifies("P-17"));
+    test.is(extended.identifies("P-18"), false);
+}
+
+test "extension cannot shorten a booking or exceed the stay limit" {
+    let original = ParkingReservation(reference: "P-17", arrival: 8, departure: 10, stay_limit: 12);
+    let shortening = test.throws(ReservationFailure) { let refused = original.extend(9); };
+    test.is(shortening, ReservationFailure.not_an_extension);
+    let unchanged = test.throws(ReservationFailure) { let refused = original.extend(10); };
+    test.is(unchanged, ReservationFailure.not_an_extension);
+    let over_limit = test.throws(ReservationFailure) { let refused = original.extend(13); };
+    test.is(over_limit, ReservationFailure.exceeds_stay_limit);
+    test.is(original.admits(10), false);
+}
+
+test "reversed terms cannot create a parking reservation" {
+    let invalid = test.throws(ReservationFailure) {
+        ParkingReservation(reference: "P-17", arrival: 10, departure: 9, stay_limit: 12);
+    };
+    test.is(invalid, ReservationFailure.invalid_terms);
+}

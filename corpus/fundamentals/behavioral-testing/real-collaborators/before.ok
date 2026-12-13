@@ -1,0 +1,32 @@
+module behavioral_testing/real_collaborators;
+
+enum Offer = (outside_service, too_heavy, quoted(cents is int));
+
+object Route {
+    has kilometers is int;
+    Route(:kilometers) { confirm kilometers > 0; }
+    served() is bool { kilometers <= 40; }
+    mileage_charge() is int { kilometers * 25; }
+}
+
+object Parcel {
+    has kilograms is int;
+    Parcel(:kilograms) { confirm kilograms > 0; }
+    fits_courier() is bool { kilograms <= 10; }
+    handling_charge() is int {
+        if kilograms <= 3 { 0; } else { 200; }
+    }
+}
+
+object DeliveryDesk {
+    DeliveryDesk();
+    offer(route is Route, parcel is Parcel) is Offer {
+        if !route.served() {
+            Offer.outside_service;
+        } else if !parcel.fits_courier() {
+            Offer.too_heavy;
+        } else {
+            Offer.quoted(300 + route.mileage_charge() + parcel.handling_charge());
+        }
+    }
+}

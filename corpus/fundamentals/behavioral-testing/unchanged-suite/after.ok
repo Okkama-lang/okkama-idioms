@@ -1,0 +1,16 @@
+module behavioral_testing/unchanged_suite;
+
+enum QuoteFailure is Error = (invalid_parcel_count);
+
+object CourierTariff {
+    has daytime, evening_fares is @int;
+    CourierTariff() {
+        daytime = [700, 880, 1060, 1240];
+        evening_fares = [960, 1140, 1320, 1500];
+    }
+
+    quote(parcels is int, evening is bool) is int {
+        confirm parcels >= 1 && parcels <= 4 else throw QuoteFailure.invalid_parcel_count;
+        if evening { evening_fares[parcels - 1]; } else { daytime[parcels - 1]; }
+    }
+}

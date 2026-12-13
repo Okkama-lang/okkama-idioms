@@ -1,0 +1,20 @@
+module behavioral_testing/shipment_allocations;
+
+enum AllocationFailure is Error = (blank_reference, invalid_weight);
+
+object ShipmentAllocations {
+    has allocations is %string:int;
+    ShipmentAllocations() { allocations = [:]; }
+
+    reserve(reference is string, kilos is int) is ^ShipmentAllocations {
+        confirm reference != "" else throw AllocationFailure.blank_reference;
+        confirm kilos > 0 else throw AllocationFailure.invalid_weight;
+        ^allocations = allocations + [reference: kilos];
+    }
+
+    reserved(reference is string) is bool { allocations.has(reference); }
+
+    booked_kilos() is int {
+        allocations.values().reduce(0) -> total, kilos { total + kilos; };
+    }
+}

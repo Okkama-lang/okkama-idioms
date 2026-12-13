@@ -1,0 +1,29 @@
+module behavioral_testing/ferry_fare;
+
+test "a published fare prices one traveler and the full party" {
+    let fare = FerryFare(cents_per_person: 750, party_limit: 4);
+    test.is(fare.quote(1), 750);
+    test.is(fare.quote(4), 3000);
+}
+
+test "invalid published tariffs fail at construction" {
+    let zero_rate = test.throws(FareFailure) {
+        FerryFare(cents_per_person: 0, party_limit: 4);
+    };
+    test.is(zero_rate, FareFailure.invalid_rate(0));
+    let zero_limit = test.throws(FareFailure) {
+        FerryFare(cents_per_person: 750, party_limit: 0);
+    };
+    test.is(zero_limit, FareFailure.invalid_party_limit(0));
+}
+
+test "a refused request is not a successful quotation" {
+    let fare = FerryFare(cents_per_person: 750, party_limit: 4);
+    let over_limit = test.throws(FareFailure) { fare.quote(5); };
+    test.is(over_limit, FareFailure.party_too_large(4));
+    let empty = test.throws(FareFailure) { fare.quote(0); };
+    test.is(empty, FareFailure.invalid_party_size(0));
+    let negative = test.throws(FareFailure) { fare.quote(-1); };
+    test.is(negative, FareFailure.invalid_party_size(-1));
+    test.is(fare.quote(2), 1500);
+}

@@ -1,0 +1,18 @@
+module behavioral_testing/real_collaborators;
+
+test "quotes mileage and weight together" {
+    let desk = DeliveryDesk();
+    test.is(desk.offer(Route(kilometers: 8), Parcel(kilograms: 3)), Offer.quoted(500));
+    test.is(desk.offer(Route(kilometers: 8), Parcel(kilograms: 4)), Offer.quoted(700));
+}
+
+test "accepts both limits inclusively" {
+    test.is(DeliveryDesk().offer(Route(kilometers: 40), Parcel(kilograms: 10)), Offer.quoted(1500));
+}
+
+test "reports the route refusal first when both limits fail" {
+    let desk = DeliveryDesk();
+    test.is(desk.offer(Route(kilometers: 41), Parcel(kilograms: 2)), Offer.outside_service);
+    test.is(desk.offer(Route(kilometers: 8), Parcel(kilograms: 11)), Offer.too_heavy);
+    test.is(desk.offer(Route(kilometers: 41), Parcel(kilograms: 11)), Offer.outside_service);
+}

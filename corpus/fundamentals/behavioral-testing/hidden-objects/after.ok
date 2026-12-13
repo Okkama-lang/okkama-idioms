@@ -1,0 +1,27 @@
+module behavioral_testing/hidden_objects;
+
+enum AdmissionError is Error = (invalid_capacity, invalid_group);
+enum Admission = (admitted, no_seats, needs_supervision);
+
+hidden object WorkshopSeating {
+    has seats is int;
+    WorkshopSeating(:seats) {
+        confirm seats > 0 else throw AdmissionError.invalid_capacity;
+    }
+    fits(people is int) is bool { people <= seats; }
+}
+
+object WorkshopAdmission {
+    has seating is WorkshopSeating;
+
+    WorkshopAdmission(seats is int) {
+        seating = WorkshopSeating(seats: seats);
+    }
+
+    consider(participants is int, supervisors is int) is Admission {
+        confirm participants > 0 && supervisors >= 0 else throw AdmissionError.invalid_group;
+        if !seating.fits(participants + supervisors) { return Admission.no_seats; }
+        if participants > supervisors * 4 { return Admission.needs_supervision; }
+        Admission.admitted;
+    }
+}

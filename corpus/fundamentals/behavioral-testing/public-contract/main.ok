@@ -1,0 +1,18 @@
+module behavioral_testing/public_contract;
+
+enum QuoteError is Error = (invalid_terms, invalid_shipment);
+enum ShippingDecision = (covered(cents is int), not_covered);
+
+object DeliveryQuote {
+    has shipping, free_at, max_grams is int;
+    DeliveryQuote(:shipping, :free_at, :max_grams) {
+        confirm shipping >= 0 && free_at >= 0 && max_grams > 0 else throw QuoteError.invalid_terms;
+    }
+
+    shipping_for(grams is int, subtotal is int) is ShippingDecision {
+        confirm grams > 0 && subtotal >= 0 else throw QuoteError.invalid_shipment;
+        if grams > max_grams { return ShippingDecision.not_covered; }
+        if subtotal >= free_at { return ShippingDecision.covered(0); }
+        ShippingDecision.covered(shipping);
+    }
+}

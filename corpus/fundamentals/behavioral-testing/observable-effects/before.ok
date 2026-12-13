@@ -1,0 +1,37 @@
+module behavioral_testing/observable_effects;
+
+import "async/atomic" take Atomic;
+
+enum DeliveryService = (next_day, economy);
+enum DispatchFailure is Error = (already_booked, invalid_reference);
+
+object BookingRegister {
+    has reservations is Atomic<%string:string> = Atomic([:]);
+    BookingRegister();
+
+    record(reference is string, route is string) is void {
+        confirm reference != "" else throw DispatchFailure.invalid_reference;
+        let current = reservations.value();
+        confirm !current.has(reference) else throw DispatchFailure.already_booked;
+        reservations.replace(current + [reference: route]);
+    }
+
+    destination(reference is string) is Maybe<string> {
+        let current = reservations.value();
+        if current.has(reference) { Maybe.some(current[reference]); } else { Maybe.none; }
+    }
+}
+
+object BookingDesk {
+    has register is BookingRegister;
+    BookingDesk(:register);
+
+    book(reference is string, service is DeliveryService) is void {
+        confirm register.destination(reference) == Maybe.none else throw DispatchFailure.already_booked;
+        let route = match service {
+            case DeliveryService.next_day { "priority"; }
+            case DeliveryService.economy { "consolidation"; }
+        };
+        register.record(reference, route);
+    }
+}

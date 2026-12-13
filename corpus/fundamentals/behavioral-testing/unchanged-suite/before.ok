@@ -1,0 +1,30 @@
+module behavioral_testing/unchanged_suite;
+
+enum QuoteFailure is Error = (invalid_parcel_count);
+
+hidden object ParcelCharge {
+    has first, each_extra is int;
+    ParcelCharge(:first, :each_extra);
+
+    total(parcels is int) is int {
+        first + (parcels - 1) * each_extra;
+    }
+}
+
+object CourierTariff {
+    has standard is ParcelCharge;
+    has evening_extra is int;
+    CourierTariff() {
+        standard = ParcelCharge(first: 700, each_extra: 180);
+        evening_extra = 260;
+    }
+
+    quote(parcels is int, evening is bool) is int {
+        confirm parcels >= 1 && parcels <= 4 else throw QuoteFailure.invalid_parcel_count;
+        standard.total(parcels) + self.window_charge(evening);
+    }
+
+    hidden window_charge(evening is bool) is int {
+        if evening { evening_extra; } else { 0; }
+    }
+}

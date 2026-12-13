@@ -1,0 +1,22 @@
+module behavioral_testing/ferry_fare;
+
+enum FareFailure is Error = (
+    invalid_rate(cents is int),
+    invalid_party_limit(limit is int),
+    invalid_party_size(travelers is int),
+    party_too_large(limit is int)
+);
+
+object FerryFare {
+    has cents_per_person, party_limit is int;
+    FerryFare(:cents_per_person, :party_limit) {
+        confirm cents_per_person > 0 else throw FareFailure.invalid_rate(cents_per_person);
+        confirm party_limit > 0 else throw FareFailure.invalid_party_limit(party_limit);
+    }
+
+    quote(travelers is int) is int {
+        confirm travelers > 0 else throw FareFailure.invalid_party_size(travelers);
+        confirm travelers <= party_limit else throw FareFailure.party_too_large(party_limit);
+        travelers * cents_per_person;
+    }
+}
