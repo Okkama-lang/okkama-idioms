@@ -20,3 +20,7 @@ Use the approval template only after an explicit author decision. Pin the subjec
 - [DEC-0014 — Accept OI-055: Semantic Effect Boundaries](DEC-0014.md).
 - [DEC-0015 — Accept OI-064: Semantic Fakes](DEC-0015.md).
 - [DEC-0016 — Accept OI-065: Semantic Collaboration](DEC-0016.md).
+
+## Catalogue dispositions without a normative revision
+
+- [OI-048 — Semantic Collections](OI-048-disposition.md): not pursued as a standalone idiom. The identifier remains reserved.

@@ -1,0 +1,22 @@
+module behavioral_testing/parking_reservation;
+
+enum ReservationFailure is Error = (invalid_terms, not_an_extension, exceeds_stay_limit);
+
+object ParkingReservation {
+    has reference is string;
+    has arrival, departure, stay_limit is int;
+    ParkingReservation(:reference, :arrival, :departure, :stay_limit) {
+        confirm reference != "" && arrival >= 0 && arrival < departure && departure <= stay_limit
+            else throw ReservationFailure.invalid_terms;
+    }
+
+    admits(hour is int) is bool { hour >= arrival && hour < departure; }
+
+    identifies(ticket is string) is bool { reference == ticket; }
+
+    extend(until is int) is ^ParkingReservation {
+        confirm until > departure else throw ReservationFailure.not_an_extension;
+        confirm until <= stay_limit else throw ReservationFailure.exceeds_stay_limit;
+        ^departure = until;
+    }
+}

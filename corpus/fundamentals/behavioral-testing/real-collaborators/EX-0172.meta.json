@@ -1,0 +1,15 @@
+{
+  "kind": "example",
+  "id": "EX-0172",
+  "title": "Meaningful Composition Without Mandatory Fakes",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-061",
+    "OI-065"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.9.0-dev",
+  "rules": []
+}

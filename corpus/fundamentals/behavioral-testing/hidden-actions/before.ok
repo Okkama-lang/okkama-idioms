@@ -1,0 +1,22 @@
+module behavioral_testing/hidden_actions;
+
+enum ParkingError is Error = (negative_hours);
+
+object ParkingTariff {
+    ParkingTariff();
+
+    fee(hours is int) is int {
+        confirm hours >= 0 else throw ParkingError.negative_hours;
+        self.base_charge(hours) + self.extended_charge(hours);
+    }
+
+    hidden base_charge(hours is int) is int {
+        if hours <= 2 { return hours * 250; }
+        500;
+    }
+
+    hidden extended_charge(hours is int) is int {
+        if hours <= 2 { return 0; }
+        (hours - 2) * 175;
+    }
+}

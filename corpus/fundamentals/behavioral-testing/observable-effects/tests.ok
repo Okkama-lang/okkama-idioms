@@ -1,0 +1,31 @@
+module behavioral_testing/observable_effects;
+
+test "a successful booking is visible to dispatch" {
+    let register = BookingRegister();
+    let desk = BookingDesk(register: register);
+    let expected is Maybe<string> = Maybe.some("priority");
+    test.is(desk.book("BX-12", DeliveryService.next_day), "priority");
+    test.is(register.destination("BX-12"), expected);
+    test.is(register.destination("BX-13"), Maybe<string>.none);
+    let economy is Maybe<string> = Maybe.some("consolidation");
+    test.is(desk.book("BX-13", DeliveryService.economy), "consolidation");
+    test.is(register.destination("BX-13"), economy);
+}
+
+test "a repeated reference cannot replace its existing destination" {
+    let register = BookingRegister();
+    let desk = BookingDesk(register: register);
+    desk.book("BX-12", DeliveryService.next_day);
+    let refused = test.throws(DispatchFailure) { desk.book("BX-12", DeliveryService.economy); };
+    let expected is Maybe<string> = Maybe.some("priority");
+    test.is(refused, DispatchFailure.already_booked);
+    test.is(register.destination("BX-12"), expected);
+}
+
+test "an invalid reference leaves no dispatch assignment" {
+    let register = BookingRegister();
+    let desk = BookingDesk(register: register);
+    let refused = test.throws(DispatchFailure) { desk.book("", DeliveryService.next_day); };
+    test.is(refused, DispatchFailure.invalid_reference);
+    test.is(register.destination(""), Maybe<string>.none);
+}

@@ -1,0 +1,19 @@
+module behavioral_testing/hidden_actions;
+
+test "base tariff is charged for the first two hours" {
+    let tariff = ParkingTariff();
+    test.is(tariff.fee(0), 0);
+    test.is(tariff.fee(1), 250);
+    test.is(tariff.fee(2), 500);
+}
+
+test "extended hours use the lower rate" {
+    let tariff = ParkingTariff();
+    test.is(tariff.fee(3), 675);
+    test.is(tariff.fee(5), 1025);
+}
+
+test "negative duration is refused" {
+    let tariff = ParkingTariff();
+    test.is(test.throws(ParkingError) { tariff.fee(-1); }, ParkingError.negative_hours);
+}

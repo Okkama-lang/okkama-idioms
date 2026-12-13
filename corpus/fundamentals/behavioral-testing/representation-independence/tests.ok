@@ -1,0 +1,28 @@
+module behavioral_testing/shipment_allocations;
+
+test "an empty shipment has no booked capacity" {
+    let shipment = ShipmentAllocations();
+    test.is(shipment.booked_kilos(), 0);
+    test.is(shipment.reserved("A"), false);
+}
+
+test "rebooking one reference replaces its allocation without losing others" {
+    let original = ShipmentAllocations().reserve("A", 7).reserve("B", 11);
+    test.is(original.booked_kilos(), 18);
+    let rebooked = original.reserve("A", 3);
+    test.ok(rebooked.reserved("A"));
+    test.ok(rebooked.reserved("B"));
+    test.is(rebooked.reserved("C"), false);
+    test.is(rebooked.booked_kilos(), 14);
+    test.is(rebooked.reserve("A", 3).booked_kilos(), 14);
+    test.is(original.booked_kilos(), 18);
+}
+
+test "zero weight and a missing reference cannot reserve capacity" {
+    let shipment = ShipmentAllocations().reserve("B", 11);
+    let weight_error = test.throws(AllocationFailure) { let refused = shipment.reserve("B", 0); };
+    test.is(weight_error, AllocationFailure.invalid_weight);
+    let reference_error = test.throws(AllocationFailure) { let refused = shipment.reserve("", 4); };
+    test.is(reference_error, AllocationFailure.blank_reference);
+    test.is(shipment.booked_kilos(), 11);
+}

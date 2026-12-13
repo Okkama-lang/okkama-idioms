@@ -53,3 +53,11 @@
 - [OI-064 — Semantic Fakes](OI-064.md) · Accepted ([decision](../decisions/DEC-0015.md)).
 
 - [OI-065 — Semantic Collaboration](OI-065.md) · Accepted ([decision](../decisions/DEC-0016.md)).
+
+## Behavioral Verification
+
+- [OI-061 — Behavioral Testing](OI-061.md) · Proposed for author review; no approval decision recorded.
+
+## Reserved, not pursued
+
+- OI-048 — Semantic Collections · [Decision not to develop as a standalone idiom](../decisions/OI-048-disposition.md). The historical identifier remains reserved.

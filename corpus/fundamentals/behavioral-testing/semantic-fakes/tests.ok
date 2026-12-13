@@ -1,0 +1,18 @@
+module behavioral_testing/semantic_fakes;
+
+test "offers booking when the carrier has room" {
+    let desk = ShippingDesk(carrier: CarrierCapacity.fake());
+    test.is(desk.plan(Lane.city, 2), ShippingDecision.offer_booking);
+    test.is(desk.plan(Lane.regional, 1), ShippingDecision.offer_booking);
+}
+
+test "known capacity refusal offers a waitlist" {
+    let desk = ShippingDesk(carrier: CarrierCapacity.fake());
+    test.is(desk.plan(Lane.city, 3), ShippingDecision.offer_waitlist);
+    test.is(desk.plan(Lane.regional, 2), ShippingDecision.offer_waitlist);
+}
+
+test "outage asks for retry rather than waitlisting" {
+    let desk = ShippingDesk(carrier: CarrierCapacity.fake());
+    test.is(desk.plan(Lane.harbor, 1), ShippingDecision.retry_later);
+}

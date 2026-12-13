@@ -1,0 +1,39 @@
+module behavioral_testing/semantic_fakes;
+
+enum Lane = (city, regional, harbor);
+enum Availability = (available, full, unavailable);
+enum ShippingDecision = (offer_booking, offer_waitlist, retry_later);
+
+role CarrierCapacity {
+    availability(lane is Lane, boxes is int) is Availability;
+
+    fake {
+        availability(lane is Lane, boxes is int) is Availability {
+            // A static capacity schedule; the harbor carrier is unreachable.
+            confirm boxes > 0;
+            match lane {
+                case Lane.city {
+                    if boxes <= 2 { Availability.available; } else { Availability.full; }
+                }
+                case Lane.regional {
+                    if boxes <= 1 { Availability.available; } else { Availability.full; }
+                }
+                case Lane.harbor { Availability.unavailable; }
+            };
+        }
+    }
+}
+
+object ShippingDesk {
+    has carrier is CarrierCapacity;
+    ShippingDesk(:carrier);
+
+    plan(lane is Lane, boxes is int) is ShippingDecision {
+        confirm boxes > 0;
+        match carrier.availability(lane, boxes) {
+            case Availability.available { ShippingDecision.offer_booking; }
+            case Availability.full { ShippingDecision.offer_waitlist; }
+            case Availability.unavailable { ShippingDecision.retry_later; }
+        };
+    }
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "idiom",
+  "id": "OI-061",
+  "title": "Behavioral Testing",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-009",
+    "OI-013",
+    "OI-014",
+    "OI-033",
+    "OI-036",
+    "OI-038",
+    "OI-055",
+    "OI-060",
+    "OI-064",
+    "OI-065"
+  ]
+}

@@ -1,0 +1,17 @@
+module behavioral_testing/public_contract;
+
+test "ordinary shipment carries the quoted charge" {
+    let quote = DeliveryQuote(shipping: 400, free_at: 5000, max_grams: 2000);
+    test.is(quote.shipping_for(1200, 2500), ShippingDecision.covered(400));
+}
+
+test "weight limit is inclusive and free shipping starts at the threshold" {
+    let quote = DeliveryQuote(shipping: 400, free_at: 5000, max_grams: 2000);
+    test.is(quote.shipping_for(2000, 4999), ShippingDecision.covered(400));
+    test.is(quote.shipping_for(2000, 5000), ShippingDecision.covered(0));
+}
+
+test "overweight shipment is not covered even at the free threshold" {
+    let quote = DeliveryQuote(shipping: 400, free_at: 5000, max_grams: 2000);
+    test.is(quote.shipping_for(2001, 5000), ShippingDecision.not_covered);
+}

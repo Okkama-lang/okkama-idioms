@@ -1,0 +1,318 @@
+{
+  "EX-0166": {
+    "dir": "public-contract",
+    "variants": [
+      "main.ok"
+    ],
+    "tests": [
+      "ordinary shipment carries the quoted charge",
+      "weight limit is inclusive and free shipping starts at the threshold",
+      "overweight shipment is not covered even at the free threshold"
+    ],
+    "controls": [
+      {
+        "id": "exclude-weight-limit",
+        "source": "main.ok",
+        "replace": [
+          "if grams > max_grams",
+          "if grams >= max_grams"
+        ],
+        "failures": {
+          "weight limit is inclusive and free shipping starts at the threshold": [
+            "expected ShippingDecision.covered(400), got ShippingDecision.not_covered",
+            "expected ShippingDecision.covered(0), got ShippingDecision.not_covered"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0167": {
+    "dir": "hidden-actions",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "base tariff is charged for the first two hours",
+      "extended hours use the lower rate",
+      "negative duration is refused"
+    ],
+    "controls": [
+      {
+        "id": "shift-rate-break",
+        "source": "after.ok",
+        "replace": [
+          "        2;",
+          "        3;"
+        ],
+        "failures": {
+          "extended hours use the lower rate": [
+            "expected 675, got 750",
+            "expected 1025, got 1100"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0168": {
+    "dir": "hidden-objects",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "group may exactly meet either admission limit",
+      "a group that fits can still lack supervision",
+      "seating refusal takes precedence",
+      "invalid group is not an admission decision",
+      "invalid capacity cannot construct a workshop"
+    ],
+    "controls": [
+      {
+        "id": "overstate-supervisor-capacity",
+        "source": "before.ok",
+        "replace": [
+          "participants <= supervisors * 4;",
+          "participants <= supervisors * 5;"
+        ],
+        "failures": {
+          "a group that fits can still lack supervision": [
+            "expected needs_supervision, got admitted"
+          ]
+        }
+      },
+      {
+        "id": "admit-zero-capacity",
+        "source": "before.ok",
+        "replace": [
+          "confirm seats > 0",
+          "confirm seats >= 0"
+        ],
+        "failures": {
+          "invalid capacity cannot construct a workshop": [
+            "Panic: test.throws: the block did not throw AdmissionError"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0169": {
+    "dir": "representation-independence",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "an empty shipment has no booked capacity",
+      "rebooking one reference replaces its allocation without losing others",
+      "zero weight and a missing reference cannot reserve capacity"
+    ],
+    "controls": [
+      {
+        "id": "duplicate-allocation",
+        "source": "before.ok",
+        "replace": [
+          "^allocations = remaining +",
+          "^allocations = allocations +"
+        ],
+        "failures": {
+          "rebooking one reference replaces its allocation without losing others": [
+            "expected 14, got 21",
+            "expected 14, got 24"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0170": {
+    "dir": "construction-and-failure",
+    "variants": [
+      "main.ok"
+    ],
+    "tests": [
+      "a published fare prices one traveler and the full party",
+      "invalid published tariffs fail at construction",
+      "a refused request is not a successful quotation"
+    ],
+    "controls": [
+      {
+        "id": "admit-oversize-party",
+        "source": "main.ok",
+        "replace": [
+          "travelers <= party_limit else",
+          "travelers <= party_limit + 1 else"
+        ],
+        "failures": {
+          "a refused request is not a successful quotation": [
+            "Panic: test.throws: the block did not throw FareFailure"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0171": {
+    "dir": "successors",
+    "variants": [
+      "main.ok"
+    ],
+    "tests": [
+      "an extension changes only the successor admission window",
+      "extension cannot shorten a booking or exceed the stay limit",
+      "reversed terms cannot create a parking reservation"
+    ],
+    "controls": [
+      {
+        "id": "shorten-successor",
+        "source": "main.ok",
+        "replace": [
+          "^departure = until;",
+          "^departure = until - 1;"
+        ],
+        "failures": {
+          "an extension changes only the successor admission window": [
+            "expected true, got false"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0172": {
+    "dir": "real-collaborators",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "quotes mileage and weight together",
+      "accepts both limits inclusively",
+      "reports the route refusal first when both limits fail"
+    ],
+    "controls": [
+      {
+        "id": "omit-weight-surcharge",
+        "source": "after.ok",
+        "replace": [
+          "if kilograms <= 3 { 0; } else { 200; }",
+          "if kilograms <= 3 { 0; } else { 0; }"
+        ],
+        "failures": {
+          "quotes mileage and weight together": [
+            "expected Offer.quoted(700), got Offer.quoted(500)"
+          ],
+          "accepts both limits inclusively": [
+            "expected Offer.quoted(1500), got Offer.quoted(1300)"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0173": {
+    "dir": "semantic-fakes",
+    "variants": [
+      "main.ok"
+    ],
+    "tests": [
+      "offers booking when the carrier has room",
+      "known capacity refusal offers a waitlist",
+      "outage asks for retry rather than waitlisting"
+    ],
+    "controls": [
+      {
+        "id": "confuse-outage-and-refusal",
+        "source": "main.ok",
+        "replace": [
+          "case Availability.unavailable { ShippingDecision.retry_later; }",
+          "case Availability.unavailable { ShippingDecision.offer_waitlist; }"
+        ],
+        "failures": {
+          "outage asks for retry rather than waitlisting": [
+            "expected retry_later, got offer_waitlist"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0174": {
+    "dir": "observable-effects",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "a successful booking is visible to dispatch",
+      "a repeated reference cannot replace its existing destination",
+      "an invalid reference leaves no dispatch assignment"
+    ],
+    "controls": [
+      {
+        "id": "omit-economy-dispatch",
+        "source": "after.ok",
+        "replace": [
+          "reservations.replace(current + [reference: route]);",
+          "if route != \"consolidation\" { reservations.replace(current + [reference: route]); }"
+        ],
+        "failures": {
+          "a successful booking is visible to dispatch": [
+            "expected Maybe.some(\"consolidation\"), got Maybe.none"
+          ]
+        }
+      }
+    ]
+  },
+  "EX-0175": {
+    "dir": "unchanged-suite",
+    "variants": [
+      "before.ok",
+      "after.ok"
+    ],
+    "tests": [
+      "daytime price sheet",
+      "evening price sheet",
+      "zero and oversize loads are refused"
+    ],
+    "controls": [
+      {
+        "id": "misprice-largest-day-load",
+        "source": "after.ok",
+        "replace": [
+          "1060, 1240",
+          "1060, 1230"
+        ],
+        "failures": {
+          "daytime price sheet": [
+            "expected 1240, got 1230"
+          ]
+        }
+      },
+      {
+        "id": "erase-evening-surcharge",
+        "source": "before.ok",
+        "replace": [
+          "evening_extra = 260;",
+          "evening_extra = 0;"
+        ],
+        "failures": {
+          "evening price sheet": [
+            "expected 960, got 700",
+            "expected 1140, got 880",
+            "expected 1320, got 1060",
+            "expected 1500, got 1240"
+          ]
+        }
+      },
+      {
+        "id": "admit-empty-load",
+        "source": "before.ok",
+        "replace": [
+          "parcels >= 1",
+          "parcels >= 0"
+        ],
+        "failures": {
+          "zero and oversize loads are refused": [
+            "Panic: test.throws: the block did not throw QuoteFailure"
+          ]
+        }
+      }
+    ]
+  }
+}
