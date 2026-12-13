@@ -1,6 +1,7 @@
 missing order: true
 missing order remains absent: true
 missing order emitted no effects: true
+wrong order under a known key refused without overwrite: true
 before payment: true
 before payment released: true
 declined: true

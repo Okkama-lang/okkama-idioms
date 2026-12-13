@@ -7,3 +7,4 @@ negative:rejected:nonpositive
 after-rejection:70
 retry:accepted:0
 one-from-empty:rejected:insufficient
+negative opening rejected

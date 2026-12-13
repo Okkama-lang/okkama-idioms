@@ -33,5 +33,16 @@ main() is int {
     } catch AccountingFailure.invalid_period {
         Stdout().writeln("reversed period: refused");
     };
+    let rejects_negative = (revenue is int, cash is int, refunds is int, stock is int, commission is int, operations is int) is bool {
+        try {
+            ClosingStatement(revenue: revenue, cash: cash, refunds: refunds,
+                             stock: stock, commission: commission, operations: operations);
+            false;
+        } catch AccountingFailure.negative_observation { true; };
+    };
+    Stdout().writeln("negative closing component refused in every category: ",
+        rejects_negative(-1, 0, 0, 0, 0, 0) && rejects_negative(0, -1, 0, 0, 0, 0)
+        && rejects_negative(0, 0, -1, 0, 0, 0) && rejects_negative(0, 0, 0, -1, 0, 0)
+        && rejects_negative(0, 0, 0, 0, -1, 0) && rejects_negative(0, 0, 0, 0, 0, -1));
     0;
 }

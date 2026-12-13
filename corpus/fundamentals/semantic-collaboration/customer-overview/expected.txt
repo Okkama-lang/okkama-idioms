@@ -2,3 +2,7 @@ before: orders 1 received 120 due 30 points 0 / review balance
 later: orders 1 received 120 due 0 points 0 / clear
 earlier retained: orders 1 received 120 due 30 points 0 / review balance
 independent missing observations: orders 0 received 40 due unavailable points unavailable / unknown
+negative order count refused: true
+negative receipts refused: true
+negative outstanding amount refused: true
+negative points refused: true

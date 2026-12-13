@@ -6,7 +6,7 @@ import "fs/error" take FileError;
 import "fs/file" take File;
 import "fs/path" take Path;
 
-enum NotesError is Error = (invalid_pickup, unavailable);
+enum NotesError is Error = (invalid_pickup, unavailable(cause is FileError));
 
 role PickupNotes {
     put(pickup is int, note is string) is void;
@@ -44,7 +44,7 @@ object DirectoryNotes does PickupNotes {
             File(path: root.child(pickup.string() + ".txt")).text().replace(note);
         }
         catch failure is FileError {
-            throw NotesError.unavailable;
+            throw NotesError.unavailable(failure);
         }
     }
 
@@ -60,13 +60,13 @@ object DirectoryNotes does PickupNotes {
                 Directory(path: root).existence();
             }
             catch failure is FileError {
-                throw NotesError.unavailable;
+                throw NotesError.unavailable(failure);
             };
-            confirm available else throw NotesError.unavailable;
+            confirm available else throw NotesError.unavailable(FileError.not_found(path));
             Maybe.none;
         }
         catch failure is FileError {
-            throw NotesError.unavailable;
+            throw NotesError.unavailable(failure);
         };
     }
 }

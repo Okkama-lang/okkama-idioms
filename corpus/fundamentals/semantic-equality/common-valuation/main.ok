@@ -3,7 +3,7 @@ module common_valuation;
 import "io/stdout" take Stdout;
 
 enum Currency = (usd, eur, gbp);
-enum ValuationFailure is Error = (invalid_balance, invalid_holding, invalid_policy);
+enum ValuationFailure is Error = (invalid_balance, invalid_holding, invalid_policy, invalid_amount);
 
 object DollarValuation {
     has cents is rat;
@@ -31,6 +31,7 @@ object DailyRates {
     }
 
     value_in_dollars(cents is int, currency is Currency) is Maybe<DollarValuation> {
+        confirm cents >= 0 else throw ValuationFailure.invalid_amount;
         match currency {
             case Currency.usd { Maybe.some(DollarValuation(cents: cents.rat(), day: day)); }
             case Currency.eur {
@@ -97,5 +98,14 @@ main() is int {
     let zero = Deposit(cents: 0, currency: Currency.usd).valued_using(day_three) else panic "zero USD is known";
     let zero_report = zero::Report;
     out.writeln("known zero remains valid: ", zero_report::usd_cents.string(), " USD cents");
+    let rejects_negative = (rates is DailyRates, currency is Currency) is bool {
+        try {
+            rates.value_in_dollars(-1, currency);
+            false;
+        } catch ValuationFailure.invalid_amount { true; };
+    };
+    out.writeln("negative amount refused regardless of quote availability: ",
+        rejects_negative(day_one, Currency.usd) && rejects_negative(day_one, Currency.eur)
+        && rejects_negative(day_three, Currency.eur) && rejects_negative(day_one, Currency.gbp));
     0;
 }

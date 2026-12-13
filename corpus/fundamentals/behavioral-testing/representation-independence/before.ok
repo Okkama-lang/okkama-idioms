@@ -5,7 +5,10 @@ enum AllocationFailure is Error = (blank_reference, invalid_weight);
 hidden object Allocation {
     has reference is string;
     has kilos is int;
-    Allocation(:reference, :kilos);
+    Allocation(:reference, :kilos) {
+        confirm reference != "" else throw AllocationFailure.blank_reference;
+        confirm kilos > 0 else throw AllocationFailure.invalid_weight;
+    }
     reserved_for(candidate is string) is bool { reference == candidate; }
     add_to(total is int) is int { total + kilos; }
 }
@@ -15,8 +18,6 @@ object ShipmentAllocations {
     ShipmentAllocations() { allocations = []; }
 
     reserve(reference is string, kilos is int) is ^ShipmentAllocations {
-        confirm reference != "" else throw AllocationFailure.blank_reference;
-        confirm kilos > 0 else throw AllocationFailure.invalid_weight;
         let remaining = allocations.filter() -> entry { !entry.reserved_for(reference); };
         ^allocations = remaining + [Allocation(reference: reference, kilos: kilos)];
     }

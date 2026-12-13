@@ -4,31 +4,36 @@ import "io/stdout" take Stdout;
 
 enum PackageRejected is Error = (invalid_length, invalid_extension, already_comfort);
 
+hidden const STANDARD_NIGHTLY = 100;
+hidden const COMFORT_NIGHTLY = 130;
+
 object TravelPackage {
     has nights is int;
     has comfort is bool = false;
+    has quoted_total is int;
 
     TravelPackage(:nights) {
         confirm nights >= 1 && nights <= 7 else throw PackageRejected.invalid_length;
+        quoted_total = nights * STANDARD_NIGHTLY;
     }
 
     extended(extra is int) is ^TravelPackage {
         confirm extra > 0 && extra <= 7 - nights else throw PackageRejected.invalid_extension;
         ^nights = nights + extra;
+        let nightly = if comfort { COMFORT_NIGHTLY; } else { STANDARD_NIGHTLY; };
+        ^quoted_total = quoted_total + extra * nightly;
     }
 
     upgraded_hotel() is ^TravelPackage {
         confirm !comfort else throw PackageRejected.already_comfort;
         ^comfort = true;
+        ^quoted_total = nights * COMFORT_NIGHTLY;
     }
 
     cap Quote {
         length is int { nights; }
         hotel is string { if comfort { "comfort"; } else { "standard"; }; }
-        total is int {
-            let nightly = if comfort { 130; } else { 100; };
-            nights * nightly;
-        }
+        total is int { quoted_total; }
     }
 }
 

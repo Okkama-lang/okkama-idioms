@@ -57,6 +57,7 @@ object ReviewDesk {
 object PublicationDesk {
     PublicationDesk();
     release(bulletin is BulletinAccess) is string {
-        bulletin.publish();
+        try { bulletin.publish(); }
+        catch BulletinFailure.unsigned { "unsigned bulletin cannot publish"; };
     }
 }

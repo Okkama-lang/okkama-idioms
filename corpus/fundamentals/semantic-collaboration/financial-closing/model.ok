@@ -1,6 +1,6 @@
 module semantic_collaboration/closing;
 
-enum AccountingFailure is Error = (invalid_period, invalid_entry);
+enum AccountingFailure is Error = (invalid_period, invalid_entry, negative_observation);
 enum CostClass = (stock, commission, operations);
 
 object Period {
@@ -93,6 +93,9 @@ object ClosingStatement {
     has revenue, cash, refunds, stock, commission, operations is int;
     has profit is int;
     ClosingStatement(:revenue, :cash, :refunds, :stock, :commission, :operations) {
+        confirm revenue >= 0 && cash >= 0 && refunds >= 0
+            && stock >= 0 && commission >= 0 && operations >= 0
+            else throw AccountingFailure.negative_observation;
         profit = revenue - refunds - stock - commission - operations;
     }
 

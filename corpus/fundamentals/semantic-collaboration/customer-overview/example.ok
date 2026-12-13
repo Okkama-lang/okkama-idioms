@@ -40,5 +40,15 @@ main() is int {
     show("later", overview.materialize("ada")::Display);
     show("earlier retained", earlier::Display);
     show("independent missing observations", overview.materialize("bea")::Display);
+    let rejects_negative = (orders is int, received is int, due is int, points is int) is bool {
+        try {
+            Overview(open_count: orders, received: received, due: Maybe.some(due), points: Maybe.some(points));
+            false;
+        } catch InvalidFact.negative_observation { true; };
+    };
+    Stdout().writeln("negative order count refused: ", rejects_negative(-1, 0, 0, 0));
+    Stdout().writeln("negative receipts refused: ", rejects_negative(0, -1, 0, 0));
+    Stdout().writeln("negative outstanding amount refused: ", rejects_negative(0, 0, -1, 0));
+    Stdout().writeln("negative points refused: ", rejects_negative(0, 0, 0, -1));
     0;
 }

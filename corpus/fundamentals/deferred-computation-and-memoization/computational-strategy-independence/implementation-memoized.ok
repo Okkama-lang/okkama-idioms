@@ -2,20 +2,25 @@ module reconciliation_batch;
 
 enum InvalidBatch is Error = (no_entries);
 
-role BatchSummary {
-    net_change() is int;
-}
-
-object PostingBatch does BatchSummary {
+hidden object SignedPostings {
     has entries is @int;
-
-    PostingBatch(entries is @int) {
-        confirm entries.size() > 0 else throw InvalidBatch.no_entries;
-        self.entries = entries;
-    }
+    SignedPostings(:entries);
 
     net_change() is int {
         once let total = entries.reduce(0) -> sum, entry { sum + entry; };
         total;
+    }
+}
+
+object PostingBatch {
+    has postings is SignedPostings;
+
+    PostingBatch(entries is @int) {
+        confirm entries.size() > 0 else throw InvalidBatch.no_entries;
+        postings = SignedPostings(entries: entries);
+    }
+
+    cap Summary {
+        net_change is int { postings.net_change(); }
     }
 }

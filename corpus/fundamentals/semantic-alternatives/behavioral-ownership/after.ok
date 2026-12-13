@@ -34,27 +34,13 @@ object Subscription {
     }
 }
 
-object ReadingRoom {
-    ReadingRoom();
-
-    admits(subscription is Subscription, day is int) is bool {
-        subscription.permits_access(day);
-    }
-}
-
-object DownloadDesk {
-    DownloadDesk();
-
-    permits_download(subscription is Subscription, day is int) is bool {
-        subscription.permits_access(day);
-    }
-}
-
 object AccessCases {
     AccessCases();
 
     report(label is string, subscription is Subscription, day is int) is void {
-        Stdout().writeln(label, ": ", ReadingRoom().admits(subscription, day), "/", DownloadDesk().permits_download(subscription, day));
+        let reading_room = subscription.permits_access(day);
+        let download_desk = subscription.permits_access(day);
+        Stdout().writeln(label, ": ", reading_room, "/", download_desk);
     }
 }
 

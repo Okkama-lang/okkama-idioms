@@ -50,7 +50,9 @@ object InternalTransfer {
             await change.execution(write, DbInteger(debited::cents), DbText(source));
             await change.execution(write, DbInteger(credited::cents), DbText(destination));
         } catch failure is Error {
-            await change.rollback();
+            // Some statement failures end the transaction themselves. Do not
+            // replace that failure with a redundant rollback of an ended transaction.
+            if change.active() { await change.rollback(); }
             throw failure;
         };
         // A commit failure is not interchangeable with a failed statement and
@@ -97,5 +99,14 @@ async main() is int {
     };
     await transfer.move("a", "b", 2);
     await report.show(db, "next transaction");
+    // ROLLBACK, unlike ABORT, ends the transaction before returning the error.
+    await db.execution("CREATE TRIGGER abort_transfer BEFORE UPDATE ON accounts WHEN NEW.id = 'b' AND NEW.balance = 50 AND (SELECT balance FROM accounts WHERE id = 'a') = 50 BEGIN SELECT RAISE(ROLLBACK, 'transaction ended after debit'); END");
+    try {
+        await transfer.move("a", "b", 3);
+        Stdout().writeln("unexpected transfer");
+    } catch DbFailure.detailed(kind, _, _, message) {
+        confirm kind == DbFailureKind.constraint && message == "transaction ended after debit";
+        await report.show(db, "primary failure after automatic rollback");
+    };
     0;
 }

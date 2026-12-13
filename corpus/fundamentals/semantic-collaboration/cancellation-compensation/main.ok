@@ -6,7 +6,7 @@ import "io/stdout" take Stdout;
 enum Payment = (not_started, declined, unresolved, captured(receipt is string));
 enum PaymentFailure is Error = (missing_capture);
 enum RefundFailure is Error = (acknowledgement_lost);
-enum StoreFailure is Error = (order_missing, save_rejected);
+enum StoreFailure is Error = (order_missing, save_rejected, reference_mismatch);
 enum StockFailure is Error = (reservation_missing);
 enum Outcome = (cancelled, order_missing, payment_unknown, refund_unknown, save_rejected);
 
@@ -16,6 +16,7 @@ object Order {
     Order(:reference) { confirm reference != ""; }
 
     payment_reference() is string { reference; }
+    identifies(candidate is string) is bool { candidate == reference; }
     is_cancelled() is bool { closed; }
     cancel() is ^Order {
         confirm !closed;
@@ -46,6 +47,7 @@ role OrderStorage {
         save(reference is string, order is Order) is void {
             let known = stored.value();
             confirm known.has(reference) else throw StoreFailure.order_missing;
+            confirm order.identifies(reference) else throw StoreFailure.reference_mismatch;
             if reference == "save-rejected" && fail_next_save.value() {
                 fail_next_save.replace(false);
                 throw StoreFailure.save_rejected;
@@ -157,6 +159,13 @@ main() is int {
         false;
     } catch StoreFailure.order_missing { true; });
     out.writeln("missing order emitted no effects: ", stock.release_effects() == 0 && refunds.refund_effects() == 0);
+    let mismatched_save = try {
+        orders.save("save-rejected", previous.cancel());
+        false;
+    } catch StoreFailure.reference_mismatch { true; };
+    let unchanged = orders.load("save-rejected");
+    out.writeln("wrong order under a known key refused without overwrite: ",
+        mismatched_save && unchanged.identifies("save-rejected") && !unchanged.is_cancelled());
     out.writeln("before payment: ", cancellation.cancel("unpaid") == Outcome.cancelled);
     out.writeln("before payment released: ", !stock.reserved("unpaid"));
     out.writeln("declined: ", cancellation.cancel("declined") == Outcome.cancelled);

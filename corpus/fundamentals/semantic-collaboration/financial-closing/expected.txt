@@ -3,3 +3,4 @@ second: revenue 0 cash 100 refunds 30 stock 0 commission 5 operations 20 profit 
 combined: revenue 125 cash 100 refunds 30 stock 40 commission 5 operations 20 profit 30
 empty: revenue 0 cash 0 refunds 0 stock 0 commission 0 operations 0 profit 0
 reversed period: refused
+negative closing component refused in every category: true

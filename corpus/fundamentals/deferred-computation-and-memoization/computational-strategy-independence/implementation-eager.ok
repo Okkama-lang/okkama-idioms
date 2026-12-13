@@ -2,11 +2,7 @@ module reconciliation_batch;
 
 enum InvalidBatch is Error = (no_entries);
 
-role BatchSummary {
-    net_change() is int;
-}
-
-object PostingBatch does BatchSummary {
+object PostingBatch {
     has net is int;
 
     PostingBatch(entries is @int) {
@@ -14,7 +10,9 @@ object PostingBatch does BatchSummary {
         net = entries.reduce(0) -> sum, entry { sum + entry; };
     }
 
-    net_change() is int {
-        net;
+    cap Summary {
+        net_change is int {
+            net;
+        }
     }
 }

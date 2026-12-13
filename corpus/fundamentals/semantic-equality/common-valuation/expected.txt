@@ -6,3 +6,4 @@ same fixed amount across days is not the same dated valuation: true
 missing rate yields no valuation: true
 unsupported currency yields no valuation: true
 known zero remains valid: 0 USD cents
+negative amount refused regardless of quote availability: true

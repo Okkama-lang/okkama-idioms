@@ -1,0 +1,12 @@
+{
+  "kind": "approval",
+  "id": "DEC-0017",
+  "title": "Accept OI-033: Semantic Equality",
+  "revision": "1",
+  "references": [],
+  "subject": "OI-033",
+  "subject_revision": "1",
+  "outcome": "approved",
+  "author": "shootnix",
+  "evidence": "https://github.com/Okkama-lang/okkama-idioms/blob/51cf96e91fcf25962cf87f127c3e9b5f4a6bc814/decisions/DEC-0017.md"
+}

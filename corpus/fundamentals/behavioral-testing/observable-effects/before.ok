@@ -3,7 +3,7 @@ module behavioral_testing/observable_effects;
 import "async/atomic" take Atomic;
 
 enum DeliveryService = (next_day, economy);
-enum DispatchFailure is Error = (already_booked, invalid_reference);
+enum DispatchFailure is Error = (already_booked, invalid_reference, invalid_destination);
 
 object BookingRegister {
     has reservations is Atomic<%string:string> = Atomic([:]);
@@ -11,6 +11,7 @@ object BookingRegister {
 
     record(reference is string, route is string) is void {
         confirm reference != "" else throw DispatchFailure.invalid_reference;
+        confirm route != "" else throw DispatchFailure.invalid_destination;
         let current = reservations.value();
         confirm !current.has(reference) else throw DispatchFailure.already_booked;
         reservations.replace(current + [reference: route]);

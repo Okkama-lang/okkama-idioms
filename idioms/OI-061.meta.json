@@ -2,7 +2,7 @@
   "kind": "idiom",
   "id": "OI-061",
   "title": "Behavioral Testing",
-  "status": "proposed",
+  "status": "approved",
   "revision": "1",
   "references": [
     "OI-001",
@@ -18,5 +18,6 @@
     "OI-060",
     "OI-064",
     "OI-065"
-  ]
+  ],
+  "decision": "DEC-0018"
 }
