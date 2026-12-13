@@ -39,3 +39,22 @@ The reviewer independently built eight disposable semantic controls. Each was re
 | EX-0115 | Treat an unclassified gateway reply as a definitive decline |
 
 **Verdict:** no blockers for author review on that revision. This is not author acceptance or canonical certification.
+
+## Author review corrections (PR #35)
+
+The correction changes only EX-0105, EX-0106, EX-0107, EX-0110, EX-0111, and EX-0115 plus their replay/evidence. The OI-065 text and all ten accepted scenarios are byte-for-byte unchanged. The EX-0115 shared consumer and oracle are also unchanged. OI-IR-14 above applies to the earlier revision only.
+
+- **Contracts:** delivery, refund, payment and grant operations no longer expose test observations to their consumers. Hidden fixtures and the harness observe calls and effects separately; EX-0105 and EX-0107 retain their exact output oracles.
+- **Cancellation:** a missing reference stays missing. A definite save rejection after the refund and release leaves the stored order open. Resuming closes it with the same independently observed counts of three refund effects and five warehouse movements; replays do not create a second effect for the interrupted order.
+- **Derived values:** Overview derives attention from the supplied observations. ClosingStatement derives profit using the unchanged earnings, refund and cost policy. Both caps project established fields. Two exact compiler fixtures disallow specifying a contradictory derived field; the same calls with the forged argument dropped are legal.
+- **Contribution:** SalesReceipt establishes the 25-cent cost adjustment. The cap only exposes the result; the original and refactored programs still produce the same output using the same physical consumer.
+
+The full pinned matrix passed: 18 source checks, 18 builds, 18 bytecode checks, 72 functional replays (88 exact-output executions), and 3 exact compiler rejections, including the unchanged EX-0104 fixture. Catalogue validation checked 139 records and 7 templates; all 10 validation tests passed.
+
+### Independent follow-up OI-IR-15
+
+Reviewer: `collab_review`, not an implementer. Exact reviewed source: `81ddb4d21df0865b0e00e225914e521042187cf0`. In a fresh Git archive the reviewer reproduced the complete matrix, all three diagnostics, catalogue validation, ten unit tests and whitespace check. The reviewer checked the diff against the pre-correction PR head `009e5b9fa7d20afdcdb32f1818371606064b7cee`, including the unchanged normative files and ten accepted scenarios. Removing only the forged named argument from each new rejection specimen allowed that constructor call to compile.
+
+Eight compiling scratch changes were caught in all four runtime routes: an extra carrier creation returning the same waybill; a duplicate refund with the same success result; a duplicate warehouse movement without changing final reservation state; a duplicate debit; a duplicate grant; flagging a settled balance; calculating profit from cash rather than revenue; and using the wrong contribution cost. This checks that the oracles still detect duplicated effects even where the public result is unchanged. None of the altered sources is included.
+
+**Verdict:** no blockers for final author review. This follow-up records evidence only. The cancellation fixture verifies sequential continuation after a known pre-write rejection, not unknown-commit recovery or atomicity across resources.
