@@ -44,3 +44,31 @@ No compiler, stable-release, canonical, or enforcement gate is changed.
   catalogue disposition, not a new normative record or corpus.
 - No Linux, stable 0.8, application-panic interception, concurrent dispatch,
   or external carrier integration verification is claimed.
+
+## Independent review OI-IR-24
+
+Reviewer: `collab_review`, not an implementer. Reviewed source revision:
+`5ad6a79c2a2992baf9b6856a4e177a3ed62f4caa`. From a fresh Git archive,
+the reviewer reproduced 29 source/build/bytecode checks, 116 native suite
+runs (64 positive and 52 intentionally negative), 380 named outcomes, the
+ordinary-versus-test entry-point probe, all six shared-source hashes,
+catalogue validation and all ten validation tests. This follow-up records
+review evidence only.
+
+- EX-0174: the initial comparison included a redundant duplicate read/check
+  in the desk. Both corrected versions leave the uniqueness rule at the
+  register's write boundary. The desk uses a read-after-write receipt in one
+  version and a receipt from the write in the other. The unchanged native
+  suite checks both a receipt and the independent dispatch destination. A
+  missing write fails despite a plausible receipt; an independent compiling
+  control with a real write but a wrong receipt failed the receipt assertions
+  in all four routes.
+- EX-0168: initial checks missed a weakened hidden seating invariant. The
+  revised shared suite checks a zero-seat workshop through public construction,
+  and a compiling control now fails on the missing typed refusal.
+- Additional independent compiling controls incorrectly reported an EX-0170
+  error payload and changed an EX-0171 successor's ticket identity. The
+  corresponding native tests detected both on all four routes.
+
+**Verdict:** no blockers for author review. This does not accept the idiom,
+promote the examples, or extend the pinned test evidence beyond its scope.
