@@ -36,3 +36,21 @@ Nine disposable wrong implementations compiled and passed bytecode verification.
 | EX-0165 | Collapse tied price keys and lose the viable purchase option |
 
 **Verdict:** no blockers for author review. Cases checked the single stock authority's scope, intentional snapshot and audit data, representation-only caps, and stable tie preservation of the pinned ordering API. This does not introduce a universal equality policy or certify canonical status.
+
+## Author review correction: inventory authority
+
+Only EX-0163's source, fixed oracle and explanation changed. The normative OI-033 text, all thirteen accepted cases, and the replay manifest are unchanged. OI-IR-22 remains tied to the earlier source revision.
+
+The old implementation gave a false identity match for independently backed inventories with the same warehouse and bin. The corrected address contains the logical stock-book authority as well as warehouse and bin. The two names resolve to separate, fixed SQLite databases in the provisioned fixture directory; callers cannot attach an arbitrary database to a name. Separately constructed handles for retail resolve to the same backing without comparing their instances or underlying connections. A receipt through one retail handle changes the shared stock from four to seven, while the previous snapshot stays four. The same warehouse and bin in wholesale has an equal initial observation but a different identity and stays at four, as do the separate warehouse and neighbouring retail bin.
+
+A separate read-only SQLite client reopened both database files after the program exited and verified all six rows. Retail north A-01 alone was seven; all other rows across both files remained four.
+
+Full pinned replay passed again: 17 source/build/bytecode checks, 56 exact positive executions, 12 behavioral counterexamples and 9 exact compiler rejections. Catalogue validation checked 7 templates and 198 records; all ten tests passed. The comparison scope is the application configured to use that fixture directory, not a cross-deployment identity or transactional snapshot guarantee.
+
+### Independent follow-up OI-IR-23
+
+Reviewer: `collab_review`, independent of implementation. Reviewed source: `5df81336b690f6e0a85822eac7d0f0aaedca0cc9`. A fresh Git archive reproduced the complete pinned matrix, validator, ten tests and whitespace checks. The diff changes only the EX-0163 explanation, source and oracle prior to this evidence-only commit.
+
+Two separate compiling controls failed the exact behavioral oracle in all four routes: omit only the inventory authority from the comparison, and retain the intended receipt but also change a sibling bin. The reviewer checked that independent retail handles share the actual database update, that the initial snapshot survives, and that equal coordinates in wholesale resolve to a different backing. No scratch changes are committed.
+
+**Verdict:** no blockers for final author review.
