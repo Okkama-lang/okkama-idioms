@@ -1,0 +1,3 @@
+NotesError: NotesError.unavailable
+Caused by:
+  FileError: FileError.not_found("missing-notes/12.txt")

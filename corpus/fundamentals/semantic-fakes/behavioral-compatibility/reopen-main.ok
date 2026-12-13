@@ -1,6 +1,5 @@
 module behavioral_compatibility;
 
-import "fs/error" take FileError;
 import "fs/temp" take TemporaryDirectory;
 import "io/stdout" take Stdout;
 
@@ -18,14 +17,7 @@ main() is int {
         reopened.lookup(12);
         "unexpected success";
     }
-    catch NotesError.unavailable(cause) {
-        let missing_expected_file = match cause {
-            case FileError.not_found(path) {
-                path == scratch.path().child("12.txt").string();
-            }
-            case _ { false; }
-        };
-        confirm missing_expected_file;
+    catch NotesError.unavailable {
         "unavailable, not a miss";
     };
     Stdout().writeln("lost directory: ", lost_directory);

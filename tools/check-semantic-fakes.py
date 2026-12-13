@@ -13,9 +13,13 @@ ROOT = Path(__file__).resolve().parents[1] / "corpus/fundamentals/semantic-fakes
 CASES = json.loads((ROOT / "replay.json").read_text())["cases"]
 
 
+def capture(command, cwd, env):
+    return subprocess.run([str(x) for x in command], cwd=cwd, env=env,
+                          capture_output=True, timeout=60, check=False)
+
+
 def run(command, cwd, env):
-    result = subprocess.run([str(x) for x in command], cwd=cwd, env=env,
-                            capture_output=True, timeout=60, check=False)
+    result = capture(command, cwd, env)
     if result.returncode or result.stderr:
         raise SystemExit(f"{command}: exit {result.returncode}\n"
                          + (result.stdout + result.stderr).decode(errors="replace"))
@@ -32,6 +36,16 @@ def require_stdout(actual, expected, label):
         raise SystemExit(f"{label}: stdout mismatch\n{diff or repr(actual)}")
 
 
+def require_diagnostic(result, expected, label):
+    lines = result.stderr.decode(errors="replace").splitlines()
+    cause = next((i for i, line in enumerate(lines) if line == "Caused by:"), len(lines))
+    # Compare the top error and its immediate cause, not mode-specific stack frames.
+    actual = lines[:1] + lines[cause:cause + 2]
+    if result.returncode != 1 or result.stdout or actual != expected:
+        raise SystemExit(f"{label}: expected causal diagnostic, exit {result.returncode}\n"
+                         + (result.stdout + result.stderr).decode(errors="replace"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("okkama", "sparrow", "stdlib"):
@@ -44,7 +58,7 @@ def main():
            if not k.startswith(("OKKAMA_", "SPARROW_CORE_"))}
     env.update(OKKAMA_STDLIB_DIR=str(std), LC_ALL="C")
     engines = (("JIT", env), ("interpreter", dict(env, SPARROW_CORE_INTERPRET="1")))
-    builds = positive = negative = 0
+    builds = positive = negative = diagnostics = 0
     with tempfile.TemporaryDirectory(prefix="oi-064-") as tmp:
         root = Path(tmp)
         print(run([compiler, "env"], root, env).decode().strip())
@@ -66,7 +80,9 @@ def main():
                 work = root / label.replace("/", "-")
                 work.mkdir()
                 paths = [case / source for source in item["sources"]]
-                oracle = (case / item["oracle"]).read_bytes()
+                diagnostic_path = item.get("diagnostic")
+                diagnostic = (case / diagnostic_path).read_text().splitlines() if diagnostic_path else None
+                oracle = (case / item["oracle"]).read_bytes() if diagnostic is None else b""
                 bad_path = item.get("known_wrong_stdout")
                 observed = (case / bad_path).read_bytes() if bad_path else oracle
                 if bad_path and observed == oracle:
@@ -84,6 +100,11 @@ def main():
                         # Isolate stores and other process-local artifacts per run.
                         run_dir = work / f"{engine}-{entry}"
                         run_dir.mkdir()
+                        if diagnostic is not None:
+                            require_diagnostic(capture(command, run_dir, engine_env), diagnostic,
+                                               f"{label}/{engine}/{entry}")
+                            diagnostics += 1
+                            continue
                         actual = run(command, run_dir, engine_env)
                         if bad_path and actual == oracle:
                             raise SystemExit(f"{label}/{engine}/{entry}: invalid fake escaped the oracle")
@@ -92,11 +113,12 @@ def main():
                             negative += 1
                         else:
                             positive += 1
-                verdict = "EXPECTED ORACLE FAILURE" if bad_path else "PASS"
+                verdict = ("EXPECTED CAUSAL DIAGNOSTIC" if diagnostic is not None else
+                           "EXPECTED ORACLE FAILURE" if bad_path else "PASS")
                 print(f"{verdict} {label} (source + bytecode; JIT + interpreter)")
     print(f"{builds} source checks, {builds} builds, {builds} bytecode checks; "
           f"{positive} positive executions, {negative} negative executions "
-          "rejected by the behavioral oracle")
+          f"rejected by the behavioral oracle, {diagnostics} causal diagnostics")
 
 
 if __name__ == "__main__":
