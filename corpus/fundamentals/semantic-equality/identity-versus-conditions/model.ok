@@ -1,0 +1,34 @@
+module subscription_obligations;
+
+enum Plan = (basic, team);
+enum SubscriptionFailure is Error = (invalid);
+
+object RenewalTerms {
+    has plan is Plan;
+    has cents is int;
+    RenewalTerms(:plan, :cents) {
+        confirm cents > 0 else throw SubscriptionFailure.invalid;
+    }
+
+    amount_for_next_cycle() is int { cents; }
+}
+
+object Subscription {
+    has account is string;
+    has terms is RenewalTerms;
+    Subscription(:account, :terms) {
+        confirm account != "" else throw SubscriptionFailure.invalid;
+    }
+
+    renews_for(account is string) is bool { self.account == account; }
+
+    same_subscription(other is Subscription) is bool { other.renews_for(account); }
+    matching_conditions(terms is RenewalTerms) is bool { self.terms == terms; }
+    matching_conditions(other is Subscription) is bool { other.matching_conditions(terms); }
+
+    revised(terms is RenewalTerms) is ^Subscription {
+        ^terms = terms;
+    }
+
+    renewal_amount() is int { terms.amount_for_next_cycle(); }
+}

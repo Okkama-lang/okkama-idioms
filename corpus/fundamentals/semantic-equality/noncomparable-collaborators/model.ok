@@ -1,0 +1,58 @@
+module semantic_equality/entry;
+
+enum Arrival = (admitted, closed, not_eligible);
+enum EntryFailure is Error = (invalid_identity, invalid_window);
+
+object Visitor {
+    has reference is string;
+    has dues_paid is bool;
+
+    Visitor(:reference, :dues_paid) {
+        confirm reference != "" else throw EntryFailure.invalid_identity;
+    }
+
+    is_current_member() is bool {
+        dues_paid;
+    }
+
+    matches_invitation(invitation is string) is bool {
+        reference == invitation;
+    }
+}
+
+role EntryPolicy {
+    permits(visitor is Visitor) is bool;
+}
+
+object MembersOnly does EntryPolicy {
+    MembersOnly();
+
+    permits(visitor is Visitor) is bool {
+        visitor.is_current_member();
+    }
+}
+
+object InvitedGuests does EntryPolicy {
+    has invitees is @string;
+    InvitedGuests(:invitees);
+
+    permits(visitor is Visitor) is bool {
+        invitees.any() -> invitation { visitor.matches_invitation(invitation); };
+    }
+}
+
+object Entrance {
+    has opens, closes is int;
+    has policy is EntryPolicy;
+
+    Entrance(:opens, :closes, :policy) {
+        confirm 0 <= opens && opens < closes && closes <= 1440 else throw EntryFailure.invalid_window;
+    }
+
+    admit(visitor is Visitor, minute is int) is Arrival {
+        if minute < opens || minute >= closes { return Arrival.closed; };
+        if policy.permits(visitor) { Arrival.admitted; } else { Arrival.not_eligible; };
+    }
+}
+
+enum EveningRoster = (policy_for_evening(policy is EntryPolicy), cancelled);

@@ -1,0 +1,20 @@
+module semantic_equality/transport;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let planned_distance = Distance(40);
+    let planned_duration = Duration(40);
+    let distance_status = (measured is Distance) is string {
+        if measured == planned_distance { "matches route distance"; } else { "review route distance"; };
+    };
+    let duration_status = (observed is Duration) is string {
+        if observed == planned_duration { "matches timetable"; } else { "review timetable"; };
+    };
+    out.writeln("40 km: ", distance_status(Distance(40)));
+    out.writeln("41 km: ", distance_status(Distance(41)));
+    out.writeln("40 minutes: ", duration_status(Duration(40)));
+    out.writeln("39 minutes: ", duration_status(Duration(39)));
+    0;
+}

@@ -1,0 +1,1 @@
+reject-containing-adt.ok:8:23: semantic error: Cannot compare EveningRoster and EveningRoster: EveningRoster.policy_for_evening(policy) → EntryPolicy is a role

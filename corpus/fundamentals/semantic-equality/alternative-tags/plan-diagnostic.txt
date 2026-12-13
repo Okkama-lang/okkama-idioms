@@ -1,0 +1,1 @@
+reject-plan.ok:8:5: semantic error: Cannot compare Plan and Plan: Plan.rerouted(handling) → Handling is a role

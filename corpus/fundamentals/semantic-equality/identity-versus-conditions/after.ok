@@ -1,0 +1,22 @@
+module subscription_obligations;
+
+object RenewalBatch {
+    has queued is @Subscription = [];
+    RenewalBatch();
+
+    reconciled(subscription is Subscription) is ^RenewalBatch {
+        let others = queued.filter() -> entry { !entry.same_subscription(subscription); };
+        ^queued = others + [subscription];
+    }
+
+    due_for(account is string) is int {
+        queued.reduce(0) -> cents, entry {
+            if entry.renews_for(account) { cents + entry.renewal_amount(); }
+            else { cents; };
+        };
+    }
+
+    total_due() is int {
+        queued.reduce(0) -> cents, entry { cents + entry.renewal_amount(); };
+    }
+}

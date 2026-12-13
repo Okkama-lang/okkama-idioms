@@ -1,0 +1,16 @@
+module semantic_equality/clearances;
+
+enum Unit = (millimeters, centimeters);
+enum ClearanceError is Error = (negative_magnitude);
+
+object Clearance {
+    has millimeters is rat;
+
+    Clearance(magnitude is rat, unit is Unit) {
+        confirm magnitude >= 0.rat() else throw ClearanceError.negative_magnitude;
+        self.millimeters = match unit {
+            case Unit.millimeters { magnitude; }
+            case Unit.centimeters { magnitude * 10.rat(); }
+        };
+    }
+}

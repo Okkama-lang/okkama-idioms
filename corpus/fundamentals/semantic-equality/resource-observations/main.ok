@@ -1,0 +1,147 @@
+module semantic_equality/scoped_stock;
+
+import "db/sqlite" take SqliteConnection, SqliteDatabase, SqliteOptions;
+import "db/value" take DbInteger, DbText;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum StockFailure is Error = (unknown_bin, invalid_quantity);
+enum InventoryAuthority = (retail, wholesale);
+
+object StockCount {
+    has units is int;
+    StockCount(:units) {
+        confirm units >= 0 else throw StockFailure.invalid_quantity;
+    }
+    cap Report {
+        units is int { units; }
+    }
+}
+
+hidden object Inventory {
+    has authority is InventoryAuthority;
+    Inventory(:authority);
+
+    // This application's fixed inventory directory: a named stock book
+    // always opens its own database. No caller can inject another backing.
+    hidden async open() is SqliteConnection {
+        let filename = match authority {
+            case InventoryAuthority.retail { "retail-inventory.sqlite"; }
+            case InventoryAuthority.wholesale { "wholesale-inventory.sqlite"; }
+        };
+        await SqliteDatabase(path: Path(filename), options: SqliteOptions()).connection();
+    }
+
+    // Startup provisioning for the isolated fixture, not a bin operation.
+    async establish() is void {
+        let db = await self.open();
+        defer db.close();
+        await db.execution("CREATE TABLE stock (warehouse TEXT, bin TEXT, units INTEGER NOT NULL CHECK (units >= 0 AND typeof(units) = 'integer'), PRIMARY KEY (warehouse, bin))");
+        await db.execution("INSERT INTO stock VALUES ('north','A-01',4), ('north','A-02',4), ('south','A-01',4)");
+    }
+
+    async bin(warehouse is string, code is string) is Bin {
+        await self.observe(warehouse, code);
+        Bin(authority: authority, warehouse: warehouse, code: code);
+    }
+
+    async observe(warehouse is string, code is string) is StockCount {
+        let db = await self.open();
+        defer db.close();
+        let rows = await db.query("SELECT units FROM stock WHERE warehouse = ? AND bin = ?",
+            DbText(warehouse), DbText(code)).all(1);
+        confirm rows.size() == 1 else throw StockFailure.unknown_bin;
+        StockCount(units: rows[0].int("units"));
+    }
+
+    async receive(warehouse is string, code is string, units is int) is void {
+        confirm units > 0 else throw StockFailure.invalid_quantity;
+        let db = await self.open();
+        defer db.close();
+        let result = await db.execution("UPDATE stock SET units = units + ? WHERE warehouse = ? AND bin = ?",
+            DbInteger(units), DbText(warehouse), DbText(code));
+        confirm result.affected_rows() == 1 else throw StockFailure.unknown_bin;
+    }
+}
+
+hidden object Bin {
+    has authority is InventoryAuthority;
+    has warehouse, code is string;
+    Bin(:authority, :warehouse, :code);
+
+    same_bin(other is Bin) is bool {
+        other.identifies(authority, warehouse, code);
+    }
+
+    identifies(owner is InventoryAuthority, site is string, local_code is string) is bool {
+        authority == owner && warehouse == site && code == local_code;
+    }
+
+    async stocktake() is StockCount {
+        await Inventory(authority: authority).observe(warehouse, code);
+    }
+
+    async receive(units is int) is void {
+        await Inventory(authority: authority).receive(warehouse, code, units);
+    }
+}
+
+async main() is int {
+    let retail = Inventory(authority: InventoryAuthority.retail);
+    let wholesale = Inventory(authority: InventoryAuthority.wholesale);
+    await retail.establish();
+    await wholesale.establish();
+
+    let first = await retail.bin("north", "A-01");
+    let second = await Inventory(authority: InventoryAuthority.retail).bin("north", "A-01");
+    let separate = await retail.bin("south", "A-01");
+    let neighbour = await retail.bin("north", "A-02");
+    let other_book = await wholesale.bin("north", "A-01");
+    let before = await first.stocktake();
+    let south_before = await separate.stocktake();
+    let wholesale_before = await other_book.stocktake();
+    let out = Stdout();
+
+    if first.same_bin(second) {
+        out.writeln("same north location: combine replenishment requests");
+    };
+    if !first.same_bin(separate) {
+        out.writeln("same code, separate warehouses: keep two replenishment requests");
+    };
+    if !first.same_bin(neighbour) {
+        out.writeln("same warehouse, separate bins: keep two replenishment requests");
+    };
+    if !first.same_bin(other_book) {
+        out.writeln("same warehouse and code, separate inventories: keep two replenishment requests");
+    };
+    if before == south_before {
+        out.writeln("before receipt: two bins have equal stock");
+    };
+    if before == wholesale_before {
+        out.writeln("before receipt: separate inventories have equal stock");
+    };
+
+    await second.receive(3);
+    let after = await first.stocktake();
+    let south_after = await separate.stocktake();
+    let wholesale_after = await other_book.stocktake();
+    if before != after {
+        let old = before::Report;
+        let current = after::Report;
+        out.writeln("same location changed: ", old::units, " to ", current::units);
+    };
+    if south_after == south_before {
+        let unchanged = south_after::Report;
+        out.writeln("other warehouse stays at ", unchanged::units);
+    };
+    if wholesale_after == wholesale_before {
+        let unchanged = wholesale_after::Report;
+        out.writeln("other inventory stays at ", unchanged::units);
+    };
+    let neighbour_after = await neighbour.stocktake();
+    out.writeln("other bin in same warehouse stays at ", neighbour_after::Report::units);
+    if after == (await second.stocktake()) {
+        out.writeln("both handles see the receipt");
+    };
+    0;
+}

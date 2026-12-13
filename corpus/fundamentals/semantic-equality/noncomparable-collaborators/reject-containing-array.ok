@@ -1,0 +1,10 @@
+module semantic_equality/entry;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let left is @EntryPolicy = [MembersOnly()];
+    let right is @EntryPolicy = [MembersOnly()];
+    Stdout().writeln((left == right).string());
+    0;
+}

@@ -1,0 +1,284 @@
+{
+  "cases": {
+    "EX-0152": [
+      "common-comparable-type",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "measurements.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-cross-type",
+          "sources": [
+            "measurements.ok",
+            "reject-cross-type.ok"
+          ],
+          "diagnostic": "reject-cross-type.txt"
+        }
+      ]
+    ],
+    "EX-0153": [
+      "composite-values",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0154": [
+      "canonical-representation",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "clearance.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0155": [
+      "preserved-representation",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "../canonical-representation/clearance.ok",
+            "gauge-reading.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-cap-comparison",
+          "sources": [
+            "../canonical-representation/clearance.ok",
+            "gauge-reading.ok",
+            "reject-cap-comparison.ok"
+          ],
+          "diagnostic": "reject-cap-comparison.txt"
+        }
+      ]
+    ],
+    "EX-0156": [
+      "common-valuation",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0157": [
+      "successor-identity",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0158": [
+      "identity-versus-conditions",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "model.ok",
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "model.ok",
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0159": [
+      "offer-equivalence",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0160": [
+      "role-results",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "model.ok",
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-role-equality",
+          "sources": [
+            "model.ok",
+            "reject-role-equality.ok"
+          ],
+          "diagnostic": "reject-role-equality.txt"
+        }
+      ]
+    ],
+    "EX-0161": [
+      "noncomparable-collaborators",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "model.ok",
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-containing-object",
+          "sources": [
+            "model.ok",
+            "reject-containing-object.ok"
+          ],
+          "diagnostic": "reject-containing-object.txt"
+        },
+        {
+          "name": "reject-containing-array",
+          "sources": [
+            "model.ok",
+            "reject-containing-array.ok"
+          ],
+          "diagnostic": "reject-containing-array.txt"
+        },
+        {
+          "name": "reject-containing-adt",
+          "sources": [
+            "model.ok",
+            "reject-containing-adt.ok"
+          ],
+          "diagnostic": "reject-containing-adt.txt"
+        }
+      ]
+    ],
+    "EX-0162": [
+      "alternative-tags",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "model.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-plan",
+          "sources": [
+            "model.ok",
+            "reject-plan.ok"
+          ],
+          "diagnostic": "plan-diagnostic.txt"
+        },
+        {
+          "name": "reject-explicit-role",
+          "sources": [
+            "model.ok",
+            "reject-explicit-role.ok"
+          ],
+          "diagnostic": "explicit-role-diagnostic.txt"
+        },
+        {
+          "name": "reject-bound-none",
+          "sources": [
+            "model.ok",
+            "reject-bound-none.ok"
+          ],
+          "diagnostic": "bound-none-diagnostic.txt"
+        }
+      ]
+    ],
+    "EX-0163": [
+      "resource-observations",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0164": [
+      "collection-membership",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "observed-incorrect.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0165": [
+      "ordering-not-equality",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "observed-incorrect.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ]
+  }
+}

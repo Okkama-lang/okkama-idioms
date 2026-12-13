@@ -1,0 +1,49 @@
+module semantic_equality/dispatch;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let waiting = DispatchNotice.waiting;
+    let previous = DispatchNotice.sent("W-12");
+    let duplicate = DispatchNotice.sent("W-12");
+    let amended = DispatchNotice.sent("W-34");
+
+    if waiting == DispatchNotice.waiting {
+        out.writeln("waiting: do not send notice");
+    };
+    if amended != DispatchNotice.sent("W-12") {
+        out.writeln("explicit sent payload: old tracking code does not match");
+    };
+    match amended {
+        case DispatchNotice.sent(_) { out.writeln("sent tag: shipment has a tracking code"); }
+        case _ { panic "fixture shipment was not sent"; }
+    };
+    if previous == duplicate {
+        out.writeln("same complete notice: suppress reissue");
+    };
+    if previous != amended {
+        match amended {
+            case DispatchNotice.sent(reference) { out.writeln("changed reference: reissue ", reference); }
+            case _ { panic "fixture has no amended shipment reference"; }
+        };
+    };
+
+    let north is Handling = SendToDepot(depot: "north");
+    let plan = Plan.rerouted(north);
+    if plan != Plan.waiting {
+        match plan {
+            case Plan.rerouted(handling) { out.writeln("rerouted variant: ", handling.instruction()); }
+            case Plan.waiting { panic "fixture has no routing plan"; }
+        };
+    };
+    let available is Maybe<Handling> = Maybe.some(north);
+    let absent is Maybe<Handling> = Maybe.none;
+    if available != Maybe.none {
+        out.writeln("handling is available");
+    };
+    if absent == Maybe<Handling>.none {
+        out.writeln("no handling: defer dispatch");
+    };
+    0;
+}

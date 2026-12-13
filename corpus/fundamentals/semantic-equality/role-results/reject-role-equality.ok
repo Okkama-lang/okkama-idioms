@@ -1,0 +1,10 @@
+module semantic_equality/quotes;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let flat is QuotingPostage = FlatPostage(fee: PostageQuote(cents: 1000));
+    let per_piece is QuotingPostage = PerParcelPostage(cents_per_parcel: 200);
+    Stdout().writeln((flat == per_piece).string());
+    0;
+}

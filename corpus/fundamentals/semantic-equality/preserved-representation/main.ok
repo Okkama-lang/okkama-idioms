@@ -1,0 +1,30 @@
+module semantic_equality/clearances;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let approved = Clearance(magnitude: rat(5, 4), unit: Unit.millimeters);
+    let first = GaugeReading(magnitude: rat(5, 4), unit: Unit.millimeters);
+    let second = GaugeReading(magnitude: rat(1, 8), unit: Unit.centimeters);
+    let reconstructed = GaugeReading(magnitude: rat(5, 4), unit: Unit.millimeters);
+    let nearby = GaugeReading(magnitude: rat(13, 10), unit: Unit.millimeters);
+
+    let tool_decision = (reading is GaugeReading) is string {
+        if reading.usable_at(approved) { "retain tool setting"; } else { "recalibrate"; };
+    };
+    let audit = (reading is GaugeReading::AuditLine) is string {
+        let unit = if reading::unit == Unit.millimeters { "mm"; } else { "cm"; };
+        reading::magnitude.string() + " " + unit;
+    };
+
+    out.writeln("mm reading: ", tool_decision(first));
+    out.writeln("cm reading: ", tool_decision(second));
+    out.writeln("nearby reading: ", tool_decision(nearby));
+    out.writeln("different reports structurally equal: ", first == second);
+    out.writeln("reconstructed report structurally equal: ", first == reconstructed);
+    out.writeln("audit entry A: ", audit(first::AuditLine));
+    out.writeln("audit entry B: ", audit(second::AuditLine));
+    out.writeln("audit entry C: ", audit(nearby::AuditLine));
+    0;
+}

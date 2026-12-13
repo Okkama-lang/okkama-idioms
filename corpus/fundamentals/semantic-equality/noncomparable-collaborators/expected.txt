@@ -1,0 +1,4 @@
+member on guest list at opening: admitted / admitted; same result
+guest without paid dues: not eligible / admitted; different results
+at closing boundary: closed / closed; same result
+cancelled evening: closed

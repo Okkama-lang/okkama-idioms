@@ -1,0 +1,1 @@
+reject-containing-array.ok:8:23: semantic error: Cannot compare @EntryPolicy and @EntryPolicy: @EntryPolicy → EntryPolicy is a role

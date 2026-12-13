@@ -1,0 +1,1 @@
+reject-cap-comparison.ok:6:8: semantic error: Cannot compare GaugeReading::AuditLine and GaugeReading::AuditLine: GaugeReading::AuditLine is a cap

@@ -1,0 +1,46 @@
+module semantic_equality/collections;
+
+import "io/stdout" take Stdout;
+
+enum DockFailure is Error = (no_free_dock);
+
+object DispatchOrder {
+    has number is string;
+    has crates is int;
+    DispatchOrder(:number, :crates) { confirm number != "" && crates > 0; }
+
+    add_crate() is ^DispatchOrder {
+        ^crates = crates + 1;
+    }
+
+    same_order(other is DispatchOrder) is bool {
+        other.matches_number(number);
+    }
+
+    matches_number(expected is string) is bool {
+        number == expected;
+    }
+}
+
+main() is int {
+    let a = DispatchOrder(number: "A", crates: 2);
+    let b = DispatchOrder(number: "B", crates: 2);
+    let c = DispatchOrder(number: "C", crates: 1);
+    let next_a = a.add_crate();
+    let initial = DockPlan(capacity: 3).book(a).book(b);
+    let out = Stdout();
+    out.writeln("exact A before update: ", initial.contains_snapshot(a));
+    out.writeln("exact revised A before update: ", initial.contains_snapshot(next_a));
+    out.writeln("logical A already booked: ", initial.has_order(next_a));
+    let revised = initial.book(next_a);
+    out.writeln("unused docks after revision: ", revised.available_docks().string());
+    out.writeln("stale A remains: ", revised.contains_snapshot(a));
+    out.writeln("revised A booked: ", revised.contains_snapshot(next_a));
+    out.writeln("B still booked: ", revised.contains_snapshot(b));
+    out.writeln("earlier plan unchanged: ", initial.contains_snapshot(a) && !initial.contains_snapshot(next_a));
+    out.writeln(try {
+        let expanded = revised.book(c);
+        if expanded.contains_snapshot(c) { "C allocated a dock"; } else { "C not allocated"; };
+    } catch DockFailure.no_free_dock { "C refused: no free docks"; });
+    0;
+}

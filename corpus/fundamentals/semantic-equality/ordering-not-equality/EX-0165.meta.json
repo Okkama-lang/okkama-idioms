@@ -1,0 +1,14 @@
+{
+  "kind": "example",
+  "id": "EX-0165",
+  "title": "Ordering Is Not Equality",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-033"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.9.0-dev",
+  "rules": []
+}

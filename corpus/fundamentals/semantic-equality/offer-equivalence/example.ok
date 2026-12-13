@@ -1,0 +1,97 @@
+module semantic_equality/offers;
+
+import "io/stdout" take Stdout;
+
+enum OfferFailure is Error = (invalid_terms);
+enum DeliveryMethod = (collection, doorstep);
+
+object DeliveryCommitment {
+    has method is DeliveryMethod;
+    has latest_day is int;
+
+    DeliveryCommitment(:method, :latest_day) {
+        confirm latest_day > 0 else throw OfferFailure.invalid_terms;
+    }
+
+    fulfils(original is DeliveryCommitment) is bool {
+        original.accepts_delivery(method, latest_day);
+    }
+
+    accepts_delivery(proposed_method is DeliveryMethod, proposed_limit is int) is bool {
+        method == proposed_method && proposed_limit > 0 && proposed_limit <= latest_day;
+    }
+}
+
+object Offer {
+    has cents is int;
+    has delivery is DeliveryCommitment;
+    has warranty_days is int;
+
+    Offer(:cents, :delivery, :warranty_days) {
+        confirm cents >= 0 && warranty_days >= 0 else throw OfferFailure.invalid_terms;
+    }
+
+    same_invoice_total(other is Offer) is bool {
+        other.same_invoice_total(cents);
+    }
+
+    same_delivery_commitment(other is Offer) is bool {
+        other.same_delivery_commitment(delivery);
+    }
+
+    permits_replacement(candidate is Offer) is bool {
+        candidate.satisfies(cents, delivery, warranty_days);
+    }
+
+    same_invoice_total(proposed is int) is bool {
+        cents == proposed;
+    }
+
+    same_delivery_commitment(proposed is DeliveryCommitment) is bool {
+        delivery == proposed;
+    }
+
+    satisfies(maximum_cents is int, required_delivery is DeliveryCommitment, minimum_warranty is int) is bool {
+        cents <= maximum_cents && delivery.fulfils(required_delivery) && warranty_days >= minimum_warranty;
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = Offer(
+        cents: 10000, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 5), warranty_days: 30
+    );
+    let rebuilt = Offer(
+        cents: 10000, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 5), warranty_days: 30
+    );
+    let changed_delivery = Offer(
+        cents: 10000, delivery: DeliveryCommitment(method: DeliveryMethod.collection, latest_day: 5), warranty_days: 30
+    );
+    let cheaper = Offer(
+        cents: 9500, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 5), warranty_days: 30
+    );
+    let later = Offer(
+        cents: 10000, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 6), warranty_days: 30
+    );
+    let weaker = Offer(
+        cents: 10000, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 5), warranty_days: 7
+    );
+    let improved = Offer(
+        cents: 9500, delivery: DeliveryCommitment(method: DeliveryMethod.doorstep, latest_day: 4), warranty_days: 60
+    );
+    let decisions = (name is string, agreed is Offer, proposed is Offer) is void {
+        let billing = if agreed.same_invoice_total(proposed) { "keep invoice"; } else { "revise invoice"; };
+        let receiving = if agreed.same_delivery_commitment(proposed) { "keep receiving plan"; } else { "review receiving plan"; };
+        let substitution = if agreed.permits_replacement(proposed) { "allow substitution"; } else { "refuse substitution"; };
+        let state = if agreed == proposed { "same terms"; } else { "different terms"; };
+        out.writeln(name, ": ", billing, " / ", receiving, " / ", substitution, " / ", state);
+    };
+    decisions("rebuilt", original, rebuilt);
+    decisions("collection at same price", original, changed_delivery);
+    decisions("discount at same delivery", original, cheaper);
+    decisions("later delivery deadline", original, later);
+    decisions("shorter warranty", original, weaker);
+    decisions("improved offer", original, improved);
+    decisions("reverse of improvement", improved, original);
+    0;
+}

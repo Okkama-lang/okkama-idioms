@@ -1,0 +1,5 @@
+reconstructed: use existing approval
+new amount: request new approval
+new currency: request new approval
+later arrival: request new approval
+no tracking: request new approval

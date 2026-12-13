@@ -1,0 +1,1 @@
+reject-role-equality.ok:8:23: semantic error: Cannot compare QuotingPostage and QuotingPostage: QuotingPostage is a role

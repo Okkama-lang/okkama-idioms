@@ -1,0 +1,37 @@
+module semantic_equality/entry;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let members = Entrance(opens: 600, closes: 720, policy: MembersOnly());
+    let evening = EveningRoster.policy_for_evening(InvitedGuests(invitees: ["ada", "bea"]));
+    let ada = Visitor(reference: "ada", dues_paid: true);
+    let bea = Visitor(reference: "bea", dues_paid: false);
+    let present = (result is Arrival) is string {
+        match result {
+            case Arrival.admitted { "admitted"; }
+            case Arrival.closed { "closed"; }
+            case Arrival.not_eligible { "not eligible"; }
+        };
+    };
+    let evening_arrival = (roster is EveningRoster, visitor is Visitor, minute is int) is Arrival {
+        match roster {
+            case EveningRoster.policy_for_evening(policy) {
+                Entrance(opens: 600, closes: 720, policy: policy).admit(visitor, minute);
+            }
+            case EveningRoster.cancelled { Arrival.closed; }
+        };
+    };
+    let compare_visits = (name is string, visitor is Visitor, minute is int) is void {
+        let first = members.admit(visitor, minute);
+        let second = evening_arrival(evening, visitor, minute);
+        let verdict = if first == second { "same result"; } else { "different results"; };
+        Stdout().writeln(name, ": ", present(first), " / ", present(second), "; ", verdict);
+    };
+
+    compare_visits("member on guest list at opening", ada, 600);
+    compare_visits("guest without paid dues", bea, 660);
+    compare_visits("at closing boundary", ada, 720);
+    Stdout().writeln("cancelled evening: ", present(evening_arrival(EveningRoster.cancelled, ada, 660)));
+    0;
+}

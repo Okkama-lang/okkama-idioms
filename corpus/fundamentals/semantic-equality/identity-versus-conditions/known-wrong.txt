@@ -1,0 +1,6 @@
+both initially offer matching renewal conditions: true
+different subscriptions: true
+changed conditions still describe Bea's subscription: true
+initial obligations: Alice 0, Bea 1000
+refreshed obligations: Alice 0, Bea 2500
+refreshed aggregate cents: 2500

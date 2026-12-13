@@ -1,0 +1,24 @@
+module semantic_equality/collections;
+
+// Allocates one dock per shipment order. Revisions reuse that order's dock.
+object DockPlan {
+    has capacity is int;
+    has bookings is @DispatchOrder = [];
+    DockPlan(:capacity) { confirm capacity > 0; }
+
+    contains_snapshot(order is DispatchOrder) is bool { bookings.contains(order); }
+    has_order(order is DispatchOrder) is bool {
+        for bookings -> booked {
+            if booked.same_order(order) { return true; }
+        }
+        false;
+    }
+    available_docks() is int { capacity - bookings.size(); }
+
+    book(order is DispatchOrder) is ^DockPlan {
+        // Incorrect: changed payload means structural membership cannot find its dock.
+        let other = bookings.filter() -> booked { booked != order; };
+        confirm other.size() < capacity else throw DockFailure.no_free_dock;
+        ^bookings = other + [order];
+    }
+}

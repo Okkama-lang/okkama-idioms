@@ -1,0 +1,9 @@
+structurally changed: true
+successor keeps identity: true
+independently restored state: true
+same serial at another merchant: false
+same merchant different serial: false
+predecessor still unready: true
+matching packing report: notify pickup
+other merchant report: hold
+other serial report: hold

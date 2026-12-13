@@ -32,6 +32,10 @@
 
 - [OI-029 — Semantic Absence](OI-029.md) · Accepted ([decision](../decisions/DEC-0011.md)).
 
+## Equality and Identity
+
+- [OI-033 — Semantic Equality](OI-033.md) · Proposed for author review; no approval decision recorded.
+
 ## Failure Semantics
 
 - [OI-036 — Semantic Failure](OI-036.md) · Accepted ([decision](../decisions/DEC-0012.md)).

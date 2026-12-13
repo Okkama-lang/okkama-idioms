@@ -1,0 +1,11 @@
+same north location: combine replenishment requests
+same code, separate warehouses: keep two replenishment requests
+same warehouse, separate bins: keep two replenishment requests
+same warehouse and code, separate inventories: keep two replenishment requests
+before receipt: two bins have equal stock
+before receipt: separate inventories have equal stock
+same location changed: 4 to 7
+other warehouse stays at 4
+other inventory stays at 4
+other bin in same warehouse stays at 4
+both handles see the receipt
