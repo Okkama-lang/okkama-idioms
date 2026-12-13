@@ -1,0 +1,35 @@
+module invalid_offer_and_invariant;
+
+enum OfferInput is Error = (invalid_quantity, invalid_unit_price);
+
+// Pricing terms may differ; any promotion must honor the supplied subtotal.
+role Promotion {
+    discount(subtotal is int) is int;
+}
+
+object FixedPromotion does Promotion {
+    has cents is int;
+    FixedPromotion(:cents) { confirm cents > 0; }
+
+    discount(subtotal is int) is int {
+        if cents <= subtotal { cents; } else { subtotal; };
+    }
+}
+
+object Offer {
+    has quantity, unit_cents is int;
+    has promotion is Promotion;
+
+    Offer(:quantity, :unit_cents, :promotion) {
+        confirm quantity > 0 else throw OfferInput.invalid_quantity;
+        confirm unit_cents > 0 else throw OfferInput.invalid_unit_price;
+    }
+
+    payable() is int {
+        let subtotal = quantity * unit_cents;
+        let discount = promotion.discount(subtotal);
+        confirm discount >= 0 && discount <= subtotal
+            else panic "offer pricing invariant: discount outside subtotal";
+        subtotal - discount;
+    }
+}

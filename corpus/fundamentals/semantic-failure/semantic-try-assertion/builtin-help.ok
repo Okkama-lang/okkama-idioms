@@ -1,0 +1,4 @@
+module semantic_failure/builtin_help;
+
+// The program ships the encoded help catalogue, not an operator-supplied file.
+const HELP_MANIFEST = "{\"commands\":[{\"name\":\"status\",\"description\":\"show the most recent report\"},{\"name\":\"refresh\",\"description\":\"request a current report\"}]}";

@@ -1,0 +1,84 @@
+module uncertain_charge;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ChargeFailure is Error = (invalid_request, definitively_refused, acknowledgement_lost, identity_conflict);
+enum ObservationFailure is Error = (unavailable);
+
+role PaymentGateway {
+    charge(reference is string, cents is int) is string;
+    settled(reference is string) is Maybe<int>;
+}
+
+hidden object GatewayFixture does PaymentGateway {
+    has ledger is Atomic<%string:int> = Atomic([:]);
+    has observed is Atomic<bool> = Atomic(true);
+    has cash is Atomic<int> = Atomic(0);
+    GatewayFixture();
+
+    charge(reference is string, cents is int) is string {
+        confirm reference != "" && cents > 0 else throw ChargeFailure.invalid_request;
+        let posting = ledger.value();
+        if posting.has(reference) {
+            confirm posting[reference] == cents else throw ChargeFailure.identity_conflict;
+            return "receipt:" + reference;
+        }
+        confirm reference != "refused" else throw ChargeFailure.definitively_refused;
+        ledger.replace(posting + [reference: cents]);
+        cash.replace(cash.value() + cents);
+        confirm reference != "uncertain" else throw ChargeFailure.acknowledgement_lost;
+        "receipt:" + reference;
+    }
+
+    settled(reference is string) is Maybe<int> {
+        confirm observed.value() else throw ObservationFailure.unavailable;
+        let posting = ledger.value();
+        if posting.has(reference) { Maybe.some(posting[reference]); } else { Maybe.none; };
+    }
+
+    allow_observation(available is bool) is void { observed.replace(available); }
+    applied_cents() is int { cash.value(); }
+}
+
+main() is int {
+    let fixture = GatewayFixture();
+    let gateway is PaymentGateway = fixture;
+    let out = Stdout();
+    out.writeln("definitive refusal: ", try {
+        gateway.charge("refused", 400);
+        false;
+    } catch ChargeFailure.definitively_refused { true; });
+    out.writeln("refusal confirmed not settled: ", match gateway.settled("refused") {
+        case Maybe.none { true; }
+        case _ { false; }
+    });
+    out.writeln("applied cents after refusal: ", fixture.applied_cents());
+
+    out.writeln("acknowledged success: ", gateway.charge("ordinary", 600));
+    out.writeln("applied cents after success: ", fixture.applied_cents());
+    out.writeln("no acknowledgement: ", try {
+        gateway.charge("uncertain", 400);
+        false;
+    } catch ChargeFailure.acknowledgement_lost { true; });
+    out.writeln("applied cents though response failed: ", fixture.applied_cents());
+
+    fixture.allow_observation(false);
+    out.writeln("unavailable observation is not missing: ", try {
+        gateway.settled("uncertain");
+        false;
+    } catch ObservationFailure.unavailable { true; });
+    out.writeln("applied cents while observation unavailable: ", fixture.applied_cents());
+    fixture.allow_observation(true);
+    out.writeln("confirmed settlement: ", match gateway.settled("uncertain") {
+        case Maybe.some(cents) { cents.string(); }
+        case Maybe.none { "missing"; }
+    });
+    out.writeln("same identity returns original receipt: ", gateway.charge("uncertain", 400));
+    out.writeln("different amount under same identity rejected: ", try {
+        gateway.charge("uncertain", 401);
+        false;
+    } catch ChargeFailure.identity_conflict { true; });
+    out.writeln("applied cents after replays: ", fixture.applied_cents());
+    0;
+}

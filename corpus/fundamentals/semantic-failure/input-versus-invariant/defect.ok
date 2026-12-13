@@ -1,0 +1,24 @@
+module invalid_offer_and_invariant;
+
+import "io/stdout" take Stdout;
+
+// A fixed-amount promotion implementation forgot the subtotal cap.
+object UncappedPromotion does Promotion {
+    has cents is int;
+    UncappedPromotion(:cents) { confirm cents > 0; }
+
+    discount(subtotal is int) is int { cents; }
+}
+
+main() is int {
+    let offer = Offer(quantity: 2, unit_cents: 200, promotion: UncappedPromotion(cents: 500));
+    let out = Stdout();
+    out.writeln("validated input; pricing now");
+    try {
+        out.writeln("payable: ", offer.payable());
+    } catch failure is Error {
+        out.writeln("caught typed error");
+    };
+    out.writeln("offer sent");
+    0;
+}

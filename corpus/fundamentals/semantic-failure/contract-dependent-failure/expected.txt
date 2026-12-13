@@ -1,0 +1,8 @@
+optional A: true
+optional B: true
+required issue failed for B
+optional smaller B: true
+issued A: 2
+second issue refused for A
+issued B: 1
+optional C after issue: true

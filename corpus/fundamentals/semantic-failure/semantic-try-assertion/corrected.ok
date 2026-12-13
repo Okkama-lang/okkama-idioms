@@ -1,0 +1,19 @@
+module semantic_failure/report_recovery;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    let remote = RemoteReports(available: false);
+    let last_seen = Report(at: 11, ready: 5);
+    out.writeln("request current report");
+    try {
+        let current = remote.latest()::Display;
+        out.writeln("current: hour ", current::at, ", ready ", current::ready);
+    } catch ReportFailure.unavailable {
+        let stale = last_seen::Display;
+        out.writeln("unavailable; last verified: hour ", stale::at, ", ready ", stale::ready);
+    };
+    out.writeln("continue operator session");
+    0;
+}

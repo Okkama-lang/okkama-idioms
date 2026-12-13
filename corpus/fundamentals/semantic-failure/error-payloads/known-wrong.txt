@@ -1,0 +1,5 @@
+unserved destination: cannot propose a correction from this refusal
+oversized load: cannot propose a correction from this refusal
+too early: cannot propose a correction from this refusal
+invalid quantity: correct quantity or day
+exact limits: departure quoted for day 3

@@ -1,0 +1,5 @@
+unconfirmed quote rejected
+requests after rejection ->
+valid order confirmed at 350
+all requests:
+B 350

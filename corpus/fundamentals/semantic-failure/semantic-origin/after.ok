@@ -1,0 +1,44 @@
+module semantic_failure/shipping;
+
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+
+object Estimate {
+    has zone is string;
+    has cents is int;
+    Estimate(:zone, :cents) { confirm cents > 0; }
+    cap Record {
+        zone is string { zone; }
+        cents is int { cents; }
+    }
+}
+
+object PrintQueue {
+    PrintQueue();
+    enqueue(estimate is Estimate) is void {
+        let view = estimate::Record;
+        let f = File(path: Path("labels.log"), mode: FileMode.appending);
+        defer f.close();
+        f.text().writeln(view::zone, " ", view::cents.string());
+    }
+}
+
+object TariffBook {
+    TariffBook();
+    amount(zone is string) is int {
+        confirm zone == "local" else throw TariffFailure.zone_missing(zone);
+        125;
+    }
+}
+
+object Shipping {
+    has tariffs is TariffBook;
+    has journal is EstimateJournal;
+    has queue is PrintQueue;
+    Shipping(:tariffs, :journal, :queue);
+    ship(zone is string) is void {
+        let estimate = Estimate(zone: zone, cents: tariffs.amount(zone));
+        journal.record(estimate);
+        queue.enqueue(estimate);
+    }
+}

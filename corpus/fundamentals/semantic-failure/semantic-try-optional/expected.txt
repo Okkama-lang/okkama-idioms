@@ -1,0 +1,7 @@
+label hint 42: 42
+label hint unknown: no numeric hint
+blank label hint: no numeric hint
+ren: queued
+jo: queued
+sam: hold for routing
+actual queue: 2; ren=locker; jo=usual address; sam=not queued

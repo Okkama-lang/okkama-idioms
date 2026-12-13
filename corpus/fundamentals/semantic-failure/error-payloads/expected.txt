@@ -1,0 +1,5 @@
+unserved destination: choose another destination
+oversized load: split 14 units into loads of at most 10
+too early: offer a later departure beginning on day 3
+invalid quantity: correct quantity or day
+exact limits: departure quoted for day 3

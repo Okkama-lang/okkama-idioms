@@ -1,0 +1,59 @@
+module semantic_failure/optional;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+import "strings/parse" take Number;
+
+enum DirectoryFailure is Error = (unavailable(customer is string));
+
+object ParcelLabel {
+    ParcelLabel();
+
+    optional_door(hint is string) is Maybe<int> {
+        // This caller requests a visual numeric hint, not input validation.
+        try? Number(hint).int();
+    }
+}
+
+object RouteDirectory {
+    has redirects is %string:string;
+    has unavailable is string;
+
+    RouteDirectory(:redirects, :unavailable);
+
+    redirect(customer is string) is Maybe<string> {
+        confirm customer != unavailable else throw DirectoryFailure.unavailable(customer);
+        if redirects.has(customer) { Maybe.some(redirects[customer]); } else { Maybe.none; };
+    }
+}
+
+main() is int {
+    let label = ParcelLabel();
+    let render = (hint is string) is string {
+        match label.optional_door(hint) {
+            case Maybe.some(number) { number.string(); }
+            case Maybe.none { "no numeric hint"; }
+        };
+    };
+    let out = Stdout();
+    out.writeln("label hint 42: ", render("42"));
+    out.writeln("label hint unknown: ", render("unknown"));
+    out.writeln("blank label hint: ", render(""));
+
+    let routes = RouteDirectory(redirects: ["ren": "locker", "sam": "alternate"], unavailable: "sam");
+    let queued is Atomic<%string:string> = Atomic([:]);
+    let dispatch = ParcelDispatch(routes: routes, queued: queued);
+    for ["ren", "jo", "sam"] -> customer {
+        try {
+            dispatch.queue(customer);
+            out.writeln(customer, ": queued");
+        } catch DirectoryFailure.unavailable(reference) {
+            out.writeln(reference, ": hold for routing");
+        };
+    }
+    let actual = queued.value();
+    out.writeln("actual queue: ", actual.size().string(),
+                "; ren=", actual["ren"], "; jo=", actual["jo"],
+                "; sam=", if actual.has("sam") { actual["sam"]; } else { "not queued"; });
+    0;
+}

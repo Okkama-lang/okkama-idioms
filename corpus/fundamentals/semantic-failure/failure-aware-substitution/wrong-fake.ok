@@ -1,0 +1,16 @@
+module semantic_failure/circulation;
+
+role LendingCatalog {
+    async offer(branch is Branch, code is string) is LendingOffer;
+
+    fake {
+        async offer(branch is Branch, code is string) is LendingOffer {
+            if branch == Branch.travelling { return LendingOffer.missing; };
+            match code {
+                case "A17" { LendingOffer.available("River Birds"); }
+                case "R09" { LendingOffer.reference_only("Regional Atlas"); }
+                case _ { LendingOffer.missing; }
+            };
+        }
+    }
+}

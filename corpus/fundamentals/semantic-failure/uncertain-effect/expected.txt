@@ -1,0 +1,13 @@
+definitive refusal: true
+refusal confirmed not settled: true
+applied cents after refusal: 0
+acknowledged success: receipt:ordinary
+applied cents after success: 600
+no acknowledgement: true
+applied cents though response failed: 1000
+unavailable observation is not missing: true
+applied cents while observation unavailable: 1000
+confirmed settlement: 400
+same identity returns original receipt: receipt:uncertain
+different amount under same identity rejected: true
+applied cents after replays: 1000

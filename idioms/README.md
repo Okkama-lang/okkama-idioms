@@ -32,6 +32,10 @@
 
 - [OI-029 — Semantic Absence](OI-029.md) · Accepted ([decision](../decisions/DEC-0011.md)).
 
+## Failure Semantics
+
+- [OI-036 — Semantic Failure](OI-036.md) · Proposed for author review; no approval decision recorded.
+
 ## Effects and Resource Ownership
 
 - [OI-055 — Semantic Effect Boundaries](OI-055.md) · Proposed for author review; no approval decision recorded.

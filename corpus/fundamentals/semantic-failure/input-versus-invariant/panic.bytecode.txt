@@ -1,0 +1,4 @@
+Panic: offer pricing invariant: discount outside subtotal
+Stack trace (Sparrow, most recent call first):
+  at Offer.payable [f6 @16: panic r6]
+  at main [f2 @12: call r0, f6, [r5]]

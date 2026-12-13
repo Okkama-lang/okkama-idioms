@@ -1,0 +1,48 @@
+module semantic_failure/closure;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum BalanceFailure is Error = (unavailable(account is string), unknown_account(account is string));
+enum ClosureFailure is Error = (outstanding(amount is int));
+
+hidden object AccountClosure {
+    has obligations is Obligations;
+    has closed is Atomic<%string:bool>;
+
+    AccountClosure(:obligations, :closed);
+
+    close(account is string) is void {
+        let outstanding = obligations.amount_due(account);
+        confirm outstanding == 0 else throw ClosureFailure.outstanding(outstanding);
+        let current = closed.value();
+        closed.replace(current + [account: true]);
+    }
+}
+
+main() is int {
+    // The fixture can independently observe the closure effect.
+    let state is Atomic<%string:bool> = Atomic([:]);
+    let balances = Obligations(amounts: ["clear": 0, "debtor": 125, "offline": 90], disconnected: "offline");
+    let closure = AccountClosure(obligations: balances, closed: state);
+    let out = Stdout();
+    for ["clear", "debtor", "offline", "unknown"] -> account {
+        try {
+            closure.close(account);
+            out.writeln(account, ": approved");
+        } catch ClosureFailure.outstanding(amount) {
+            out.writeln(account, ": blocked by ", amount.string());
+        } catch BalanceFailure.unavailable(reference) {
+            out.writeln(reference, ": hold for balance check");
+        } catch BalanceFailure.unknown_account(reference) {
+            out.writeln(reference, ": no account to close");
+        };
+    }
+    let observed = state.value();
+    out.writeln("actual closures: ", observed.size().string(),
+                "; clear=", observed.has("clear").string(),
+                "; debtor=", observed.has("debtor").string(),
+                "; offline=", observed.has("offline").string(),
+                "; unknown=", observed.has("unknown").string());
+    0;
+}

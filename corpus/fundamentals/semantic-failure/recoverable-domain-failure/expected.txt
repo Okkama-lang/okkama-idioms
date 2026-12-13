@@ -1,0 +1,7 @@
+invalid amount: 0
+after invalid amount: 100
+requested 120, available 100
+predecessor after refusal: 100
+revised withdrawal leaves 0
+original still: 100
+separate ordinary withdrawal leaves 75

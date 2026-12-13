@@ -1,0 +1,17 @@
+module semantic_failure/builtin_help;
+
+import "io/stdout" take Stdout;
+import "json" take ParsedJson;
+
+main() is int {
+    let out = Stdout();
+    out.writeln("load packaged help");
+    let lines = try! (ParsedJson(HELP_MANIFEST).root().list("commands").map() -> command {
+        command.text("name") + ": " + command.text("description");
+    });
+    for lines -> line {
+        out.writeln(line);
+    }
+    out.writeln("help ready");
+    0;
+}

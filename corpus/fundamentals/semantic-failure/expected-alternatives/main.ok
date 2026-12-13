@@ -1,0 +1,51 @@
+module semantic_failure/reservations;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ReservationError is Error = (invalid_event, invalid_request);
+enum ReservationOutcome = (accepted(reference is int), insufficient_capacity, closed);
+
+object WorkshopReservations {
+    has seats, last_booking_day is int;
+    has orders is Atomic<@int>;
+
+    WorkshopReservations(:seats, :last_booking_day) {
+        confirm seats > 0 && last_booking_day > 0 else throw ReservationError.invalid_event;
+        self.orders = Atomic(@int());
+    }
+
+    request(day is int, seats is int) is ReservationOutcome {
+        confirm day > 0 && seats > 0 else throw ReservationError.invalid_request;
+        if day > last_booking_day { return ReservationOutcome.closed; }
+        let reservations = orders.value();
+        let sold = reservations.reduce(0) -> total, quantity { total + quantity; };
+        if seats > self.seats - sold { return ReservationOutcome.insufficient_capacity; }
+        orders.replace(reservations + [seats]);
+        ReservationOutcome.accepted(reservations.size() + 1);
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let describe = (result is ReservationOutcome) is string {
+        match result {
+            case ReservationOutcome.accepted(reference) { "accepted #" + reference.string(); }
+            case ReservationOutcome.insufficient_capacity { "insufficient capacity"; }
+            case ReservationOutcome.closed { "closed"; }
+        };
+    };
+    let reservations = WorkshopReservations(seats: 4, last_booking_day: 10);
+    out.writeln("first: ", describe(reservations.request(9, 2)));
+    out.writeln("closed while seats remain: ", describe(reservations.request(11, 1)));
+    out.writeln("too many on last day: ", describe(reservations.request(10, 3)));
+    out.writeln(try {
+        describe(reservations.request(10, 0));
+    } catch ReservationError.invalid_request { "zero seats: invalid request"; });
+    out.writeln("exact remainder: ", describe(reservations.request(10, 2)));
+    out.writeln("full: ", describe(reservations.request(10, 1)));
+    out.writeln("closed even when full: ", describe(reservations.request(11, 1)));
+    let another = WorkshopReservations(seats: 1, last_booking_day: 12);
+    out.writeln("independent workshop: ", describe(another.request(11, 1)));
+    0;
+}

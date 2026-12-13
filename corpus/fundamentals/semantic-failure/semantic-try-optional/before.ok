@@ -1,0 +1,18 @@
+module semantic_failure/optional;
+
+import "async/atomic" take Atomic;
+
+hidden object ParcelDispatch {
+    has routes is RouteDirectory;
+    has queued is Atomic<%string:string>;
+
+    ParcelDispatch(:routes, :queued);
+
+    queue(customer is string) is void {
+        let observed = try? routes.redirect(customer);
+        let redirect = observed else Maybe.none;
+        let route = redirect else "usual address";
+        let current = queued.value();
+        queued.replace(current + [customer: route]);
+    }
+}

@@ -1,0 +1,4 @@
+quantity refused at construction
+unit price refused at construction
+revised small offer: 0
+larger offer: 300

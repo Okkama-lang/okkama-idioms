@@ -1,0 +1,5 @@
+clear: approved
+debtor: blocked by 125
+offline: approved
+unknown: no account to close
+actual closures: 2; clear=true; debtor=false; offline=true; unknown=false

@@ -1,0 +1,7 @@
+mixed a: recorded
+mixed b: invalid quantity
+mixed c: deferred
+mixed d: recorded
+all rejected e: invalid quantity
+all rejected a: duplicate
+persisted records: 2 a=3 d=2

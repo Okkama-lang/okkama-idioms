@@ -1,0 +1,66 @@
+module semantic_failure/fulfillment;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum StockError is Error = (invalid_stock, invalid_request, reference_used, missing_reservation(reference is string), already_issued(reference is string));
+enum HoldOutcome = (accepted, unavailable);
+enum Allocation = (held(units is int), issued(units is int));
+
+object Stock {
+    has capacity is int;
+    has allocations is Atomic<%string:Allocation>;
+
+    Stock(:capacity) {
+        confirm capacity > 0 else throw StockError.invalid_stock;
+        self.allocations = Atomic([:]);
+    }
+
+    reserve(reference is string, units is int) is HoldOutcome {
+        confirm reference != "" && units > 0 else throw StockError.invalid_request;
+        let current = allocations.value();
+        confirm !current.has(reference) else throw StockError.reference_used;
+        let committed = current.values().reduce(0) -> sum, item {
+            sum + match item {
+                case Allocation.held(count) { count; }
+                case Allocation.issued(count) { count; }
+            };
+        };
+        if units > capacity - committed { return HoldOutcome.unavailable; }
+
+        allocations.replace(current + [reference: Allocation.held(units)]);
+        HoldOutcome.accepted;
+    }
+
+    issue(reference is string) is int {
+        confirm reference != "" else throw StockError.invalid_request;
+        let current = allocations.value();
+        confirm current.has(reference) else throw StockError.missing_reservation(reference);
+        match current[reference] {
+            case Allocation.issued(_) { throw StockError.already_issued(reference); }
+            case Allocation.held(units) {
+                allocations.replace(current + [reference: Allocation.issued(units)]);
+                units;
+            }
+        };
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let stock = Stock(capacity: 3);
+
+    out.writeln("optional A: ", stock.reserve("A", 2) == HoldOutcome.accepted);
+    out.writeln("optional B: ", stock.reserve("B", 2) == HoldOutcome.unavailable);
+    out.writeln(try {
+        "unexpectedly issued " + stock.issue("B").string();
+    } catch StockError.missing_reservation(reference) { "required issue failed for " + reference; });
+    out.writeln("optional smaller B: ", stock.reserve("B", 1) == HoldOutcome.accepted);
+    out.writeln("issued A: ", stock.issue("A"));
+    out.writeln(try {
+        "unexpectedly issued " + stock.issue("A").string();
+    } catch StockError.already_issued(reference) { "second issue refused for " + reference; });
+    out.writeln("issued B: ", stock.issue("B"));
+    out.writeln("optional C after issue: ", stock.reserve("C", 1) == HoldOutcome.unavailable);
+    0;
+}

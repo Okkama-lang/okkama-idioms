@@ -1,0 +1,9 @@
+lookup unavailable: existing
+lookup unavailable: empty
+existing after failed observation: original terms
+empty after failed observation is absent: true
+confirmed missing then created: fresh terms
+persisted content: fresh terms
+reused content: original terms
+duplicate refused: existing
+final existing: original terms

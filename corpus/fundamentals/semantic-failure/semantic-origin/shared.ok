@@ -1,0 +1,43 @@
+module semantic_failure/shipping;
+
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum TariffFailure is Error = (zone_missing(zone is string));
+enum LabelFailure is Error = (invalid_estimate);
+
+object EstimateJournal {
+    EstimateJournal();
+    record(estimate is Estimate) is void {
+        let view = estimate::Record;
+        let f = File(path: Path("estimates.log"), mode: FileMode.appending);
+        defer f.close();
+        f.text().writeln(view::zone, " ", view::cents.string());
+    }
+}
+
+main() is int {
+    let estimates = Path("estimates.log");
+    let labels = Path("labels.log");
+    File(path: estimates).text().replace("");
+    File(path: labels).text().replace("");
+    let operator = Shipping(tariffs: TariffBook(), journal: EstimateJournal(), queue: PrintQueue());
+    let rejected = try {
+        operator.ship("outer-islands");
+        "missing zone accepted";
+    } catch TariffFailure.zone_missing(zone) {
+        "missing tariff for " + zone;
+    } catch LabelFailure.invalid_estimate {
+        "label desk reports invalid estimate";
+    };
+    Stdout().writeln(rejected);
+    operator.ship("local");
+    let e = File(path: estimates);
+    defer e.close();
+    let l = File(path: labels);
+    defer l.close();
+    Stdout().writeln("estimates:\n", e.text().content().trim());
+    Stdout().writeln("labels:\n", l.text().content().trim());
+    0;
+}

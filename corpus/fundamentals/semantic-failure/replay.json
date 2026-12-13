@@ -1,0 +1,345 @@
+{
+  "cases": {
+    "EX-0125": [
+      "expected-alternatives",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-outcome-throw",
+          "sources": [
+            "reject-outcome-throw.ok"
+          ],
+          "diagnostic": "reject-outcome-throw.txt"
+        }
+      ]
+    ],
+    "EX-0126": [
+      "contract-dependent-failure",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0127": [
+      "absence-is-not-failure",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0128": [
+      "recoverable-domain-failure",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0129": [
+      "input-versus-invariant",
+      [
+        {
+          "name": "recoverable",
+          "sources": [
+            "model.ok",
+            "recoverable.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "defect",
+          "sources": [
+            "model.ok",
+            "defect.ok"
+          ],
+          "oracle": "panic.stdout.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "panic.source.txt",
+            "bytecode": "panic.bytecode.txt"
+          }
+        }
+      ]
+    ],
+    "EX-0130": [
+      "error-payloads",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0131": [
+      "uncertain-effect",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0132": [
+      "partial-success",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0133": [
+      "misleading-defaults",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "scenario.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "scenario.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0134": [
+      "semantic-try-optional",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "scenario.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "scenario.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0135": [
+      "semantic-try-assertion",
+      [
+        {
+          "name": "asserted",
+          "sources": [
+            "builtin-help.ok",
+            "asserted.ok"
+          ],
+          "oracle": "expected-asserted.txt"
+        },
+        {
+          "name": "corrupt-manifest",
+          "sources": [
+            "malformed-help.ok",
+            "asserted.ok"
+          ],
+          "oracle": "expected-corrupt.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "corrupt-source.txt",
+            "bytecode": "corrupt-bytecode.txt"
+          }
+        },
+        {
+          "name": "wrong",
+          "sources": [
+            "reports.ok",
+            "wrong.ok"
+          ],
+          "oracle": "expected-panic.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "panic-source.txt",
+            "bytecode": "panic-bytecode.txt"
+          }
+        },
+        {
+          "name": "corrected",
+          "sources": [
+            "reports.ok",
+            "corrected.ok"
+          ],
+          "oracle": "expected-corrected.txt"
+        }
+      ]
+    ],
+    "EX-0136": [
+      "failure-aware-substitution",
+      [
+        {
+          "name": "embedded",
+          "sources": [
+            "consumer.ok",
+            "catalog.ok",
+            "embedded.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "sqlite",
+          "sources": [
+            "consumer.ok",
+            "catalog.ok",
+            "sqlite.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "wrong-fake",
+          "sources": [
+            "consumer.ok",
+            "wrong-fake.ok",
+            "embedded.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "wrong-output.txt"
+        }
+      ]
+    ],
+    "EX-0137": [
+      "fail-before-effects",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "observed-incorrect.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0138": [
+      "semantic-origin",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "before.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "observed-incorrect.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "after.ok",
+            "shared.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0139": [
+      "invariant-containment",
+      [
+        {
+          "name": "valid",
+          "sources": [
+            "main.ok"
+          ],
+          "args": [
+            "valid"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "invalid-input",
+          "sources": [
+            "main.ok"
+          ],
+          "args": [
+            "invalid-input"
+          ],
+          "oracle": "invalid-input.txt",
+          "absent_paths": [
+            "dispatch.log"
+          ]
+        },
+        {
+          "name": "defect",
+          "sources": [
+            "main.ok"
+          ],
+          "args": [
+            "defect"
+          ],
+          "oracle": "defect-stdout.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "defect-source.stderr",
+            "bytecode": "defect-bytecode.stderr"
+          },
+          "absent_paths": [
+            "dispatch.log"
+          ]
+        }
+      ]
+    ]
+  }
+}

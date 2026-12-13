@@ -1,0 +1,8 @@
+first: accepted #1
+closed while seats remain: closed
+too many on last day: insufficient capacity
+zero seats: invalid request
+exact remainder: accepted #2
+full: insufficient capacity
+closed even when full: closed
+independent workshop: accepted #1

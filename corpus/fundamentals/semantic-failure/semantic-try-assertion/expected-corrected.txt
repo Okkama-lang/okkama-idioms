@@ -1,0 +1,3 @@
+request current report
+unavailable; last verified: hour 11, ready 5
+continue operator session

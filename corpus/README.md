@@ -7,3 +7,5 @@ The first proposed group is [OI-001: Behavioral Objects](fundamentals/behavioral
 [OI-065: Semantic Collaboration](fundamentals/semantic-collaboration/README.md) adds sixteen proposed cases on composing behavior without appropriating collaborator responsibilities. Its ordinary-mode fakes require the 0.9 development line.
 
 [OI-055: Semantic Effect Boundaries](fundamentals/semantic-effect-boundaries/README.md) adds nine candidate cases on resource identity, consistency, snapshots, time, and observable effects. Replay uses a pinned development build; the canonical gate is unchanged.
+
+[OI-036: Semantic Failure](fundamentals/semantic-failure/README.md) adds fifteen candidate examples on fail-fast contracts, typed errors, uncertainty and invariant containment. Its pinned development replay does not change the canonical gate.
