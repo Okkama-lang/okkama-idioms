@@ -1,0 +1,12 @@
+predecessor covers four: false
+successor covers four: true
+before apply, one more project: false
+after apply, one more project: true
+downgrade covers two: true
+downgrade covers three: false
+downgrade refused against three projects
+after failed apply, one more project: true
+independent subscription before apply: true
+same valid downgrade fits two existing projects: true
+other active subscription still permits more: true
+zero-limit successor refused

@@ -1,0 +1,19 @@
+{
+  "kind": "idiom",
+  "id": "OI-055",
+  "title": "Semantic Effect Boundaries",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-001",
+    "OI-002",
+    "OI-003",
+    "OI-009",
+    "OI-013",
+    "OI-014",
+    "OI-029",
+    "OI-060",
+    "OI-064",
+    "OI-065"
+  ]
+}

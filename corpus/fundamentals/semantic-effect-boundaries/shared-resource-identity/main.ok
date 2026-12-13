@@ -1,0 +1,93 @@
+module effect_boundaries/bins;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum BinError is Error = (invalid_stock, unknown_bin, invalid_quantity, insufficient_stock);
+
+object Bin {
+    has location is string;
+    has warehouse is WarehouseBins;
+
+    Bin(:location, :warehouse) {
+        warehouse.check_location(location);
+    }
+
+    available() is int {
+        warehouse.available_at(location);
+    }
+
+    withdraw(units is int) is void {
+        warehouse.withdraw_from(location, units);
+    }
+}
+
+object WarehouseBins {
+    has stock is Atomic<%string:int>;
+
+    WarehouseBins(north is int, south is int) {
+        confirm north >= 0 && south >= 0 else throw BinError.invalid_stock;
+        self.stock = Atomic(["north": north, "south": south]);
+    }
+
+    bin(location is string) is Bin {
+        Bin(location: location, warehouse: self);
+    }
+
+    check_location(location is string) is void {
+        confirm stock.value().has(location) else throw BinError.unknown_bin;
+    }
+
+    available_at(location is string) is int {
+        self.check_location(location);
+        stock.value()[location];
+    }
+
+    withdraw_from(location is string, units is int) is void {
+        self.check_location(location);
+        confirm units > 0 else throw BinError.invalid_quantity;
+        let observed = stock.value();
+        let available = observed[location];
+        confirm units <= available else throw BinError.insufficient_stock;
+        stock.replace(observed + [location: available - units]);
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let warehouse = WarehouseBins(north: 8, south: 5);
+    let first = warehouse.bin("north");
+    let second = warehouse.bin("north");
+    let south = warehouse.bin("south");
+    let independent_north = WarehouseBins(north: 11, south: 2).bin("north");
+
+    out.writeln("before: north ", second.available(), ", south ", south.available());
+    first.withdraw(3);
+    out.writeln("other north handle: ", second.available());
+    second.withdraw(2);
+    out.writeln("first north handle: ", first.available());
+    out.writeln("other bin: ", south.available());
+    out.writeln("same address in another warehouse: ", independent_north.available());
+
+    out.writeln(try {
+        second.withdraw(4);
+        "shortage accepted";
+    } catch BinError.insufficient_stock { "shortage refused"; });
+    out.writeln(try {
+        first.withdraw(0);
+        "zero withdrawal accepted";
+    } catch BinError.invalid_quantity { "zero withdrawal refused"; });
+    out.writeln("north after refusals: ", second.available());
+
+    first.withdraw(3);
+    out.writeln("known empty bin: ", second.available());
+    out.writeln(try {
+        warehouse.bin("west");
+        "unknown bin treated as present";
+    } catch BinError.unknown_bin { "unknown bin refused"; });
+    out.writeln(try {
+        WarehouseBins(north: -1, south: 0);
+        "negative stock accepted";
+    } catch BinError.invalid_stock { "negative stock refused"; });
+    0;
+}

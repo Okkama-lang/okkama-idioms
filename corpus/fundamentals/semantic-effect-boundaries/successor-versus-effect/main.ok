@@ -1,0 +1,78 @@
+module effect_boundaries/plans;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum PlanError is Error = (invalid_limit);
+enum ActivationError is Error = (cannot_cover_existing_projects);
+
+object Plan {
+    has project_limit is int;
+
+    Plan(:project_limit) {
+        confirm project_limit > 0 else throw PlanError.invalid_limit;
+    }
+
+    resize_project_allowance(limit is int) is ^Plan {
+        confirm limit > 0 else throw PlanError.invalid_limit;
+        ^project_limit = limit;
+    }
+
+    covers(projects is int) is bool {
+        projects >= 0 && projects <= project_limit;
+    }
+}
+
+object ActiveSubscription {
+    has projects is int;
+    has active is Atomic<Plan>;
+
+    ActiveSubscription(initial is Plan, projects is int) {
+        confirm initial.covers(projects) else throw ActivationError.cannot_cover_existing_projects;
+        self.projects = projects;
+        self.active = Atomic(initial);
+    }
+
+    apply_plan(proposal is Plan) is void {
+        confirm proposal.covers(projects) else throw ActivationError.cannot_cover_existing_projects;
+        active.replace(proposal);
+    }
+
+    permits_another_project() is bool {
+        active.value().covers(projects + 1);
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = Plan(project_limit: 3);
+    let active = ActiveSubscription(initial: original, projects: 3);
+    let expansion = original.resize_project_allowance(5);
+
+    out.writeln("predecessor covers four: ", original.covers(4));
+    out.writeln("successor covers four: ", expansion.covers(4));
+    out.writeln("before apply, one more project: ", active.permits_another_project());
+    active.apply_plan(expansion);
+    out.writeln("after apply, one more project: ", active.permits_another_project());
+
+    let downgrade = expansion.resize_project_allowance(2);
+    out.writeln("downgrade covers two: ", downgrade.covers(2));
+    out.writeln("downgrade covers three: ", downgrade.covers(3));
+    out.writeln(try {
+        active.apply_plan(downgrade);
+        "downgrade accepted against three projects";
+    } catch ActivationError.cannot_cover_existing_projects { "downgrade refused against three projects"; });
+    out.writeln("after failed apply, one more project: ", active.permits_another_project());
+
+    let smaller = ActiveSubscription(initial: original, projects: 2);
+    out.writeln("independent subscription before apply: ", smaller.permits_another_project());
+    smaller.apply_plan(downgrade);
+    out.writeln("same valid downgrade fits two existing projects: ", !smaller.permits_another_project());
+    out.writeln("other active subscription still permits more: ", active.permits_another_project());
+
+    out.writeln(try {
+        expansion.resize_project_allowance(0).covers(0);
+        "zero-limit successor accepted";
+    } catch PlanError.invalid_limit { "zero-limit successor refused"; });
+    0;
+}

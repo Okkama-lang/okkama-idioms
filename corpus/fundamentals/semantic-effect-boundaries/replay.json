@@ -1,0 +1,141 @@
+{
+  "cases": {
+    "EX-0116": [
+      "shared-resource-identity",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0117": [
+      "successor-versus-effect",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0118": [
+      "encapsulated-admission",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "admission.ok",
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reject-private",
+          "sources": [
+            "admission.ok",
+            "reject-private.ok"
+          ],
+          "diagnostic": "reject-private.txt"
+        }
+      ]
+    ],
+    "EX-0119": [
+      "atomic-composition",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "scenario.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "scenario.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0120": [
+      "live-and-snapshot",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0121": [
+      "temporal-effects",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0122": [
+      "transactional-movement",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0123": [
+      "uncertain-publication",
+      [
+        {
+          "name": "main",
+          "sources": [
+            "main.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0124": [
+      "effect-free-representation",
+      [
+        {
+          "name": "before",
+          "sources": [
+            "model.ok",
+            "before.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "known-wrong.txt"
+        },
+        {
+          "name": "after",
+          "sources": [
+            "model.ok",
+            "after.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ]
+  }
+}

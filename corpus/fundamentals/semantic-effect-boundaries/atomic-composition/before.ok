@@ -1,0 +1,26 @@
+module semantic_effect_boundaries/last_unit;
+
+import "async/atomic" take Atomic;
+import "async/barrier" take Barrier;
+
+hidden object SeparateReadAndWrite does IssuingFinalUnit {
+    has available is Atomic<int>;
+    has contenders is Barrier;
+
+    SeparateReadAndWrite(:contenders) {
+        available = Atomic(1);
+    }
+
+    async claim() is bool {
+        let seen = available.value();
+        if seen == 0 { return false; };
+        // Verification seam: both tasks must have observed the same unit.
+        await contenders.wait();
+        available.replace(0);
+        true;
+    }
+}
+
+async main() is int {
+    await LastUnitScenario().report(SeparateReadAndWrite(contenders: Barrier(parties: 2)));
+}

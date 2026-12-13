@@ -1,0 +1,165 @@
+module uncertain_publication;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum LocalState = (unregistered, intended, completed(receipt is string));
+enum ExternalObservation = (absent, found(receipt is string), unavailable);
+enum PublishFailure is Error = (acknowledgement_lost, key_conflict);
+enum JournalFailure is Error = (intent_required, write_rejected);
+enum Outcome = (intent_required, outcome_unknown, observation_unavailable, edition_conflict, local_write_rejected, completed);
+
+object Edition {
+    has text is string;
+    Edition(:text) { confirm text != ""; }
+
+    cap Printable {
+        body is string { text; }
+    }
+}
+
+role Publishing {
+    observe(key is string, edition is Edition) is ExternalObservation;
+    publish(key is string, edition is Edition) is string;
+}
+
+// Only the composition root and oracle see the fixture controls and journals.
+hidden object PublishingFixture does Publishing {
+    has published is Atomic<%string:string> = Atomic([:]);
+    has unavailable is Atomic<bool> = Atomic(false);
+    has submissions is Atomic<int> = Atomic(0);
+    PublishingFixture();
+
+    block_observation(blocked is bool) is void { unavailable.replace(blocked); }
+
+    observe(key is string, edition is Edition) is ExternalObservation {
+        if unavailable.value() { return ExternalObservation.unavailable; }
+        let known = published.value();
+        if !known.has(key) { return ExternalObservation.absent; }
+        let print = edition::Printable;
+        confirm known[key] == print::body else throw PublishFailure.key_conflict;
+        ExternalObservation.found("live:" + key);
+    }
+
+    publish(key is string, edition is Edition) is string {
+        submissions.replace(submissions.value() + 1);
+        let known = published.value();
+        let print = edition::Printable;
+        if known.has(key) {
+            confirm known[key] == print::body else throw PublishFailure.key_conflict;
+            return "live:" + key;
+        }
+        published.replace(known + [key: print::body]);
+        throw PublishFailure.acknowledgement_lost;
+    }
+
+    // One fixture journal records attempts; the remote store proves the effect.
+    requests() is int { submissions.value(); }
+    served(key is string) is string { published.value()[key]; }
+}
+
+// One journal represents one local publication record. Rejecting the first
+// confirmation before writing models a definite local failure, not a timeout.
+role PublicationJournal {
+    status() is LocalState;
+    begin() is void;
+    confirm_publication(receipt is string) is void;
+
+    fake {
+        has entry is Atomic<LocalState> = Atomic(LocalState.unregistered);
+        has reject_next_confirmation is Atomic<bool> = Atomic(true);
+
+        status() is LocalState { entry.value(); }
+
+        begin() is void {
+            if entry.value() == LocalState.unregistered { entry.replace(LocalState.intended); }
+        }
+
+        confirm_publication(receipt is string) is void {
+            confirm entry.value() == LocalState.intended else throw JournalFailure.intent_required;
+            confirm receipt != "";
+            if reject_next_confirmation.value() {
+                reject_next_confirmation.replace(false);
+                throw JournalFailure.write_rejected;
+            }
+            entry.replace(LocalState.completed(receipt));
+        }
+    }
+}
+
+object Publication {
+    has key is string;
+    has edition is Edition;
+    has outlet is Publishing;
+    has local is PublicationJournal;
+    Publication(:key, :edition, :outlet, :local) { confirm key != ""; }
+
+    advance() is Outcome {
+        match local.status() {
+            case LocalState.unregistered { return Outcome.intent_required; }
+            case LocalState.completed(_) { return Outcome.completed; }
+            case LocalState.intended {}
+        };
+        let receipt = try {
+            match outlet.observe(key, edition) {
+                case ExternalObservation.found(existing) { existing; }
+                case ExternalObservation.unavailable { return Outcome.observation_unavailable; }
+                case ExternalObservation.absent { outlet.publish(key, edition); }
+            };
+        } catch PublishFailure.acknowledgement_lost { return Outcome.outcome_unknown; }
+          catch PublishFailure.key_conflict { return Outcome.edition_conflict; };
+        try { local.confirm_publication(receipt); }
+        catch JournalFailure.write_rejected { return Outcome.local_write_rejected; };
+        Outcome.completed;
+    }
+}
+
+main() is int {
+    let outlet = PublishingFixture();
+    let journal is PublicationJournal = PublicationJournal.fake();
+    let edition = Edition(text: "Snow closure");
+    let publication = Publication(key: "bulletin-7", edition: edition, outlet: outlet, local: journal);
+    let out = Stdout();
+
+    out.writeln("without intent refused: ", publication.advance() == Outcome.intent_required);
+    out.writeln("without intent submitted: ", outlet.requests());
+    journal.begin();
+    out.writeln("local intent recorded: ", journal.status() == LocalState.intended);
+    outlet.block_observation(true);
+    out.writeln("unavailable before first publish: ", publication.advance() == Outcome.observation_unavailable);
+    out.writeln("unavailable did not submit: ", outlet.requests());
+    outlet.block_observation(false);
+    out.writeln("confirmed absent: ", outlet.observe("bulletin-7", edition) == ExternalObservation.absent);
+
+    out.writeln("publish acknowledgement lost: ", publication.advance() == Outcome.outcome_unknown);
+    out.writeln("remote actually serves: ", outlet.served("bulletin-7"));
+    out.writeln("local completion not confirmed: ", journal.status() == LocalState.intended);
+
+    outlet.block_observation(true);
+    out.writeln("unavailable after unknown outcome: ", publication.advance() == Outcome.observation_unavailable);
+    out.writeln("local intent retained: ", journal.status() == LocalState.intended);
+    out.writeln("unavailable never retried submission: ", outlet.requests());
+
+    outlet.block_observation(false);
+    out.writeln("remote found original: ", match outlet.observe("bulletin-7", edition) {
+        case ExternalObservation.found(receipt) { receipt == "live:bulletin-7"; }
+        case _ { false; }
+    });
+    out.writeln("confirmed remotely but local write rejected: ", publication.advance() == Outcome.local_write_rejected);
+    out.writeln("write rejection leaves intent: ", journal.status() == LocalState.intended);
+    out.writeln("remote still serves after rejected write: ", outlet.served("bulletin-7"));
+    out.writeln("reconciled: ", publication.advance() == Outcome.completed);
+    out.writeln("local receipt confirmed: ", match journal.status() {
+        case LocalState.completed(receipt) { receipt == "live:bulletin-7"; }
+        case _ { false; }
+    });
+    out.writeln("stable completion: ", publication.advance() == Outcome.completed);
+    let conflict_log is PublicationJournal = PublicationJournal.fake();
+    conflict_log.begin();
+    let conflict = Publication(key: "bulletin-7", edition: Edition(text: "School reopened"), outlet: outlet, local: conflict_log);
+    out.writeln("different edition with same key refused: ", conflict.advance() == Outcome.edition_conflict);
+    out.writeln("conflicting intent remains unconfirmed: ", conflict_log.status() == LocalState.intended);
+    out.writeln("original document still served: ", outlet.served("bulletin-7"));
+    out.writeln("still only one submission: ", outlet.requests());
+    0;
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0116",
+  "title": "Immutable Handles to the Same Live Resource",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-002",
+    "OI-013",
+    "OI-055"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.9.0-dev",
+  "rules": []
+}

@@ -1,0 +1,7 @@
+module effect_boundaries/admission;
+
+main() is int {
+    let room = Admission(capacity: 2);
+    room.inside.replace(["A": true]);
+    0;
+}

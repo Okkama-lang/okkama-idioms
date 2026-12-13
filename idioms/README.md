@@ -32,6 +32,10 @@
 
 - [OI-029 — Semantic Absence](OI-029.md) · Accepted ([decision](../decisions/DEC-0011.md)).
 
+## Effects and Resource Ownership
+
+- [OI-055 — Semantic Effect Boundaries](OI-055.md) · Proposed for author review; no approval decision recorded.
+
 ## Composition
 
 - [OI-060 — No Redundant Intermediaries](OI-060.md) · Accepted ([decision](../decisions/DEC-0010.md)).

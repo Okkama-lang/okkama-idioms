@@ -1,0 +1,14 @@
+blank refused
+duplicate refused
+overflow refused
+A and B still inside: true
+C outside after refusal: true
+blank outside after refusal: true
+A outside after release: true
+duplicate release refused
+B remains admitted: true
+C now admitted: true
+re-admission refused while full
+A and C now inside: true
+B now outside: true
+zero capacity refused

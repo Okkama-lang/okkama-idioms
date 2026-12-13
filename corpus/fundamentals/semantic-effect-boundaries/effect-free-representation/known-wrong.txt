@@ -1,0 +1,8 @@
+acquisitions before first format: 0
+text: queued=2, full=false
+JSON: {"queued":3,"full":true}
+acquisitions after both formats: 2
+later observation: queued=3, full=true
+failed acquisition: unavailable, no view
+original after failure: unavailable while formatting
+acquisitions total: 5

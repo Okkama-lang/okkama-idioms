@@ -1,0 +1,45 @@
+module effect_free_representation;
+
+import "io/stdout" take Stdout;
+
+// Reading this computed field quietly acquires the live resource.
+object LiveStatus {
+    has queue is QueueSource;
+    LiveStatus(:queue);
+
+    cap View {
+        observation is QueueReading::View {
+            let reading = queue.acquire();
+            reading::View;
+        }
+    }
+}
+
+main() is int {
+    let queue = QueueFixture();
+    let source is QueueSource = queue;
+    let out = Stdout();
+
+    let live = LiveStatus(queue: source);
+    let formatting = StatusFormatting();
+    let view = live::View;
+    out.writeln("acquisitions before first format: ", queue.reads());
+    out.writeln("text: ", formatting.text_view(view::observation));
+    queue.enqueue_last_slot();
+    out.writeln("JSON: ", formatting.json_view(view::observation));
+    out.writeln("acquisitions after both formats: ", queue.reads());
+
+    let later = source.acquire();
+    out.writeln("later observation: ", StatusFormatting().text_view(later::View));
+    queue.stop_reading();
+    out.writeln("failed acquisition: ", try {
+        let failed = source.acquire();
+        StatusFormatting().text_view(failed::View);
+    } catch AcquisitionFailure.unavailable { "unavailable, no view"; });
+    out.writeln("original after failure: ", try {
+        formatting.text_view(view::observation);
+    }
+        catch AcquisitionFailure.unavailable { "unavailable while formatting"; });
+    out.writeln("acquisitions total: ", queue.reads());
+    0;
+}
