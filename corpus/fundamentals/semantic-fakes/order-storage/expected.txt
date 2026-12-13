@@ -6,3 +6,4 @@ amendment after placement rejected
 saved: placed: 3 units
 missing: not found
 bulk quantity: draft: 9223372036854775808 units
+original reference retained: placed: 3 units

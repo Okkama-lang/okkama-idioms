@@ -25,5 +25,11 @@ main() is int {
             }
         };
     }
+    let scheduled_again = if queue.enqueue_once(42) { "queued"; } else { "rejected"; };
+    out.writeln("notice 42 after drain: ", scheduled_again);
+    match queue.take_next() {
+        case Maybe.some(notice) { out.writeln("worker receives again: ", notice.string()); }
+        case Maybe.none { out.writeln("no rescheduled notice"); }
+    };
     0;
 }

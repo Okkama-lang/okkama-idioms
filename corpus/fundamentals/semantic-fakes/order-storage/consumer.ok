@@ -55,6 +55,7 @@ object OrderScenario {
         let bulk = Order().add(9223372036854775808);
         await storage.save("A-81", bulk);
         out.writeln("bulk quantity: ", await self.show(storage, "A-81"));
+        out.writeln("original reference retained: ", await self.show(storage, "A-41"));
         0;
     }
 }

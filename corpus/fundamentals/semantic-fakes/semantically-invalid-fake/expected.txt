@@ -5,3 +5,5 @@ notice 43: already pending
 worker receives: 42
 worker receives: 43
 worker finds an empty queue
+notice 42 after drain: queued
+worker receives again: 42

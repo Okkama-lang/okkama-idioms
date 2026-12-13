@@ -57,6 +57,7 @@ main() is int {
     let out = Stdout();
     sessions.issue("first", Session(customer: "Mira", expires_at: 20));
     sessions.issue("second", Session(customer: "Bo", expires_at: 40));
+    sessions.issue("third", Session(customer: "Ari", expires_at: 40));
     out.writeln("unknown: ", page.greeting("unknown", 10));
     out.writeln("last valid tick: ", page.greeting("first", 19));
     out.writeln("at expiry: ", page.greeting("first", 20));
@@ -64,5 +65,6 @@ main() is int {
     sessions.invalidate("second");
     sessions.invalidate("second");
     out.writeln("after invalidation: ", page.greeting("second", 21));
+    out.writeln("other token: ", page.greeting("third", 21));
     0;
 }
