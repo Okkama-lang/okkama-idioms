@@ -1,0 +1,7 @@
+module semantic_collaboration/overview;
+
+main() is int {
+    // One open order with a positive due amount must be flagged for review.
+    Overview(open_count: 1, received: 120, due: Maybe.some(30), points: Maybe.some(0), attention: Attention.clear);
+    0;
+}

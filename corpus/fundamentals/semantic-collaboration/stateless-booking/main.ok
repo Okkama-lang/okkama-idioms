@@ -1,0 +1,98 @@
+module collaboration/booking;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum BookingError is Error = (invalid_customer, invalid_day, unavailable);
+enum BookingResult = (ineligible, unavailable, booked);
+
+object Customer {
+    has sponsor, reference is string;
+    has member_until is int;
+    Customer(:reference, :sponsor, :member_until) {
+        confirm reference != "" && member_until >= 0 else throw BookingError.invalid_customer;
+    }
+    active_on(day is int) is bool { day <= member_until; }
+    sponsored_by(organization is string) is bool { sponsor == organization; }
+    cap BookingIdentity {
+        reference is string { reference; }
+    }
+}
+
+object MemberEligibility {
+    has organization is string;
+    MemberEligibility(:organization);
+    permits(customer is Customer, day is int) is bool {
+        customer.active_on(day) && customer.sponsored_by(organization);
+    }
+}
+
+role LockerSlots {
+    reserve(day is int, customer is string) is void;
+    reservation(day is int) is Maybe<string>;
+
+    fake {
+        has bookings is Atomic<%int:string> = Atomic([:]);
+        reserve(day is int, customer is string) is void {
+            confirm day > 0 else throw BookingError.invalid_day;
+            let current = bookings.value();
+            confirm !current.has(day) else throw BookingError.unavailable;
+            bookings.replace(current + [day: customer]);
+        }
+        reservation(day is int) is Maybe<string> {
+            let current = bookings.value();
+            if current.has(day) { Maybe.some(current[day]); } else { Maybe.none; };
+        }
+    }
+}
+
+object Booking {
+    has eligibility is MemberEligibility;
+    has slots is LockerSlots;
+    Booking(:eligibility, :slots);
+    request(customer is Customer, day is int) is BookingResult {
+        confirm day > 0 else throw BookingError.invalid_day;
+        if !eligibility.permits(customer, day) { return BookingResult.ineligible; }
+        try {
+            let identity = customer::BookingIdentity;
+            slots.reserve(day, identity::reference);
+            BookingResult.booked;
+        } catch BookingError.unavailable { BookingResult.unavailable; };
+    }
+}
+
+
+main() is int {
+    let describe = (result is BookingResult) is string {
+        match result {
+            case BookingResult.ineligible { "ineligible"; }
+            case BookingResult.unavailable { "unavailable"; }
+            case BookingResult.booked { "booked"; }
+        };
+    };
+    let out = Stdout();
+    let slots is LockerSlots = LockerSlots.fake();
+    let booking = Booking(eligibility: MemberEligibility(organization: "Workshop"), slots: slots);
+    let ana = Customer(reference: "Ana", sponsor: "Workshop", member_until: 20);
+    let bea = Customer(reference: "Bea", sponsor: "Workshop", member_until: 30);
+    let cam = Customer(reference: "Cam", sponsor: "Other", member_until: 30);
+    out.writeln("expired ", describe(booking.request(ana, 21)));
+    out.writeln("other sponsor ", describe(booking.request(cam, 20)));
+    out.writeln("free after refusals ", slots.reservation(21) == Maybe.none);
+    out.writeln("last membership day ", describe(booking.request(ana, 20)));
+    out.writeln("second member ", describe(booking.request(bea, 20)));
+    out.writeln("other sponsor on occupied day ", describe(booking.request(cam, 20)));
+    out.writeln("next day ", describe(booking.request(bea, 21)));
+    out.writeln("original holder ", match slots.reservation(20) {
+        case Maybe.some(customer) { customer; }
+        case Maybe.none { "missing"; }
+    });
+    out.writeln(try {
+        describe(booking.request(ana, 0));
+    } catch BookingError.invalid_day { "invalid day refused"; });
+    out.writeln(try {
+        Customer(reference: "", sponsor: "Workshop", member_until: 20);
+        "invalid customer accepted";
+    } catch BookingError.invalid_customer { "invalid customer refused"; });
+    0;
+}

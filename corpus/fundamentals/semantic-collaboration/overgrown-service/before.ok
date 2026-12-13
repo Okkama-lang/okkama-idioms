@@ -1,0 +1,25 @@
+module semantic_collaboration/refactoring;
+
+import "async/atomic" take Atomic;
+
+object Application {
+    Application();
+
+    run(stock is Atomic<int>, terminal is Terminal, quantity is int) is string {
+        confirm quantity > 0 else throw DispatchError.invalid_quantity;
+        let unit_cents = if quantity >= 5 { 90; } else { 100; };
+        let cents = unit_cents * quantity;
+
+        let available = stock.value();
+        if available < quantity { return "out of stock"; };
+        stock.replace(available - quantity);
+
+        let reply = terminal.request("DEBIT:" + cents.string());
+        if reply == "NO" {
+            stock.replace(stock.value() + quantity);
+            return "declined";
+        };
+        confirm reply == "OK" else throw DispatchError.unexpected_reply;
+        "accepted cents=" + cents.string() + " contribution=" + (cents - 25).string();
+    }
+}

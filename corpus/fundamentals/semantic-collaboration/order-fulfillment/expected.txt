@@ -1,0 +1,15 @@
+unpaid: true
+missing reservation: true
+carrier not called before eligibility: 0
+sent: true
+inventory handed over: true
+carrier rejects: true
+rejected reservation retained: true
+lost acknowledgement: true
+unknown reservation retained: true
+created before confirmation: 2
+retry confirmed: true
+retry handed over: true
+successful replay: true
+carrier attempts including one replay: 4
+retry did not duplicate: 2

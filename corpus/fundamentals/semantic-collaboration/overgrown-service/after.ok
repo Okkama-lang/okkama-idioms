@@ -1,0 +1,96 @@
+module semantic_collaboration/refactoring;
+
+import "async/atomic" take Atomic;
+
+object OrderAmount {
+    has quantity is int;
+    OrderAmount(:quantity) {
+        confirm quantity > 0 else throw DispatchError.invalid_quantity;
+    }
+
+    cents() is int {
+        let unit_cents = if quantity >= 5 { 90; } else { 100; };
+        quantity * unit_cents;
+    }
+
+    allocate(stock is Stockroom) is void { stock.reserve(quantity); }
+    restore(stock is Stockroom) is void { stock.release(quantity); }
+}
+
+object Stockroom {
+    has units is Atomic<int>;
+    Stockroom(:units);
+    reserve(quantity is int) is void {
+        confirm quantity > 0 else throw DispatchError.invalid_quantity;
+        let left = units.value();
+        confirm quantity <= left else throw DispatchError.insufficient_stock;
+        units.replace(left - quantity);
+    }
+    release(quantity is int) is void {
+        confirm quantity > 0 else throw DispatchError.invalid_quantity;
+        units.replace(units.value() + quantity);
+    }
+}
+
+object SalesReceipt {
+    has cents, contribution_cents is int;
+    SalesReceipt(:cents) {
+        confirm cents > 0 else throw DispatchError.invalid_quantity;
+        contribution_cents = cents - 25;
+    }
+
+    cap SalesReport {
+        cents is int { cents; }
+        contribution_cents is int { contribution_cents; }
+    }
+}
+
+enum DispatchOutcome = (out_of_stock, declined, accepted(receipt is SalesReceipt));
+
+object ChargeAdapter {
+    has terminal is Terminal;
+    ChargeAdapter(:terminal);
+    approve(cents is int) is bool {
+        let reply = terminal.request("DEBIT:" + cents.string());
+        if reply == "OK" { true; }
+        else if reply == "NO" { false; }
+        else { throw DispatchError.unexpected_reply; };
+    }
+}
+
+object DispatchSale {
+    has inventory is Stockroom;
+    has charges is ChargeAdapter;
+    DispatchSale(stock is Atomic<int>, terminal is Terminal) {
+        inventory = Stockroom(units: stock);
+        charges = ChargeAdapter(terminal: terminal);
+    }
+
+    dispatch(quantity is int) is DispatchOutcome {
+        let request = OrderAmount(quantity: quantity);
+        try {
+            request.allocate(inventory);
+        } catch DispatchError.insufficient_stock { return DispatchOutcome.out_of_stock; };
+
+        let cents = request.cents();
+        if !charges.approve(cents) {
+            request.restore(inventory);
+            return DispatchOutcome.declined;
+        };
+        DispatchOutcome.accepted(SalesReceipt(cents: cents));
+    }
+}
+
+object Application {
+    Application();
+    run(stock is Atomic<int>, terminal is Terminal, quantity is int) is string {
+        match DispatchSale(stock: stock, terminal: terminal).dispatch(quantity) {
+            case DispatchOutcome.out_of_stock { "out of stock"; }
+            case DispatchOutcome.declined { "declined"; }
+            case DispatchOutcome.accepted(receipt) {
+                let record = receipt::SalesReport;
+                "accepted cents=" + record::cents.string() + " contribution=" + record::contribution_cents.string();
+            }
+        };
+    }
+}

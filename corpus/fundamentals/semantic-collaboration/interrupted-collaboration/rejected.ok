@@ -1,0 +1,21 @@
+module interrupted_collaboration;
+
+object Checkout {
+    has orders is OrderStorage;
+    has ledger is Ledger;
+    Checkout(:orders, :ledger);
+
+    finish(receipt is string) is Outcome {
+        let order = orders.load();
+        let completed = order.complete(receipt);
+        try { ledger.post(receipt); }
+        catch LedgerFailure.acknowledgement_lost { return Outcome.accounting_unknown; };
+        orders.save(completed);
+        Outcome.completed;
+    }
+}
+main() is int {
+    let checkout = Checkout(orders: OrderStorage.fake(), ledger: Ledger.fake());
+    checkout.finish("P-21");
+    0;
+}

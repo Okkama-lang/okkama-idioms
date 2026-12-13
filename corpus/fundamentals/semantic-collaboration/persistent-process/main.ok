@@ -1,0 +1,209 @@
+module semantic_collaboration/persistent;
+
+
+import "cli/arguments" take ProcessArguments;
+import "db/sqlite" take SqliteDatabase, SqliteOptions, SqliteConnection;
+import "db/value" take DbText, DbInteger;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum ProcessFailure is Error = (invalid_approval, deadline, wrong_phase, missing_snapshot, missing_confirmation, invalid_mode, acknowledgement_lost);
+enum PurchasePhase = (approved, awaiting_confirmation, accepted);
+
+object ApprovedPurchase {
+    has reference, supplier, decision is string;
+    has deadline is int;
+    has phase is PurchasePhase;
+
+    ApprovedPurchase(:reference, :supplier, :decision, :deadline, :phase) {
+        confirm reference != "" && supplier != "" && decision != "" && deadline > 0
+            else throw ProcessFailure.invalid_approval;
+    }
+
+    start(day is int) is ^ApprovedPurchase {
+        confirm phase == PurchasePhase.approved else throw ProcessFailure.wrong_phase;
+        confirm day <= deadline else throw ProcessFailure.deadline;
+        ^phase = PurchasePhase.awaiting_confirmation;
+    }
+
+    accept() is ^ApprovedPurchase {
+        confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
+        ^phase = PurchasePhase.accepted;
+    }
+
+    async submit(port is SupplierPort) is void {
+        confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
+        await port.submit(reference, supplier);
+    }
+
+    async confirmed(port is SupplierPort) is bool {
+        if phase == PurchasePhase.accepted {
+            true;
+        } else {
+            confirm phase == PurchasePhase.awaiting_confirmation else throw ProcessFailure.wrong_phase;
+            await port.confirmed(reference, supplier);
+        }
+    }
+
+    accepted() is bool { phase == PurchasePhase.accepted; }
+
+    cap Record {
+        reference is string { reference; }
+        supplier is string { supplier; }
+        decision is string { decision; }
+        deadline is int { deadline; }
+        phase is string {
+            match phase {
+                case PurchasePhase.approved { "approved"; }
+                case PurchasePhase.awaiting_confirmation { "awaiting"; }
+                case PurchasePhase.accepted { "accepted"; }
+            };
+        }
+    }
+}
+
+// Supplier model persists a submission before returning an unknown acknowledgement.
+object SupplierPort {
+    has db is SqliteConnection;
+    SupplierPort(:db);
+
+    async submit(reference is string, supplier is string) is void {
+        await db.execution("INSERT INTO submissions(reference, supplier) VALUES (?, ?)", DbText(reference), DbText(supplier));
+        throw ProcessFailure.acknowledgement_lost;
+    }
+
+    async confirmed(reference is string, supplier is string) is bool {
+        let rows = await db.query("SELECT reference FROM submissions WHERE reference = ? AND supplier = ?",
+            DbText(reference), DbText(supplier)).all(1);
+        rows.size() == 1;
+    }
+
+    async submission_count() is int {
+        let rows = await db.query("SELECT COUNT(*) AS total FROM submissions").all(1);
+        rows[0].int("total");
+    }
+}
+
+object PurchaseJournal {
+    has db is SqliteConnection;
+    PurchaseJournal(:db);
+
+    async begin(purchase is ApprovedPurchase) is bool {
+        let record = purchase::Record;
+        let inserted = await db.execution(
+            "INSERT INTO approvals(reference, supplier, decision, deadline, phase) VALUES (?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING",
+            DbText(record::reference), DbText(record::supplier), DbText(record::decision), DbInteger(record::deadline), DbText(record::phase)
+        );
+        inserted.affected_rows() == 1;
+    }
+
+    async save_confirmation(purchase is ApprovedPurchase) is void {
+        let record = purchase::Record;
+        let updated = await db.execution("UPDATE approvals SET phase = ? WHERE reference = ? AND phase = 'awaiting'",
+            DbText(record::phase), DbText(record::reference));
+        confirm updated.affected_rows() == 1 else throw ProcessFailure.wrong_phase;
+    }
+
+    async load(reference is string) is ApprovedPurchase {
+        let rows = await db.query("SELECT supplier, decision, deadline, phase FROM approvals WHERE reference = ?", DbText(reference)).all(1);
+        confirm rows.size() == 1 else throw ProcessFailure.missing_snapshot;
+        let row = rows[0];
+        let token = row.text("phase");
+        let phase = if token == "approved" { PurchasePhase.approved; }
+            else if token == "awaiting" { PurchasePhase.awaiting_confirmation; }
+            else if token == "accepted" { PurchasePhase.accepted; }
+            else { throw ProcessFailure.missing_snapshot; };
+        ApprovedPurchase(reference: reference, supplier: row.text("supplier"), decision: row.text("decision"), deadline: row.int("deadline"), phase: phase);
+    }
+}
+
+enum Recovery = (confirmed, already_accepted, unresolved, already_started);
+
+object Procurement {
+    has journal is PurchaseJournal;
+    has supplier is SupplierPort;
+    Procurement(:journal, :supplier);
+
+    async start(approved is ApprovedPurchase, day is int) is Recovery {
+        let waiting = approved.start(day);
+        if !await journal.begin(waiting) { return Recovery.already_started; };
+        try {
+            await waiting.submit(supplier);
+        } catch ProcessFailure.acknowledgement_lost {
+            // The process remains pending; do not advance or resubmit.
+            return Recovery.unresolved;
+        };
+        await journal.save_confirmation(waiting.accept());
+        Recovery.confirmed;
+    }
+
+    async resume(reference is string) is Recovery {
+        let waiting = await journal.load(reference);
+        if waiting.accepted() { return Recovery.already_accepted; };
+        if !await waiting.confirmed(supplier) { return Recovery.unresolved; };
+        await journal.save_confirmation(waiting.accept());
+        Recovery.confirmed;
+    }
+}
+
+async main() is int {
+    let arguments = ProcessArguments().strings();
+    confirm arguments.size() == 1 else throw ProcessFailure.invalid_mode;
+    let db = await SqliteDatabase(path: Path("process.sqlite"), options: SqliteOptions()).connection();
+    defer db.close();
+    let remote = await SqliteDatabase(path: Path("supplier.sqlite"), options: SqliteOptions()).connection();
+    defer remote.close();
+    await db.execution("CREATE TABLE IF NOT EXISTS approvals(reference TEXT PRIMARY KEY, supplier TEXT NOT NULL, decision TEXT NOT NULL, deadline INTEGER NOT NULL, phase TEXT NOT NULL)");
+    await remote.execution("CREATE TABLE IF NOT EXISTS submissions(reference TEXT PRIMARY KEY, supplier TEXT NOT NULL)");
+    let journal = PurchaseJournal(db: db);
+    let supplier = SupplierPort(db: remote);
+    let procurement = Procurement(journal: journal, supplier: supplier);
+    let out = Stdout();
+    if arguments[0] == "start" || arguments[0] == "replay-start" {
+        let approved = ApprovedPurchase(reference: "PO-4", supplier: "copper", decision: "A-17", deadline: 9, phase: PurchasePhase.approved);
+        if arguments[0] == "start" {
+            try {
+                await procurement.start(approved, 10);
+                out.writeln("unexpected late submission");
+            } catch ProcessFailure.deadline {
+                out.writeln("late start rejected");
+            };
+        };
+        let outcome = await procurement.start(approved, 9);
+        match outcome {
+            case Recovery.unresolved { out.writeln("stopped awaiting confirmation"); }
+            case Recovery.confirmed { panic "supplier unexpectedly acknowledged"; }
+            case Recovery.already_accepted { panic "new process already accepted"; }
+            case Recovery.already_started { out.writeln("duplicate start rejected"); }
+        };
+    } else if arguments[0] == "supplier-only" {
+        // Independent control: real remote fact under another reference, no process facts.
+        try {
+            await supplier.submit("PO-5", "copper");
+            panic "supplier unexpectedly acknowledged";
+        } catch ProcessFailure.acknowledgement_lost {
+            confirm await supplier.confirmed("PO-5", "copper") else throw ProcessFailure.missing_confirmation;
+            try {
+                await procurement.resume("PO-5");
+                panic "unexpected approval without a journal";
+            } catch ProcessFailure.missing_snapshot {
+                out.writeln("supplier fact cannot reconstruct approval");
+            };
+        };
+    } else if arguments[0] == "resume" {
+        let outcome = await procurement.resume("PO-4");
+        let recovered = await journal.load("PO-4");
+        let record = recovered::Record;
+        out.writeln("recovered: ", record::decision, " due ", record::deadline.string());
+        match outcome {
+            case Recovery.already_accepted { out.writeln("already accepted"); }
+            case Recovery.confirmed { out.writeln("confirmed without resubmitting"); }
+            case Recovery.unresolved { out.writeln("still unresolved"); }
+            case Recovery.already_started { panic "recovery unexpectedly started a process"; }
+        };
+        out.writeln("supplier submissions: ", (await supplier.submission_count()).string());
+    } else {
+        throw ProcessFailure.invalid_mode;
+    };
+    0;
+}

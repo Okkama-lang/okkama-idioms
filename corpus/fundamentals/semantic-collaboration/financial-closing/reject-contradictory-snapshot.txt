@@ -1,0 +1,2 @@
+reject-contradictory-snapshot.ok:5:5: semantic error: No constructor of "ClosingStatement" accepts (revenue: int, cash: int, refunds: int, stock: int, commission: int, operations: int, profit: int)
+Available: ClosingStatement(revenue is int, cash is int, refunds is int, stock is int, commission is int, operations is int)

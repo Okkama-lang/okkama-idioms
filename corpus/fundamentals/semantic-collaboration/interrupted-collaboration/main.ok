@@ -1,0 +1,36 @@
+module interrupted_collaboration;
+import "io/stdout" take Stdout;
+
+
+object Checkout {
+    has orders is OrderStorage;
+    has ledger is Ledger;
+    Checkout(:orders, :ledger);
+
+    finish(receipt is string) is Outcome {
+        let order = orders.load();
+        order.validate_completion(receipt);
+        try { ledger.post(receipt); }
+        catch LedgerFailure.acknowledgement_lost { return Outcome.accounting_unknown; };
+        orders.save(order.complete(receipt));
+        Outcome.completed;
+    }
+}
+main() is int {
+    let orders is OrderStorage = OrderStorage.fake();
+    let ledger is Ledger = Ledger.fake();
+    let checkout = Checkout(orders: orders, ledger: ledger);
+    let out = Stdout();
+    out.writeln("wrong receipt rejected: ", try {
+        checkout.finish("unrelated");
+        false;
+    } catch OrderFailure.receipt_mismatch { true; });
+    out.writeln("posts after invalid transition: ", ledger.entries());
+    out.writeln("lost acknowledgement: ", checkout.finish("P-21") == Outcome.accounting_unknown);
+    out.writeln("dispatch after acknowledgement loss: ", orders.load().ready_for_dispatch());
+    out.writeln("posts after acknowledgement loss: ", ledger.entries());
+    out.writeln("confirmed on retry: ", checkout.finish("P-21") == Outcome.completed);
+    out.writeln("dispatch after confirmation: ", orders.load().ready_for_dispatch());
+    out.writeln("posts after retry: ", ledger.entries());
+    0;
+}

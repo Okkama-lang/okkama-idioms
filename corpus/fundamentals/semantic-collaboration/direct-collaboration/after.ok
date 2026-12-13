@@ -1,0 +1,10 @@
+module collaboration/preview;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let out = Stdout();
+    out.writeln(Document(heading: "Notice", body: "").render());
+    out.writeln(Document(heading: "Workshop", body: "Starts at ten.").render());
+    0;
+}

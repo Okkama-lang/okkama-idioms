@@ -1,0 +1,7 @@
+invalid: invalid quantity; remaining=8; wire=none
+too many: out of stock; remaining=8; wire=none
+below discount: accepted cents=400 contribution=375; remaining=4; wire=DEBIT:400
+at discount: accepted cents=450 contribution=425; remaining=3; wire=DEBIT:450
+exact stock: accepted cents=720 contribution=695; remaining=0; wire=DEBIT:720
+definitive decline: declined; remaining=8; wire=DEBIT:450
+unknown gateway reply: unconfirmed, stock held; remaining=3; wire=DEBIT:450

@@ -1,0 +1,8 @@
+wrong receipt rejected: true
+posts after invalid transition: 0
+lost acknowledgement: true
+dispatch after acknowledgement loss: false
+posts after acknowledgement loss: 1
+confirmed on retry: true
+dispatch after confirmation: true
+posts after retry: 1

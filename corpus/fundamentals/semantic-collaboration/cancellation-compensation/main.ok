@@ -1,0 +1,188 @@
+module cancellation_compensation;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum Payment = (not_started, declined, unresolved, captured(receipt is string));
+enum PaymentFailure is Error = (missing_capture);
+enum RefundFailure is Error = (acknowledgement_lost);
+enum StoreFailure is Error = (order_missing, save_rejected);
+enum StockFailure is Error = (reservation_missing);
+enum Outcome = (cancelled, order_missing, payment_unknown, refund_unknown, save_rejected);
+
+object Order {
+    has reference is string;
+    has closed is bool = false;
+    Order(:reference) { confirm reference != ""; }
+
+    payment_reference() is string { reference; }
+    is_cancelled() is bool { closed; }
+    cancel() is ^Order {
+        confirm !closed;
+        ^closed = true;
+    }
+}
+
+role OrderStorage {
+    load(reference is string) is Order;
+    save(reference is string, order is Order) is void;
+
+    fake {
+        has stored is Atomic<%string:Order> = Atomic([
+            "unpaid": Order(reference: "unpaid"),
+            "declined": Order(reference: "declined"),
+            "pending": Order(reference: "pending"),
+            "paid": Order(reference: "paid"),
+            "uncertain-refund": Order(reference: "uncertain-refund"),
+            "save-rejected": Order(reference: "save-rejected")
+        ]);
+        has fail_next_save is Atomic<bool> = Atomic(true);
+
+        load(reference is string) is Order {
+            let known = stored.value();
+            confirm known.has(reference) else throw StoreFailure.order_missing;
+            known[reference];
+        }
+        save(reference is string, order is Order) is void {
+            let known = stored.value();
+            confirm known.has(reference) else throw StoreFailure.order_missing;
+            if reference == "save-rejected" && fail_next_save.value() {
+                fail_next_save.replace(false);
+                throw StoreFailure.save_rejected;
+            }
+            stored.replace(known + [reference: order]);
+        }
+    }
+}
+
+role PaymentHistory {
+    status(reference is string) is Payment;
+
+    fake {
+        status(reference is string) is Payment {
+            match reference {
+                case "declined" { Payment.declined; }
+                case "pending" { Payment.unresolved; }
+                case "paid" { Payment.captured("charge-1"); }
+                case "uncertain-refund" { Payment.captured("charge-2"); }
+                case "save-rejected" { Payment.captured("charge-3"); }
+                case _ { Payment.not_started; }
+            };
+        }
+    }
+}
+
+role RefundProvider {
+    refund(receipt is string) is void;
+}
+
+hidden object RefundFixture does RefundProvider {
+    has refunds is Atomic<@string> = Atomic(@string());
+    RefundFixture();
+
+    refund(receipt is string) is void {
+        confirm receipt == "charge-1" || receipt == "charge-2" || receipt == "charge-3"
+            else throw PaymentFailure.missing_capture;
+        let known = refunds.value();
+        if known.contains(receipt) { return; }
+        refunds.replace(known + [receipt]);
+        confirm receipt != "charge-2" else throw RefundFailure.acknowledgement_lost;
+    }
+    refund_effects() is int { refunds.value().size(); }
+}
+
+role Warehouse {
+    release(reference is string) is void;
+}
+
+hidden object WarehouseFixture does Warehouse {
+    has reservations is @string = [
+        "unpaid", "declined", "pending", "paid", "uncertain-refund", "save-rejected"
+    ];
+    has movements is Atomic<@string> = Atomic(@string());
+    WarehouseFixture();
+
+    reserved(reference is string) is bool {
+        reservations.contains(reference) && !movements.value().contains(reference);
+    }
+    release(reference is string) is void {
+        confirm reservations.contains(reference) else throw StockFailure.reservation_missing;
+        let released = movements.value();
+        if released.contains(reference) { return; }
+        movements.replace(released + [reference]);
+    }
+    release_effects() is int { movements.value().size(); }
+}
+
+object Cancellation {
+    has orders is OrderStorage;
+    has stock is Warehouse;
+    has payments is PaymentHistory;
+    has refunds is RefundProvider;
+    Cancellation(:orders, :stock, :payments, :refunds);
+
+    cancel(reference is string) is Outcome {
+        let order = try { orders.load(reference); }
+            catch StoreFailure.order_missing { return Outcome.order_missing; };
+        if order.is_cancelled() { return Outcome.cancelled; }
+        let payment = payments.status(order.payment_reference());
+        match payment {
+            case Payment.unresolved { return Outcome.payment_unknown; }
+            case Payment.captured(receipt) {
+                try { refunds.refund(receipt); }
+                catch RefundFailure.acknowledgement_lost { return Outcome.refund_unknown; };
+            }
+            case Payment.not_started {}
+            case Payment.declined {}
+        };
+        stock.release(reference);
+        try { orders.save(reference, order.cancel()); }
+        catch StoreFailure.save_rejected { return Outcome.save_rejected; };
+        Outcome.cancelled;
+    }
+}
+
+main() is int {
+    let orders is OrderStorage = OrderStorage.fake();
+    let stock = WarehouseFixture();
+    let payments is PaymentHistory = PaymentHistory.fake();
+    let refunds = RefundFixture();
+    let cancellation = Cancellation(orders: orders, stock: stock, payments: payments, refunds: refunds);
+    let out = Stdout();
+    let previous = orders.load("unpaid");
+
+    out.writeln("missing order: ", cancellation.cancel("missing") == Outcome.order_missing);
+    out.writeln("missing order remains absent: ", try {
+        orders.load("missing");
+        false;
+    } catch StoreFailure.order_missing { true; });
+    out.writeln("missing order emitted no effects: ", stock.release_effects() == 0 && refunds.refund_effects() == 0);
+    out.writeln("before payment: ", cancellation.cancel("unpaid") == Outcome.cancelled);
+    out.writeln("before payment released: ", !stock.reserved("unpaid"));
+    out.writeln("declined: ", cancellation.cancel("declined") == Outcome.cancelled);
+    out.writeln("declined released: ", !stock.reserved("declined"));
+    out.writeln("payment unknown: ", cancellation.cancel("pending") == Outcome.payment_unknown);
+    out.writeln("pending still open and reserved: ", !orders.load("pending").is_cancelled() && stock.reserved("pending"));
+    out.writeln("refunds before paid cancellation: ", refunds.refund_effects());
+    out.writeln("paid cancellation: ", cancellation.cancel("paid") == Outcome.cancelled);
+    out.writeln("paid stock released: ", !stock.reserved("paid"));
+    out.writeln("payment history remains captured: ", payments.status("paid") == Payment.captured("charge-1"));
+    out.writeln("refund unknown: ", cancellation.cancel("uncertain-refund") == Outcome.refund_unknown);
+    out.writeln("unknown refund still open and reserved: ", !orders.load("uncertain-refund").is_cancelled() && stock.reserved("uncertain-refund"));
+    out.writeln("refund effects before retry: ", refunds.refund_effects());
+    out.writeln("refund retry: ", cancellation.cancel("uncertain-refund") == Outcome.cancelled);
+    out.writeln("repeated cancellation: ", cancellation.cancel("uncertain-refund") == Outcome.cancelled);
+    out.writeln("refunded stock released: ", !stock.reserved("uncertain-refund"));
+    out.writeln("no additional refund effect: ", refunds.refund_effects());
+    out.writeln("save rejected after release: ", cancellation.cancel("save-rejected") == Outcome.save_rejected);
+    out.writeln("failed save leaves order open: ", !orders.load("save-rejected").is_cancelled());
+    out.writeln("failed save leaves stock released: ", !stock.reserved("save-rejected"));
+    out.writeln("refund effects after failed save: ", refunds.refund_effects());
+    out.writeln("release effects after failed save: ", stock.release_effects());
+    out.writeln("save continuation: ", cancellation.cancel("save-rejected") == Outcome.cancelled);
+    out.writeln("save continuation closed order: ", orders.load("save-rejected").is_cancelled());
+    out.writeln("save continuation did not duplicate refund: ", refunds.refund_effects());
+    out.writeln("save continuation did not release twice: ", stock.release_effects());
+    out.writeln("predecessor still open: ", !previous.is_cancelled());
+    0;
+}

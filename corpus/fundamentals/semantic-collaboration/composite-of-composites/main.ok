@@ -1,0 +1,221 @@
+module semantic_collaboration/purchasing;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum PurchaseError is Error = (invalid_order, not_payable, not_shippable, stock_short, reservation_missing, courier_closed);
+enum PaymentResult = (paid, declined, unknown);
+enum PurchaseResult = (shipped, rejected, pending, fulfillment_failed);
+
+object Request {
+    has reference is string;
+    has units is int;
+    has paid is bool;
+    Request(:reference, :units, :paid) {
+        confirm reference != "" && units > 0 else throw PurchaseError.invalid_order;
+    }
+    reserve(stock is Stock) is void {
+        confirm !paid else throw PurchaseError.not_payable;
+        stock.reserve(reference, units);
+    }
+    charge(gateway is Gateway) is PaymentResult {
+        confirm !paid else throw PurchaseError.not_payable;
+        gateway.charge(reference, units * 250);
+    }
+    settle() is ^Request {
+        confirm !paid else throw PurchaseError.not_payable;
+        ^paid = true;
+    }
+    release(stock is Stock) is void { stock.release(reference); }
+    verify_reservation(stock is Stock) is void { stock.verify(reference, units); }
+
+    releasable() is bool { paid; }
+    dispatch(courier is Courier) is void {
+        confirm paid else throw PurchaseError.not_shippable;
+        courier.send(reference, units);
+    }
+}
+
+object Stock {
+    has remaining is Atomic<int>;
+    has reservations is Atomic<%string:int>;
+    Stock(capacity is int) {
+        confirm capacity >= 0 else throw PurchaseError.invalid_order;
+        remaining = Atomic(capacity);
+        reservations = Atomic([:]);
+    }
+    reserve(reference is string, units is int) is void {
+        confirm units > 0 else throw PurchaseError.invalid_order;
+        let reserved = reservations.value();
+        if reserved.has(reference) { return; };
+        let free = remaining.value();
+        confirm units <= free else throw PurchaseError.stock_short;
+        remaining.replace(free - units);
+        reservations.replace(reserved + [reference: units]);
+    }
+    verify(reference is string, units is int) is void {
+        let reserved = reservations.value();
+        confirm reserved.has(reference) && reserved[reference] == units else throw PurchaseError.reservation_missing;
+    }
+    release(reference is string) is void {
+        let reserved = reservations.value();
+        if reserved.has(reference) {
+            remaining.replace(remaining.value() + reserved[reference]);
+            reservations.replace(reserved - [reference: reserved[reference]]);
+        };
+    }
+}
+
+role Gateway {
+    charge(reference is string, cents is int) is PaymentResult;
+    fake {
+        charge(reference is string, cents is int) is PaymentResult {
+            confirm cents > 0 else throw PurchaseError.invalid_order;
+            if reference == "declined" { PaymentResult.declined; }
+            else if reference == "unknown" { PaymentResult.unknown; }
+            else { PaymentResult.paid; };
+        }
+    }
+}
+
+object MeteredGateway does Gateway {
+    has delegate is Gateway;
+    has calls is Atomic<int>;
+    MeteredGateway(:delegate, :calls);
+    charge(reference is string, cents is int) is PaymentResult {
+        calls.replace(calls.value() + 1);
+        delegate.charge(reference, cents);
+    }
+}
+
+enum PaymentStage = (rejected, pending, committed(request is Request));
+
+object Checkout {
+    has stock is Stock;
+    has gateway is Gateway;
+    Checkout(:stock, :gateway);
+
+    settle(request is Request) is PaymentStage {
+        if request.releasable() { return PaymentStage.committed(request); };
+        try {
+            request.reserve(stock);
+        } catch PurchaseError.stock_short { return PaymentStage.rejected; };
+        match request.charge(gateway) {
+            case PaymentResult.paid { PaymentStage.committed(request.settle()); }
+            case PaymentResult.declined {
+                // The order owns the key, and stock owns its reservation.
+                request.release(stock);
+                PaymentStage.rejected;
+            }
+            case PaymentResult.unknown { PaymentStage.pending; }
+        };
+    }
+}
+
+object Courier {
+    has open is Atomic<bool>;
+    has deliveries is Atomic<%string:int>;
+    Courier(:open, :deliveries);
+
+    send(reference is string, units is int) is void {
+        confirm units > 0 else throw PurchaseError.invalid_order;
+        confirm open.value() else throw PurchaseError.courier_closed;
+        deliveries.replace(deliveries.value() + [reference: units]);
+    }
+}
+
+object Fulfillment {
+    has stock is Stock;
+    has courier is Courier;
+    Fulfillment(:stock, :courier);
+
+    ship(request is Request) is void {
+        request.verify_reservation(stock);
+        request.dispatch(courier);
+    }
+}
+
+object PaidOrders {
+    has latest is Atomic<Maybe<Request>>;
+    PaidOrders() { latest = Atomic(Maybe.none); }
+    save(paid is Request) is void {
+        confirm paid.releasable() else throw PurchaseError.not_shippable;
+        latest.replace(Maybe.some(paid));
+    }
+    current() is Maybe<Request> { latest.value(); }
+}
+
+object Purchasing {
+    has checkout is Checkout;
+    has fulfillment is Fulfillment;
+    has paid_orders is PaidOrders;
+    Purchasing(:checkout, :fulfillment, :paid_orders);
+
+    buy(request is Request) is PurchaseResult {
+        match checkout.settle(request) {
+            case PaymentStage.rejected { PurchaseResult.rejected; }
+            case PaymentStage.pending { PurchaseResult.pending; }
+            case PaymentStage.committed(paid) {
+                paid_orders.save(paid);
+                self.release(paid);
+            }
+        };
+    }
+
+    resume() is PurchaseResult {
+        match paid_orders.current() {
+            case Maybe.some(paid) { self.release(paid); }
+            case Maybe.none { PurchaseResult.pending; }
+        };
+    }
+
+    hidden release(paid is Request) is PurchaseResult {
+        try {
+            fulfillment.ship(paid);
+            PurchaseResult.shipped;
+        } catch PurchaseError.courier_closed { PurchaseResult.fulfillment_failed; };
+    }
+}
+
+object PurchaseScenario {
+PurchaseScenario();
+result_text(result is PurchaseResult) is string {
+    match result {
+        case PurchaseResult.shipped { "shipped"; }
+        case PurchaseResult.rejected { "rejected"; }
+        case PurchaseResult.pending { "pending"; }
+        case PurchaseResult.fulfillment_failed { "fulfillment failed"; }
+    };
+}
+
+demo(reference is string, capacity is int, open is bool) is void {
+    let out = Stdout();
+    let stock = Stock(capacity);
+    let calls = Atomic(0);
+    let open_flag = Atomic(open);
+    let deliveries is Atomic<%string:int> = Atomic([:]);
+    let purchase = Purchasing(
+        checkout: Checkout(stock: stock, gateway: MeteredGateway(delegate: Gateway.fake(), calls: calls)),
+        fulfillment: Fulfillment(stock: stock, courier: Courier(open: open_flag, deliveries: deliveries)),
+        paid_orders: PaidOrders()
+    );
+    out.writeln(reference, ": ", self.result_text(purchase.buy(Request(reference: reference, units: 2, paid: false))),
+        " charges=", calls.value().string(), " shipments=", deliveries.value().size().string());
+    if !open {
+        open_flag.replace(true);
+        out.writeln("resume: ", self.result_text(purchase.resume()), " charges=", calls.value().string(),
+            " shipments=", deliveries.value().size().string());
+    };
+}
+
+}
+
+main() is int {
+    let scenario = PurchaseScenario();
+    scenario.demo("stock short", 1, true);
+    scenario.demo("declined", 2, true);
+    scenario.demo("unknown", 2, true);
+    scenario.demo("paid", 2, true);
+    scenario.demo("closed courier", 2, false);
+    0;
+}

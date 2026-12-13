@@ -1,0 +1,44 @@
+module semantic_collaboration/overview;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let numbers = (value is Maybe<int>) is string {
+        match value {
+            case Maybe.some(number) { number.string(); }
+            case Maybe.none { "unavailable"; }
+        };
+    };
+    let show = (label is string, view is Overview::Display) is void {
+        let action = match view::attention {
+            case Attention.review_balance { "review balance"; }
+            case Attention.clear { "clear"; }
+            case Attention.unknown { "unknown"; }
+        };
+        Stdout().writeln(label, ": orders ", view::open_count.string(), " received ", view::received.string(),
+                         " due ", numbers(view::due), " points ", numbers(view::points), " / ", action);
+    };
+    let obligations = Obligations("ada", 30);
+    let overview = CustomerOverview(
+        orders: Orders(facts: [
+            Order(customer: "ada", state: OrderState.open),
+            Order(customer: "ada", state: OrderState.fulfilled),
+            Order(customer: "ada", state: OrderState.cancelled),
+            Order(customer: "bea", state: OrderState.fulfilled),
+        ]),
+        payments: Payments(facts: [
+            Payment(customer: "ada", cents: 120, state: PaymentState.captured),
+            Payment(customer: "ada", cents: 50, state: PaymentState.pending),
+            Payment(customer: "bea", cents: 40, state: PaymentState.captured),
+        ]),
+        obligations: obligations,
+        loyalty: Loyalty.fake()
+    );
+    let earlier = overview.materialize("ada");
+    show("before", earlier::Display);
+    obligations.settle("ada", 30);
+    show("later", overview.materialize("ada")::Display);
+    show("earlier retained", earlier::Display);
+    show("independent missing observations", overview.materialize("bea")::Display);
+    0;
+}

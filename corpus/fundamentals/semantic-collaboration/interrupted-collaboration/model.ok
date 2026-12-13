@@ -1,0 +1,51 @@
+module interrupted_collaboration;
+import "async/atomic" take Atomic;
+
+enum LedgerFailure is Error = (acknowledgement_lost);
+enum OrderFailure is Error = (receipt_mismatch);
+enum Outcome = (completed, accounting_unknown);
+
+object Order {
+    has authorized_receipt is string;
+    has finished is bool = false;
+    Order(:authorized_receipt);
+
+    validate_completion(receipt is string) is void {
+        confirm receipt == authorized_receipt else throw OrderFailure.receipt_mismatch;
+    }
+
+    complete(receipt is string) is ^Order {
+        self.validate_completion(receipt);
+        ^finished = true;
+    }
+
+    ready_for_dispatch() is bool { finished; }
+}
+
+role OrderStorage {
+    load() is Order;
+    save(order is Order) is void;
+
+    fake {
+        has stored is Atomic<Order> = Atomic(Order(authorized_receipt: "P-21"));
+        load() is Order { stored.value(); }
+        save(order is Order) is void { stored.replace(order); }
+    }
+}
+
+role Ledger {
+    post(receipt is string) is void;
+    entries() is int;
+
+    fake {
+        has receipts is Atomic<@string> = Atomic(@string());
+        post(receipt is string) is void {
+            let known = receipts.value();
+            if known.contains(receipt) { return; }
+            receipts.replace(known + [receipt]);
+            throw LedgerFailure.acknowledgement_lost;
+        }
+
+        entries() is int { receipts.value().size(); }
+    }
+}
