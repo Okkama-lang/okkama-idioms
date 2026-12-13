@@ -26,12 +26,15 @@ object BookingDesk {
     has register is BookingRegister;
     BookingDesk(:register);
 
-    book(reference is string, service is DeliveryService) is void {
-        confirm register.destination(reference) == Maybe.none else throw DispatchFailure.already_booked;
+    book(reference is string, service is DeliveryService) is string {
         let route = match service {
             case DeliveryService.next_day { "priority"; }
             case DeliveryService.economy { "consolidation"; }
         };
         register.record(reference, route);
+        match register.destination(reference) {
+            case Maybe.some(committed) { committed; }
+            case Maybe.none { panic "a recorded consignment has no assignment"; }
+        };
     }
 }

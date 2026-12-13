@@ -9,11 +9,12 @@ object BookingRegister {
     has reservations is Atomic<%string:string> = Atomic([:]);
     BookingRegister();
 
-    record(reference is string, route is string) is void {
+    record(reference is string, route is string) is string {
         confirm reference != "" else throw DispatchFailure.invalid_reference;
         let current = reservations.value();
         confirm !current.has(reference) else throw DispatchFailure.already_booked;
         reservations.replace(current + [reference: route]);
+        route;
     }
 
     destination(reference is string) is Maybe<string> {
@@ -26,7 +27,7 @@ object BookingDesk {
     has register is BookingRegister;
     BookingDesk(:register);
 
-    book(reference is string, service is DeliveryService) is void {
+    book(reference is string, service is DeliveryService) is string {
         let route = match service {
             case DeliveryService.next_day { "priority"; }
             case DeliveryService.economy { "consolidation"; }

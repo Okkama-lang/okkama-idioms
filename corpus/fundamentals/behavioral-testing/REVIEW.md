@@ -36,7 +36,7 @@ No compiler, stable-release, canonical, or enforcement gate is changed.
 | EX-0168 | `56a8091e08f700500312f4fca75c9b7de651b2e3929d19d29e641f92ca0e19a8` |
 | EX-0169 | `00c153bcdd594c8cf5ceb5988fbe4b0a32bb1d13b11b98ddbcba8c7c861a7a08` |
 | EX-0172 | `52270f156fc73de5ad458354b195d1f9cd642f40244d13c762744d3bb7660620` |
-| EX-0174 | `61b96d82c932abca1ab535e0aa717f9f9c6d2f668a14d53401fbd2a98284e604` |
+| EX-0174 | `14dc97742baa17fcdfa0e3428f87e9b0e31803f7210586caae15cbafe6c40862` |
 | EX-0175 | `2b935705cf3c43eb64fd93aac0c26ec4c499d12d060b18d7fe675dab2559abdf` |
 
 - Catalogue validation: 7 templates and 209 records; all 10 validation
