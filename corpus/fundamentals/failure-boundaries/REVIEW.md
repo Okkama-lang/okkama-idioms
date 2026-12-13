@@ -26,3 +26,20 @@ Nine independent compiling regressions were rejected in all four runtime routes:
 Three additional compiling diagnostic controls changed observations on all four routes. Detaching the EX-0142 translation from the active catch preserves its primary domain error, stdout and exit 1, but loses the real SQLite cause. Removing the EX-0146 defer leaves the original failure and exit status but loses both the release attempt and secondary diagnostic. In EX-0151, returning 0 with the unchanged public refusal message is rejected by the exact CLI status check.
 
 **Verdict:** no blockers for author review. The verified cases do not assume application-wide transactions, arbitrary retry, general crash recovery, interruption-proof asynchronous cleanup, or a deployed HTTP server.
+
+## Author review corrections (PR #41)
+
+Only EX-0141, EX-0151 and their replay support changed. OI-038 and the ten accepted examples are unchanged. OI-IR-20 above remains tied to the earlier source revision.
+
+- **Delivery terms:** an inconsistent response reproduced false acceptance in the old home-only offer. The corrected quote owns mode matching, delivery terms own customer authorization plus fee/tracking constraints, and the offer owns recovery on home unavailability only. Both requested modes are checked before a commercial quotation is produced. The exact fixture verifies home-only and pickup-permitted primary mismatches, a mismatched authorized pickup request, successful authorized substitution, and the unchanged unrelated-error/fee/tracking behavior and provider attempts.
+- **CLI diagnostics:** the former offline command returned 75 and a generic public error but left no diagnostic file. The corrected command keeps distinct station, condition, provider partition and observation fields in one append-only JSON line. Replay independently reads the actual artifact after exit; all other CLI cases and both HTTP-style paths verify its absence. Public messages and statuses, HTTP outputs and fatal behavior remain unchanged. The fixture uses a writable local destination and proves ordinary process-exit observability, not crash durability.
+
+The whole pinned replay passed again: 25 source/build/bytecode checks and 100 invocations (48 positive, 4 behavioral and 4 diagnostic counterexamples, 12 unhandled diagnostic exits, 20 deliberate terminal exits, 12 exact fatal executions). Catalogue validation checked 7 templates and 178 records, all ten unit tests passed, and the scoped diff has no whitespace errors.
+
+### Independent follow-up OI-IR-21
+
+Reviewer: `collab_review`, independent of implementation. Exact reviewed revision: `4ab2e9cbf0c10337ef32faa3409ce3d024ae025c`, reproduced from a fresh Git archive on the same pin. The entire matrix, catalogue, ten tests and whitespace check matched. Against `92dba7532ac464bda81d3d52ad25542e2f5bf569`, the reviewer confirmed scope, unchanged public/HTTP stdout and stderr oracles, and the original CLI fatal origin `Fleet.take` with only its final call-site frame shifted.
+
+Omitting the mode check compiled but failed the independent delivery oracle on all four runtime routes. Independent CLI controls retained the old stderr and terminal status but omitted the outage file or wrote one for an ordinary booked refusal; replay rejected missing and unexpected files separately. Putting the provider detail on public stderr was rejected by the existing exact public oracle. The reviewer independently parsed the incident fields as structured JSON. No scratch changes are committed.
+
+**Verdict:** no blockers for final author review. This follow-up commit records evidence only.
