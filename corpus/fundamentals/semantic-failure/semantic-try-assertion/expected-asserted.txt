@@ -1,1 +1,4 @@
-standard label: 45 minutes
+load packaged help
+status: show the most recent report
+refresh: request a current report
+help ready

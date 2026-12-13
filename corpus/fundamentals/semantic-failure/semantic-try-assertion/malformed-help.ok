@@ -1,0 +1,4 @@
+module semantic_failure/builtin_help;
+
+// A packaging defect: the catalogue's closing object delimiter is missing.
+const HELP_MANIFEST = "{\"commands\":[{\"name\":\"status\",\"description\":\"show the most recent report\"},{\"name\":\"refresh\",\"description\":\"request a current report\"}]";

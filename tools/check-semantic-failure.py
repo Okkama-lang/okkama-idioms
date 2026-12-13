@@ -36,6 +36,12 @@ def require_stdout(actual, expected, label):
         raise SystemExit(f"{label}: stdout mismatch\n{diff or repr(actual)}")
 
 
+def require_absent_effects(cwd, item, label):
+    for name in item.get("absent_paths", []):
+        if (cwd / name).exists():
+            raise SystemExit(f"{label}: unexpected side effect {name}")
+
+
 def verify_rejection(command, cwd, env, case, item, label):
     result = invoke(command, cwd, env)
     actual = (result.stdout + result.stderr).decode(errors="replace").replace(
@@ -119,15 +125,14 @@ def main():
                             diagnostic = result.stderr.replace((str(case) + "/").encode(), b"")
                             require_stdout(diagnostic, (case / item["stderr"][entry]).read_bytes(),
                                            route + "/stderr")
-                            for name in item.get("absent_paths", []):
-                                if (run_dir / name).exists():
-                                    raise SystemExit(f"{route}: unexpected side effect {name}")
+                            require_absent_effects(run_dir, item, route)
                             fatal_runs += 1
                             continue
                         actual = run(argv, run_dir, engine_env)
                         if wrong_path and actual == oracle:
                             raise SystemExit(f"{route}: the wrong design escaped the oracle")
                         require_stdout(actual, observed, route)
+                        require_absent_effects(run_dir, item, route)
                         if wrong_path:
                             wrong_runs += 1
                         else:

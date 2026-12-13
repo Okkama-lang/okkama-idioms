@@ -177,9 +177,23 @@
         {
           "name": "asserted",
           "sources": [
+            "builtin-help.ok",
             "asserted.ok"
           ],
           "oracle": "expected-asserted.txt"
+        },
+        {
+          "name": "corrupt-manifest",
+          "sources": [
+            "malformed-help.ok",
+            "asserted.ok"
+          ],
+          "oracle": "expected-corrupt.txt",
+          "exit": 1,
+          "stderr": {
+            "source": "corrupt-source.txt",
+            "bytecode": "corrupt-bytecode.txt"
+          }
         },
         {
           "name": "wrong",
@@ -293,6 +307,19 @@
             "valid"
           ],
           "oracle": "expected.txt"
+        },
+        {
+          "name": "invalid-input",
+          "sources": [
+            "main.ok"
+          ],
+          "args": [
+            "invalid-input"
+          ],
+          "oracle": "invalid-input.txt",
+          "absent_paths": [
+            "dispatch.log"
+          ]
         },
         {
           "name": "defect",

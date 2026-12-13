@@ -5,12 +5,19 @@ import "fs/file" take File, FileMode;
 import "fs/path" take Path;
 import "io/stdout" take Stdout;
 
-enum ParcelFailure is Error = (over_courier_limit);
+enum ParcelFailure is Error = (invalid_measurement(grams is int), over_courier_limit);
 
 object Parcel {
     has weight_grams is int;
-    Parcel(:weight_grams) { confirm weight_grams > 0; }
-    measured() is int { weight_grams; }
+    Parcel(:weight_grams) {
+        confirm weight_grams > 0 else throw ParcelFailure.invalid_measurement(weight_grams);
+    }
+
+    calibrated_weight(internal_tare is int) is int {
+        // Tare comes from a trusted internal scale profile, not customer input.
+        if internal_tare < 0 { panic "invalid internal tare: dispatch ticket"; }
+        weight_grams + internal_tare;
+    }
 }
 
 object DispatchTicket {
@@ -24,9 +31,7 @@ object DispatchTicket {
 object TicketFactory {
     TicketFactory();
     issue(parcel is Parcel, internal_tare is int) is DispatchTicket {
-        // Tare comes from a trusted internal scale profile, not customer input.
-        if internal_tare < 0 { panic "invalid internal tare: dispatch ticket"; }
-        let gross = parcel.measured() + internal_tare;
+        let gross = parcel.calibrated_weight(internal_tare);
         confirm gross <= 2000 else throw ParcelFailure.over_courier_limit;
         DispatchTicket(weight_grams: gross);
     }
@@ -49,6 +54,17 @@ main() is int {
         // Without the origin guard this creates a plausible but wrong ticket and writes it.
         manifest.publish(factory.issue(Parcel(weight_grams: 500), -100));
         Stdout().writeln("unexpected continuation");
+        return 0;
+    };
+    if argv[0] == "invalid-input" {
+        for [0, -5] -> reading {
+            try {
+                manifest.publish(factory.issue(Parcel(weight_grams: reading), 200));
+                Stdout().writeln("unexpected invalid measurement accepted");
+            } catch ParcelFailure.invalid_measurement(grams) {
+                Stdout().writeln("recoverable invalid parcel measurement: ", grams.string());
+            };
+        }
         return 0;
     };
     try {

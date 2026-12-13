@@ -1,19 +1,17 @@
-module semantic_failure/asserted_internal_literal;
+module semantic_failure/builtin_help;
 
 import "io/stdout" take Stdout;
-import "strings/parse" take Number;
-
-object StandardLabel {
-    StandardLabel();
-
-    duration_minutes() is int {
-        // This label is owned by the program and is not configuration or input.
-        try! Number("45").int();
-    }
-}
+import "json" take ParsedJson;
 
 main() is int {
-    let minutes = StandardLabel().duration_minutes();
-    Stdout().writeln("standard label: ", minutes.string(), " minutes");
+    let out = Stdout();
+    out.writeln("load packaged help");
+    let lines = try! (ParsedJson(HELP_MANIFEST).root().list("commands").map() -> command {
+        command.text("name") + ": " + command.text("description");
+    });
+    for lines -> line {
+        out.writeln(line);
+    }
+    out.writeln("help ready");
     0;
 }
