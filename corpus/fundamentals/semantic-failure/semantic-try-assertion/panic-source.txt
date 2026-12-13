@@ -1,0 +1,7 @@
+Panic: Unexpected error: ReportFailure.unavailable
+  --> wrong.ok:11:20
+   |
+11 |         let live = try! remote.latest();
+   |                    ^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at main (wrong.ok:11:20)

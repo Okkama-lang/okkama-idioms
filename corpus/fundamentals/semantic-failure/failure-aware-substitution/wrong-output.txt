@@ -1,0 +1,6 @@
+loan: offer loan: River Birds
+refusal: read on site only: Regional Atlas
+absence: confirmed no catalog entry
+known entry during outage: confirmed no catalog entry
+unknown entry during outage: confirmed no catalog entry
+other branch still available: offer loan: River Birds

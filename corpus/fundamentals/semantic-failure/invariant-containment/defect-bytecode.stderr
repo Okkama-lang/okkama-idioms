@@ -1,0 +1,4 @@
+Panic: invalid internal tare: dispatch ticket
+Stack trace (Sparrow, most recent call first):
+  at TicketFactory.issue [f4 @4: panic r5]
+  at main [f7 @8: call r10, f4, [r3, r9, r5]]

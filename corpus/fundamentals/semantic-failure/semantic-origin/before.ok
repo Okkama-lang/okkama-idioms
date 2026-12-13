@@ -1,0 +1,49 @@
+module semantic_failure/shipping;
+
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+
+object Estimate {
+    has zone is string;
+    has cents is int;
+    Estimate(zone is string, cents is int) {
+        self.zone = zone;
+        // Legacy fallback tries to reinterpret the tariff sentinel.
+        self.cents = if cents < 0 { 0; } else { cents; };
+    }
+    cap Record {
+        zone is string { zone; }
+        cents is int { cents; }
+    }
+}
+
+object PrintQueue {
+    PrintQueue();
+    enqueue(estimate is Estimate) is void {
+        let view = estimate::Record;
+        confirm view::cents > 0 else throw LabelFailure.invalid_estimate;
+        let f = File(path: Path("labels.log"), mode: FileMode.appending);
+        defer f.close();
+        f.text().writeln(view::zone, " ", view::cents.string());
+    }
+}
+
+object TariffBook {
+    TariffBook();
+    amount(zone is string) is int {
+        if zone == "local" { 125; } else { -1; };
+    }
+}
+
+object Shipping {
+    has tariffs is TariffBook;
+    has journal is EstimateJournal;
+    has queue is PrintQueue;
+    Shipping(:tariffs, :journal, :queue);
+    ship(zone is string) is void {
+        let cents = tariffs.amount(zone);
+        let estimate = Estimate(zone: zone, cents: cents);
+        journal.record(estimate);
+        queue.enqueue(estimate);
+    }
+}

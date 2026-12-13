@@ -1,0 +1,96 @@
+module semantic_failure/partial;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum ImportLine = (received(reference is string, quantity is int));
+enum ImportRefusal is Error = (invalid_quantity, duplicate, unavailable);
+enum ImportOutcome = (
+    recorded(reference is string),
+    invalid(reference is string),
+    duplicate(reference is string),
+    deferred(reference is string)
+);
+
+hidden object ImportedStock {
+    has quantity is int;
+
+    ImportedStock(:quantity) {
+        confirm quantity > 0 else throw ImportRefusal.invalid_quantity;
+    }
+
+    cap Imported {
+        quantity is int { quantity; }
+    }
+}
+
+hidden object ImportRegister {
+    has ledger is Atomic<%string:ImportedStock>;
+    has unavailable is @string;
+
+    ImportRegister(:ledger, :unavailable);
+
+    record(reference is string, quantity is int) is void {
+        let stock = ImportedStock(quantity: quantity);
+        confirm !unavailable.any() -> item { item == reference; } else throw ImportRefusal.unavailable;
+        let records = ledger.value();
+        confirm !records.has(reference) else throw ImportRefusal.duplicate;
+        ledger.replace(records + [reference: stock]);
+    }
+}
+
+hidden object ImportBatch {
+    has register is ImportRegister;
+
+    ImportBatch(:register);
+
+    process(lines is @ImportLine) is @ImportOutcome {
+        lines.map() -> line {
+            match line {
+                case ImportLine.received(reference, quantity) {
+                    try {
+                        register.record(reference, quantity);
+                        ImportOutcome.recorded(reference);
+                    } catch ImportRefusal.invalid_quantity {
+                        ImportOutcome.invalid(reference);
+                    } catch ImportRefusal.duplicate {
+                        ImportOutcome.duplicate(reference);
+                    } catch ImportRefusal.unavailable {
+                        ImportOutcome.deferred(reference);
+                    };
+                }
+            };
+        };
+    }
+}
+
+main() is int {
+    let output = Stdout();
+    let report = (label is string, outcomes is @ImportOutcome) is void {
+        for outcomes -> item {
+            let message = match item {
+                case ImportOutcome.recorded(reference) { reference + ": recorded"; }
+                case ImportOutcome.invalid(reference) { reference + ": invalid quantity"; }
+                case ImportOutcome.duplicate(reference) { reference + ": duplicate"; }
+                case ImportOutcome.deferred(reference) { reference + ": deferred"; }
+            };
+            output.writeln(label, " ", message);
+        }
+    };
+
+    // Fixture owns an independent observation of locally persisted records.
+    let ledger is Atomic<%string:ImportedStock> = Atomic([:]);
+    let batch = ImportBatch(register: ImportRegister(ledger: ledger, unavailable: ["c"]));
+    report("mixed", batch.process([
+        ImportLine.received("a", 3), ImportLine.received("b", 0),
+        ImportLine.received("c", 4), ImportLine.received("d", 2),
+    ]));
+    report("all rejected", batch.process([
+        ImportLine.received("e", -1), ImportLine.received("a", 99),
+    ]));
+    let records = ledger.value();
+    output.writeln("persisted records: ", records.size().string(),
+                    " a=", records["a"]::Imported::quantity.string(),
+                    " d=", records["d"]::Imported::quantity.string());
+    0;
+}

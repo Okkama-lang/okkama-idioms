@@ -1,0 +1,7 @@
+module semantic_failure/rejection;
+
+enum ReservationOutcome = (accepted(reference is int), insufficient_capacity, closed);
+
+main() is int {
+    throw ReservationOutcome.closed;
+}

@@ -1,0 +1,15 @@
+module delivery_failure_payloads;
+
+object DeliverySchedule {
+    DeliverySchedule();
+
+    quote_departure(destination is string, units, day is int) is int {
+        confirm units > 0 && day > 0 else throw DeliveryFailure.invalid_request;
+        confirm destination == "city" else throw DeliveryFailure.unsupported_destination;
+        let max_units = 10;
+        confirm units <= max_units else throw DeliveryFailure.load_too_large(units, max_units);
+        let earliest_day = 3;
+        confirm day >= earliest_day else throw DeliveryFailure.departures_start(earliest_day);
+        day;
+    }
+}

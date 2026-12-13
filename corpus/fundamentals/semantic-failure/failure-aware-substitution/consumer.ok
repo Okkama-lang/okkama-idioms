@@ -1,0 +1,39 @@
+module semantic_failure/circulation;
+
+import "io/stdout" take Stdout;
+
+enum Branch = (central, travelling);
+enum LendingOffer = (available(title is string), reference_only(title is string), missing);
+enum CatalogFailure is Error = (unavailable);
+
+object LoanDesk {
+    has source is LendingCatalog;
+    LoanDesk(:source);
+
+    async offer(branch is Branch, code is string) is string {
+        // Translate typed failure to a useful desk action, never a no-match report.
+        try {
+            match await source.offer(branch, code) {
+                case LendingOffer.available(title) { "offer loan: " + title; }
+                case LendingOffer.reference_only(title) { "read on site only: " + title; }
+                case LendingOffer.missing { "confirmed no catalog entry"; }
+            };
+        } catch CatalogFailure.unavailable { "catalog unavailable; defer inquiry"; };
+    }
+}
+
+hidden object LendingScenario {
+    LendingScenario();
+
+    async run(catalog is LendingCatalog) is int {
+        let desk = LoanDesk(source: catalog);
+        let out = Stdout();
+        out.writeln("loan: ", await desk.offer(Branch.central, "A17"));
+        out.writeln("refusal: ", await desk.offer(Branch.central, "R09"));
+        out.writeln("absence: ", await desk.offer(Branch.central, "X00"));
+        out.writeln("known entry during outage: ", await desk.offer(Branch.travelling, "A17"));
+        out.writeln("unknown entry during outage: ", await desk.offer(Branch.travelling, "X00"));
+        out.writeln("other branch still available: ", await desk.offer(Branch.central, "A17"));
+        0;
+    }
+}

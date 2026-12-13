@@ -1,0 +1,90 @@
+module semantic_failure/customer_documents;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum DocumentFailure is Error = (invalid_document, unavailable(reference is string), already_exists(reference is string));
+
+object Document {
+    has reference, content is string;
+
+    Document(:reference, :content) {
+        confirm reference != "" && content != "" else throw DocumentFailure.invalid_document;
+    }
+
+    cap CustomerCopy {
+        reference is string { reference; }
+        content is string { content; }
+    }
+}
+
+role DocumentStorage {
+    find(reference is string) is Maybe<Document>;
+    create(document is Document) is void;
+
+    fake {
+        has saved is Atomic<%string:Document> = Atomic([:]);
+        // These addresses lose their first read, regardless of whether a record exists.
+        has unavailable is Atomic<%string:bool> = Atomic(["existing": true, "empty": true]);
+
+        find(reference is string) is Maybe<Document> {
+            let blocked = unavailable.value();
+            if blocked.has(reference) {
+                unavailable.replace(blocked - [reference: true]);
+                throw DocumentFailure.unavailable(reference);
+            }
+            let records = saved.value();
+            if records.has(reference) { Maybe.some(records[reference]); } else { Maybe.none; };
+        }
+
+        create(document is Document) is void {
+            let copy = document::CustomerCopy;
+            let current = saved.value();
+            confirm !current.has(copy::reference) else throw DocumentFailure.already_exists(copy::reference);
+            saved.replace(current + [copy::reference: document]);
+        }
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let storage is DocumentStorage = DocumentStorage.fake();
+    storage.create(Document(reference: "existing", content: "original terms"));
+
+    // At this interaction boundary either return the existing document or create
+    // one for confirmed absence; a failed observation authorizes neither.
+    let obtain = (reference is string, draft is string) is Document {
+        match storage.find(reference) {
+            case Maybe.some(document) { document; }
+            case Maybe.none {
+                let document = Document(reference: reference, content: draft);
+                storage.create(document);
+                document;
+            }
+        };
+    };
+    for ["existing", "empty"] -> reference {
+        out.writeln(try {
+            let document = obtain(reference, "replacement draft");
+            let copy = document::CustomerCopy;
+            copy::content;
+        } catch DocumentFailure.unavailable(key) { "lookup unavailable: " + key; });
+    }
+
+    let after_unavailability = storage.find("existing") else panic "expected existing document";
+    out.writeln("existing after failed observation: ", after_unavailability::CustomerCopy::content);
+    out.writeln("empty after failed observation is absent: ", storage.find("empty") == Maybe.none);
+    let created = obtain("empty", "fresh terms");
+    out.writeln("confirmed missing then created: ", created::CustomerCopy::content);
+    let persisted = storage.find("empty") else panic "new document was not persisted";
+    out.writeln("persisted content: ", persisted::CustomerCopy::content);
+    let reused = obtain("existing", "different draft");
+    out.writeln("reused content: ", reused::CustomerCopy::content);
+    out.writeln(try {
+        storage.create(Document(reference: "existing", content: "unconditional duplicate"));
+        "duplicate created";
+    } catch DocumentFailure.already_exists(key) { "duplicate refused: " + key; });
+    let final = storage.find("existing") else panic "document removed";
+    out.writeln("final existing: ", final::CustomerCopy::content);
+    0;
+}

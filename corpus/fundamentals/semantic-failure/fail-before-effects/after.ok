@@ -1,0 +1,13 @@
+module semantic_failure/checkout;
+
+object Checkout {
+    has desk is PaymentDesk;
+    Checkout(:desk);
+
+    confirm_order(order_id is string, order is Order) is int {
+        order.require_confirmable();
+        let cents = order.quoted_price();
+        desk.request(order_id, cents);
+        cents;
+    }
+}

@@ -1,0 +1,5 @@
+module semantic_failure/circulation;
+
+async main() is int {
+    await LendingScenario().run(LendingCatalog.fake());
+}

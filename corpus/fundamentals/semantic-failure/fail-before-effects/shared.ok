@@ -1,0 +1,48 @@
+module semantic_failure/checkout;
+
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum CheckoutFailure is Error = (confirmation_forbidden);
+
+object Order {
+    has confirmed_quote is bool;
+    Order(:confirmed_quote);
+    require_confirmable() is void {
+        confirm confirmed_quote else throw CheckoutFailure.confirmation_forbidden;
+    }
+    quoted_price() is int { 350; }
+}
+
+// An on-disk ledger stands in for the external request receiver.
+object PaymentDesk {
+    PaymentDesk();
+    request(order_id is string, cents is int) is void {
+        let file = File(path: Path("payment.log"), mode: FileMode.appending);
+        defer file.close();
+        file.text().writeln(order_id, " ", cents.string());
+    }
+}
+
+main() is int {
+    let path = Path("payment.log");
+    File(path: path).text().replace("");
+    let checkout = Checkout(desk: PaymentDesk());
+    let rejected = try {
+        checkout.confirm_order("A", Order(confirmed_quote: false));
+        "invalid order accepted";
+    } catch CheckoutFailure.confirmation_forbidden {
+        "unconfirmed quote rejected";
+    };
+    Stdout().writeln(rejected);
+    let before = File(path: path);
+    Stdout().writeln("requests after rejection ->", before.text().content().trim());
+    before.close();
+    let cents = checkout.confirm_order("B", Order(confirmed_quote: true));
+    Stdout().writeln("valid order confirmed at ", cents.string());
+    let after = File(path: path);
+    defer after.close();
+    Stdout().writeln("all requests:\n", after.text().content().trim());
+    0;
+}

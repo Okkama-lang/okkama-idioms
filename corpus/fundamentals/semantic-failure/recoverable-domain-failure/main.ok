@@ -1,0 +1,56 @@
+module semantic_failure/withdrawal;
+
+import "io/stdout" take Stdout;
+
+enum WithdrawalError is Error = (invalid_amount(requested is int), insufficient_funds(requested is int, available is int));
+enum BalanceError is Error = (invalid_opening_amount);
+
+object Account {
+    has cents is int;
+    Account(:cents) {
+        confirm cents >= 0 else throw BalanceError.invalid_opening_amount;
+    }
+
+    withdraw(amount is int) is ^Account {
+        confirm amount > 0 else throw WithdrawalError.invalid_amount(amount);
+        confirm amount <= cents else throw WithdrawalError.insufficient_funds(amount, cents);
+        ^cents = cents - amount;
+    }
+
+    cap Statement {
+        cents is int { cents; }
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let original = Account(cents: 100);
+    try {
+        let unexpected = original.withdraw(0);
+        let statement = unexpected::Statement;
+        out.writeln("invalid withdrawal produced ", statement::cents);
+    } catch WithdrawalError.invalid_amount(requested) {
+        out.writeln("invalid amount: ", requested);
+    };
+    out.writeln("after invalid amount: ", original::Statement::cents);
+
+    try {
+        let unexpected = original.withdraw(120);
+        let statement = unexpected::Statement;
+        out.writeln("unfulfillable withdrawal produced ", statement::cents);
+    } catch WithdrawalError.insufficient_funds(requested, available) {
+        out.writeln("requested ", requested, ", available ", available);
+        out.writeln("predecessor after refusal: ", original::Statement::cents);
+        // This counter session explicitly permits revising the request to the
+        // confirmed available amount. The account does not choose that policy.
+        let accepted = original.withdraw(available);
+        let successor = accepted::Statement;
+        out.writeln("revised withdrawal leaves ", successor::cents);
+    };
+    out.writeln("original still: ", original::Statement::cents);
+
+    let ordinary = original.withdraw(25);
+    let snapshot = ordinary::Statement;
+    out.writeln("separate ordinary withdrawal leaves ", snapshot::cents);
+    0;
+}

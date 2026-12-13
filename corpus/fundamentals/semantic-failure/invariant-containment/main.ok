@@ -1,0 +1,65 @@
+module semantic_failure/invariant_containment;
+
+import "cli/arguments" take ProcessArguments;
+import "fs/file" take File, FileMode;
+import "fs/path" take Path;
+import "io/stdout" take Stdout;
+
+enum ParcelFailure is Error = (over_courier_limit);
+
+object Parcel {
+    has weight_grams is int;
+    Parcel(:weight_grams) { confirm weight_grams > 0; }
+    measured() is int { weight_grams; }
+}
+
+object DispatchTicket {
+    has weight_grams is int;
+    DispatchTicket(:weight_grams) { confirm weight_grams > 0; }
+    cap Manifest {
+        weight_grams is int { weight_grams; }
+    }
+}
+
+object TicketFactory {
+    TicketFactory();
+    issue(parcel is Parcel, internal_tare is int) is DispatchTicket {
+        // Tare comes from a trusted internal scale profile, not customer input.
+        if internal_tare < 0 { panic "invalid internal tare: dispatch ticket"; }
+        let gross = parcel.measured() + internal_tare;
+        confirm gross <= 2000 else throw ParcelFailure.over_courier_limit;
+        DispatchTicket(weight_grams: gross);
+    }
+}
+
+object Manifest {
+    Manifest();
+    publish(ticket is DispatchTicket) is void {
+        let file = File(path: Path("dispatch.log"), mode: FileMode.appending);
+        defer file.close();
+        file.text().writeln(ticket::Manifest::weight_grams.string());
+    }
+}
+
+main() is int {
+    let argv = ProcessArguments().strings();
+    let factory = TicketFactory();
+    let manifest = Manifest();
+    if argv[0] == "defect" {
+        // Without the origin guard this creates a plausible but wrong ticket and writes it.
+        manifest.publish(factory.issue(Parcel(weight_grams: 500), -100));
+        Stdout().writeln("unexpected continuation");
+        return 0;
+    };
+    try {
+        manifest.publish(factory.issue(Parcel(weight_grams: 1900), 200));
+        Stdout().writeln("unexpected oversized parcel");
+    } catch ParcelFailure.over_courier_limit {
+        Stdout().writeln("recoverable courier limit");
+    };
+    manifest.publish(factory.issue(Parcel(weight_grams: 1800), 200));
+    let file = File(path: Path("dispatch.log"));
+    defer file.close();
+    Stdout().writeln("recorded dispatch weights:\n", file.text().content().trim());
+    0;
+}

@@ -1,0 +1,23 @@
+module semantic_failure/report_recovery;
+
+enum ReportFailure is Error = (unavailable);
+
+object Report {
+    has at, ready is int;
+    Report(:at, :ready);
+
+    cap Display {
+        at is int { at; }
+        ready is int { ready; }
+    }
+}
+
+object RemoteReports {
+    has available is bool;
+    RemoteReports(:available);
+
+    latest() is Report {
+        confirm available else throw ReportFailure.unavailable;
+        Report(at: 12, ready: 8);
+    }
+}

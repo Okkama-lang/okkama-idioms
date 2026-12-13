@@ -1,0 +1,3 @@
+Panic: Unexpected error: ReportFailure.unavailable
+Stack trace (Sparrow, most recent call first):
+  at main [f3 @26: panic r8]

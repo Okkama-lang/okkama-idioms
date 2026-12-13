@@ -1,0 +1,21 @@
+module invalid_offer_and_invariant;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let promotion = FixedPromotion(cents: 500);
+    let out = Stdout();
+    out.writeln(try {
+        let offer = Offer(quantity: 0, unit_cents: 200, promotion: promotion);
+        "unexpected offer: " + offer.payable().string();
+    } catch OfferInput.invalid_quantity { "quantity refused at construction"; });
+    out.writeln(try {
+        let offer = Offer(quantity: 2, unit_cents: -5, promotion: promotion);
+        "unexpected offer: " + offer.payable().string();
+    } catch OfferInput.invalid_unit_price { "unit price refused at construction"; });
+    let revised = Offer(quantity: 2, unit_cents: 200, promotion: promotion);
+    out.writeln("revised small offer: ", revised.payable());
+    let larger = Offer(quantity: 4, unit_cents: 200, promotion: promotion);
+    out.writeln("larger offer: ", larger.payable());
+    0;
+}

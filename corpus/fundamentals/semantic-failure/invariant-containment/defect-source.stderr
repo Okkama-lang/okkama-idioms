@@ -1,0 +1,8 @@
+Panic: invalid internal tare: dispatch ticket
+  --> main.ok:28:32
+   |
+28 |         if internal_tare < 0 { panic "invalid internal tare: dispatch ticket"; }
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at TicketFactory.issue (main.ok:28:32)
+  at main (main.ok:50:26)

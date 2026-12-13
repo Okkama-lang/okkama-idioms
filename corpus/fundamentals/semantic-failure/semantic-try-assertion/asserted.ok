@@ -1,0 +1,19 @@
+module semantic_failure/asserted_internal_literal;
+
+import "io/stdout" take Stdout;
+import "strings/parse" take Number;
+
+object StandardLabel {
+    StandardLabel();
+
+    duration_minutes() is int {
+        // This label is owned by the program and is not configuration or input.
+        try! Number("45").int();
+    }
+}
+
+main() is int {
+    let minutes = StandardLabel().duration_minutes();
+    Stdout().writeln("standard label: ", minutes.string(), " minutes");
+    0;
+}

@@ -1,0 +1,1 @@
+reject-outcome-throw.ok:6:11: semantic error: Type "ReservationOutcome" cannot be thrown; only error enums are thrown: `enum Name is Error = (...)`

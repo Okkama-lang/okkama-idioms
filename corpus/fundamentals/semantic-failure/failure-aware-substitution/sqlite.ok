@@ -1,0 +1,35 @@
+module semantic_failure/circulation;
+
+import "db/sqlite" take SqliteConnection, SqliteMemory;
+import "db/value" take DbText;
+import "db/error" take DbClosed;
+
+object SqliteCatalog does LendingCatalog {
+    has central, travelling is SqliteConnection;
+    SqliteCatalog(:central, :travelling);
+
+    async offer(branch is Branch, code is string) is LendingOffer {
+        let connection = if branch == Branch.central { central; } else { travelling; };
+        let rows = try {
+            await connection.query("SELECT title, reference_only FROM work WHERE code = ?", DbText(code)).all(1);
+        } catch DbClosed.closed { throw CatalogFailure.unavailable; };
+        if rows.size() == 0 { return LendingOffer.missing; };
+        let row = rows[0];
+        let title = row.text("title");
+        if row.int("reference_only") == 1 { LendingOffer.reference_only(title); }
+        else { LendingOffer.available(title); };
+    }
+}
+
+async main() is int {
+    let central = await SqliteMemory().connection();
+    defer central.close();
+    let travelling = await SqliteMemory().connection();
+    await central.execution("CREATE TABLE work (code TEXT PRIMARY KEY, title TEXT NOT NULL, reference_only INTEGER NOT NULL CHECK (reference_only IN (0, 1)))");
+    await central.execution("INSERT INTO work VALUES ('A17','River Birds',0), ('R09','Regional Atlas',1)");
+    await travelling.execution("CREATE TABLE work (code TEXT PRIMARY KEY, title TEXT NOT NULL, reference_only INTEGER NOT NULL CHECK (reference_only IN (0, 1)))");
+    await travelling.execution("INSERT INTO work VALUES ('A17','River Birds',0)");
+    // Fault injected at the real connection boundary, before the shared consumer.
+    travelling.close();
+    await LendingScenario().run(SqliteCatalog(central: central, travelling: travelling));
+}

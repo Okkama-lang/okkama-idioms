@@ -1,0 +1,8 @@
+Panic: offer pricing invariant: discount outside subtotal
+  --> model.ok:31:9
+   |
+31 |         confirm discount >= 0 && discount <= subtotal
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Stack trace (most recent call first):
+  at Offer.payable (model.ok:31:9)
+  at main (defect.ok:18:34)

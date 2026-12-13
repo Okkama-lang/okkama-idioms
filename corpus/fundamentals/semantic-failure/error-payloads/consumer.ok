@@ -1,0 +1,44 @@
+module delivery_failure_payloads;
+
+import "io/stdout" take Stdout;
+
+enum DeliveryFailure is Error = (
+    invalid_request,
+    unsupported_destination,
+    load_too_large(requested is int, maximum is int),
+    departures_start(earliest_day is int),
+    unclassified
+);
+
+// A request boundary with authority to choose a proposed change, not to
+// resubmit automatically. Decisions use variants and domain values.
+object BookingDesk {
+    has schedule is DeliverySchedule;
+    BookingDesk(:schedule);
+
+    advice(destination is string, units, day is int) is string {
+        try { "departure quoted for day " + schedule.quote_departure(destination, units, day).string(); }
+        catch DeliveryFailure.invalid_request { "correct quantity or day"; }
+        catch DeliveryFailure.unsupported_destination { "choose another destination"; }
+        catch DeliveryFailure.load_too_large(requested, maximum) {
+            "split " + requested.string() + " units into loads of at most " + maximum.string();
+        }
+        catch DeliveryFailure.departures_start(earliest_day) {
+            "offer a later departure beginning on day " + earliest_day.string();
+        }
+        catch DeliveryFailure.unclassified {
+            "cannot propose a correction from this refusal";
+        };
+    }
+}
+
+main() is int {
+    let desk = BookingDesk(schedule: DeliverySchedule());
+    let out = Stdout();
+    out.writeln("unserved destination: ", desk.advice("island", 4, 4));
+    out.writeln("oversized load: ", desk.advice("city", 14, 4));
+    out.writeln("too early: ", desk.advice("city", 4, 2));
+    out.writeln("invalid quantity: ", desk.advice("city", 0, 3));
+    out.writeln("exact limits: ", desk.advice("city", 10, 3));
+    0;
+}

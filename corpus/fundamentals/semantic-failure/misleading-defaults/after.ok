@@ -1,0 +1,14 @@
+module semantic_failure/closure;
+
+object Obligations {
+    has amounts is %string:int;
+    has disconnected is string;
+
+    Obligations(:amounts, :disconnected);
+
+    amount_due(account is string) is int {
+        confirm amounts.has(account) else throw BalanceFailure.unknown_account(account);
+        confirm account != disconnected else throw BalanceFailure.unavailable(account);
+        amounts[account];
+    }
+}
