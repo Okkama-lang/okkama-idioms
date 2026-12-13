@@ -1,0 +1,60 @@
+module semantic_fakes/orders;
+
+import "async/atomic" take Atomic;
+
+enum OrderError is Error = (invalid_quantity, empty_order, already_placed);
+
+object Order {
+    has units is int;
+    has placed is bool;
+
+    Order() {
+        self.units = 0;
+        self.placed = false;
+    }
+
+    Order(:units, :placed) {
+        confirm units >= 0 else throw OrderError.invalid_quantity;
+        confirm !placed || units > 0 else throw OrderError.empty_order;
+    }
+
+    add(quantity is int) is ^Order {
+        confirm !placed else throw OrderError.already_placed;
+        confirm quantity > 0 else throw OrderError.invalid_quantity;
+        ^units = units + quantity;
+    }
+
+    place() is ^Order {
+        confirm !placed else throw OrderError.already_placed;
+        confirm units > 0 else throw OrderError.empty_order;
+        ^placed = true;
+    }
+
+    summary() is string {
+        let status = if placed { "placed"; } else { "draft"; };
+        status + ": " + units.string() + " units";
+    }
+
+    cap Stored {
+        units is int { units; }
+        placed is bool { placed; }
+    }
+}
+
+role OrderStorage {
+    async save(reference is string, order is Order) is void;
+    async find(reference is string) is Maybe<Order>;
+
+    fake {
+        has orders is Atomic<%string:Order> = Atomic([:]);
+
+        async save(reference is string, order is Order) is void {
+            orders.replace(orders.value() + [reference: order]);
+        }
+
+        async find(reference is string) is Maybe<Order> {
+            let current = orders.value();
+            if current.has(reference) { Maybe.some(current[reference]); } else { Maybe.none; }
+        }
+    }
+}

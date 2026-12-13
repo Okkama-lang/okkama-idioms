@@ -1,0 +1,11 @@
+order one: accepted #1
+order one replay: accepted #1
+changed amount: key conflict
+order two: declined
+order two replay: declined
+changed instrument: key conflict
+order three: outcome unknown
+order three retry: accepted #2
+order three replay: accepted #2
+zero amount: refused
+order four: accepted #3

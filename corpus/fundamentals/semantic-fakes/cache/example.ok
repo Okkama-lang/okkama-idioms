@@ -1,0 +1,60 @@
+module semantic_fakes/cache;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+object CachedCopy {
+    has copy is string;
+    has expires_at is int;
+    CachedCopy(:copy, :expires_at);
+
+    at(now is int) is Maybe<string> {
+        if now < expires_at { Maybe.some(copy); } else { Maybe.none; }
+    }
+}
+
+role BannerCache {
+    remember(page is string, copy is string, expires_at is int) is void;
+    lookup(page is string, now is int) is Maybe<string>;
+
+    fake {
+        has entries is Atomic<%string:CachedCopy> = Atomic([:]);
+
+        remember(page is string, copy is string, expires_at is int) is void {
+            entries.replace(entries.value() + [page: CachedCopy(copy: copy, expires_at: expires_at)]);
+        }
+
+        lookup(page is string, now is int) is Maybe<string> {
+            let current = entries.value();
+            if current.has(page) { current[page].at(now); } else { Maybe.none; }
+        }
+    }
+}
+
+object LandingCopy {
+    has cache is BannerCache;
+    LandingCopy(:cache);
+
+    banner(page is string, now is int) is string {
+        match cache.lookup(page, now) {
+            case Maybe.some(copy) { "show [" + copy + "]"; }
+            case Maybe.none { "fetch copy"; }
+        };
+    }
+}
+
+main() is int {
+    let cache is BannerCache = BannerCache.fake();
+    let landing = LandingCopy(cache: cache);
+    let out = Stdout();
+    cache.remember("welcome", "Hello", 15);
+    cache.remember("quiet", "", 15);
+    out.writeln("miss: ", landing.banner("missing", 14));
+    out.writeln("hit: ", landing.banner("welcome", 14));
+    out.writeln("empty hit: ", landing.banner("quiet", 14));
+    out.writeln("expired: ", landing.banner("welcome", 15));
+    out.writeln("empty expired: ", landing.banner("quiet", 15));
+    cache.remember("welcome", "Returning soon", 30);
+    out.writeln("replacement: ", landing.banner("welcome", 15));
+    0;
+}

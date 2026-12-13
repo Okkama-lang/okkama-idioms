@@ -1,0 +1,152 @@
+{
+  "cases": {
+    "EX-0091": [
+      "session-storage",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0092": [
+      "order-storage",
+      [
+        {
+          "name": "memory",
+          "sources": [
+            "order.ok",
+            "consumer.ok",
+            "memory.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "sqlite",
+          "sources": [
+            "order.ok",
+            "consumer.ok",
+            "sqlite.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0093": [
+      "cache",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0094": [
+      "inventory",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0095": [
+      "payment-gateway",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0096": [
+      "exchange-rates",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0097": [
+      "application-composition",
+      [
+        {
+          "name": "application",
+          "sources": [
+            "example.ok"
+          ],
+          "oracle": "expected.txt"
+        }
+      ]
+    ],
+    "EX-0098": [
+      "behavioral-compatibility",
+      [
+        {
+          "name": "fake",
+          "sources": [
+            "register.ok",
+            "consumer.ok",
+            "fake-main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "files",
+          "sources": [
+            "register.ok",
+            "consumer.ok",
+            "files-main.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "reopen",
+          "sources": [
+            "register.ok",
+            "reopen-main.ok"
+          ],
+          "oracle": "expected-reopen.txt"
+        }
+      ]
+    ],
+    "EX-0099": [
+      "semantically-invalid-fake",
+      [
+        {
+          "name": "corrected",
+          "sources": [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt"
+        },
+        {
+          "name": "invalid",
+          "sources": [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "oracle": "expected.txt",
+          "known_wrong_stdout": "observed-before.txt"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+module application_composition;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum SetupError is Error = (unknown_profile, missing_configuration);
+
+enum PrintError is Error = (invalid_page_count, invalid_rate, invalid_capacity, full);
+
+role PrintTariff {
+    price_per_page() is int;
+
+    fake {
+        price_per_page() is int {
+            10;
+        }
+    }
+}
+
+role PrintCapacity {
+    reserve(pages is int) is void;
+
+    fake {
+        has remaining is Atomic<int> = Atomic(6);
+
+        reserve(pages is int) is void {
+            confirm pages > 0 else throw PrintError.invalid_page_count;
+            let available = remaining.value();
+            confirm pages <= available else throw PrintError.full;
+            remaining.replace(available - pages);
+        }
+    }
+}
+
+object PostedTariff does PrintTariff {
+    has cents is int;
+
+    PostedTariff(:cents) {
+        confirm cents > 0 else throw PrintError.invalid_rate;
+    }
+
+    price_per_page() is int {
+        cents;
+    }
+}
+
+object DeskCapacity does PrintCapacity {
+    has remaining is Atomic<int>;
+
+    DeskCapacity(pages is int) {
+        confirm pages >= 0 else throw PrintError.invalid_capacity;
+        remaining = Atomic(pages);
+    }
+
+    reserve(pages is int) is void {
+        confirm pages > 0 else throw PrintError.invalid_page_count;
+        let available = remaining.value();
+        confirm pages <= available else throw PrintError.full;
+        remaining.replace(available - pages);
+    }
+}
+
+object CopyDesk {
+    has tariff is PrintTariff;
+    has capacity is PrintCapacity;
+
+    CopyDesk(:tariff, :capacity);
+
+    request(pages is int) is int {
+        confirm pages > 0 else throw PrintError.invalid_page_count;
+        let cents = pages * tariff.price_per_page();
+        capacity.reserve(pages);
+        cents;
+    }
+}
+
+object DeskConfiguration {
+    has profile is string;
+    has published_rate, desk_pages is Maybe<int>;
+
+    DeskConfiguration(:profile, :published_rate, :desk_pages);
+
+    desk() is CopyDesk {
+        if profile == "demo" {
+            CopyDesk(tariff: PrintTariff.fake(), capacity: PrintCapacity.fake());
+        }
+        else if profile == "desk" {
+            let rate = published_rate else throw SetupError.missing_configuration;
+            let pages = desk_pages else throw SetupError.missing_configuration;
+            CopyDesk(tariff: PostedTariff(cents: rate), capacity: DeskCapacity(pages: pages));
+        }
+        else {
+            throw SetupError.unknown_profile;
+        }
+    }
+}
+
+main() is int {
+    let out = Stdout();
+    let demo = DeskConfiguration(
+        profile: "demo",
+        published_rate: Maybe.none,
+        desk_pages: Maybe.none
+    );
+    let desk = DeskConfiguration(
+        profile: "desk",
+        published_rate: Maybe.some(15),
+        desk_pages: Maybe.some(7)
+    );
+    for [demo, desk] -> configuration {
+        let open_desk = configuration.desk();
+        let first = open_desk.request(4);
+        out.writeln("first: ", first.string(), " cents");
+        let over_capacity = try {
+            open_desk.request(4);
+            "unexpected success";
+        }
+        catch PrintError.full {
+            "full";
+        };
+        out.writeln("overflow: ", over_capacity);
+        let final_job = open_desk.request(2);
+        out.writeln("second: ", final_job.string(), " cents");
+        let extra = try {
+            open_desk.request(1).string() + " cents";
+        }
+        catch PrintError.full {
+            "full";
+        };
+        out.writeln("extra page: ", extra);
+    }
+    let invalid = try {
+        DeskConfiguration(
+            profile: "deskk",
+            published_rate: Maybe.some(15),
+            desk_pages: Maybe.some(6)
+        ).desk();
+        "unexpected success";
+    }
+    catch SetupError.unknown_profile {
+        "unknown profile";
+    };
+    out.writeln("invalid: ", invalid);
+    let missing = try {
+        DeskConfiguration(profile: "desk", published_rate: Maybe.none, desk_pages: Maybe.some(6))
+            .desk();
+        "unexpected success";
+    }
+    catch SetupError.missing_configuration {
+        "missing configuration";
+    };
+    out.writeln("desk without price: ", missing);
+    let invalid_rate = try {
+        DeskConfiguration(profile: "desk", published_rate: Maybe.some(0), desk_pages: Maybe.some(6))
+            .desk();
+        "unexpected success";
+    }
+    catch PrintError.invalid_rate {
+        "invalid rate";
+    };
+    out.writeln("desk with bad price: ", invalid_rate);
+    0;
+}

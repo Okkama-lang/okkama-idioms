@@ -1,0 +1,19 @@
+deterministic fake
+102 USD cents -> USD cents: 102
+102 USD cents -> EUR cents: 77
+102 USD cents -> GBP pence: 68
+101 USD cents -> EUR cents: 76
+101 USD cents -> GBP pence: 67
+0 USD cents -> GBP pence: 0
+missing CAD rate: refused
+rate sheet
+102 USD cents -> USD cents: 102
+102 USD cents -> EUR cents: 77
+102 USD cents -> GBP pence: 68
+101 USD cents -> EUR cents: 76
+101 USD cents -> GBP pence: 67
+0 USD cents -> GBP pence: 0
+missing CAD rate: refused
+negative price: refused
+zero rate: refused
+non-identity USD rate: refused

@@ -1,0 +1,82 @@
+module simulated_checkout;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+enum Instrument = (demo_card, expired_card, secondary_card);
+enum Decision = (accepted(receipt is int), declined);
+enum PaymentFailure is Error = (invalid_request, key_conflict, outcome_unknown);
+
+hidden object RecordedPayment {
+    has instrument is Instrument;
+    has cents is int;
+    has decision is Decision;
+    RecordedPayment(:instrument, :cents, :decision);
+
+    resolve(instrument is Instrument, cents is int) is Decision {
+        confirm self.instrument == instrument && self.cents == cents else throw PaymentFailure.key_conflict;
+        decision;
+    }
+}
+
+role PaymentGateway {
+    charge(key is string, instrument is Instrument, cents is int) is Decision;
+
+    fake {
+        has recorded is Atomic<%string:RecordedPayment> = Atomic([:]);
+        has next_receipt is Atomic<int> = Atomic(1);
+
+        charge(key is string, instrument is Instrument, cents is int) is Decision {
+            confirm key != "" && cents > 0 else throw PaymentFailure.invalid_request;
+            let existing = recorded.value();
+            if existing.has(key) {
+                return existing[key].resolve(instrument, cents);
+            }
+            let decision = if instrument == Instrument.expired_card {
+                Decision.declined;
+            } else {
+                let receipt = next_receipt.value();
+                next_receipt.replace(receipt + 1);
+                Decision.accepted(receipt);
+            };
+            recorded.replace(existing + [key: RecordedPayment(instrument: instrument, cents: cents, decision: decision)]);
+            confirm instrument != Instrument.secondary_card else throw PaymentFailure.outcome_unknown;
+            decision;
+        }
+    }
+}
+
+main() is int {
+    let decision_text = (decision is Decision) is string {
+        match decision {
+            case Decision.accepted(receipt) { "accepted #" + receipt.string(); }
+            case Decision.declined { "declined"; }
+        };
+    };
+
+    let payment is PaymentGateway = PaymentGateway.fake();
+    let out = Stdout();
+    out.writeln("order one: ", decision_text(payment.charge("order-1", Instrument.demo_card, 1250)));
+    out.writeln("order one replay: ", decision_text(payment.charge("order-1", Instrument.demo_card, 1250)));
+    out.writeln(try {
+        payment.charge("order-1", Instrument.demo_card, 1251);
+        "changed amount: unexpectedly accepted";
+    } catch PaymentFailure.key_conflict { "changed amount: key conflict"; });
+    out.writeln("order two: ", decision_text(payment.charge("order-2", Instrument.expired_card, 1250)));
+    out.writeln("order two replay: ", decision_text(payment.charge("order-2", Instrument.expired_card, 1250)));
+    out.writeln(try {
+        payment.charge("order-2", Instrument.demo_card, 1250);
+        "changed instrument: unexpectedly accepted";
+    } catch PaymentFailure.key_conflict { "changed instrument: key conflict"; });
+    out.writeln(try {
+        decision_text(payment.charge("order-3", Instrument.secondary_card, 2500));
+    } catch PaymentFailure.outcome_unknown { "order three: outcome unknown"; });
+    out.writeln("order three retry: ", decision_text(payment.charge("order-3", Instrument.secondary_card, 2500)));
+    out.writeln("order three replay: ", decision_text(payment.charge("order-3", Instrument.secondary_card, 2500)));
+    out.writeln(try {
+        payment.charge("invalid", Instrument.demo_card, 0);
+        "zero amount: unexpectedly accepted";
+    } catch PaymentFailure.invalid_request { "zero amount: refused"; });
+    out.writeln("order four: ", decision_text(payment.charge("order-4", Instrument.demo_card, 100)));
+    0;
+}

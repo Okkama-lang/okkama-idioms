@@ -1,0 +1,89 @@
+module catalog_currency;
+
+import "io/stdout" take Stdout;
+
+enum Currency = (usd, eur, gbp, cad);
+enum PricingFailure is Error = (invalid_price, missing_rate, invalid_rate);
+
+role ExchangeRates {
+    from_usd(target is Currency) is rat;
+
+    fake {
+        from_usd(target is Currency) is rat {
+            match target {
+                case Currency.usd { 1.rat(); }
+                case Currency.eur { 3 / 4; }
+                case Currency.gbp { 2 / 3; }
+                case Currency.cad { throw PricingFailure.missing_rate; }
+            };
+        }
+    }
+}
+
+object RateSheet does ExchangeRates {
+    has rates is %Currency:rat;
+
+    RateSheet(:rates) {
+        confirm (rates[Currency.usd] else 1.rat()) == 1.rat() else throw PricingFailure.invalid_rate;
+        for rates.values() -> rate {
+            confirm rate > 0.rat() else throw PricingFailure.invalid_rate;
+        }
+    }
+
+    from_usd(target is Currency) is rat {
+        if target == Currency.usd {
+            return 1.rat();
+        }
+        confirm rates.has(target) else throw PricingFailure.missing_rate;
+        rates[target];
+    }
+}
+
+object CatalogPrice {
+    has usd_cents is int;
+
+    CatalogPrice(:usd_cents) {
+        confirm usd_cents >= 0 else throw PricingFailure.invalid_price;
+    }
+
+    in_currency(target is Currency, rates is ExchangeRates) is int {
+        let exact = usd_cents.rat() * rates.from_usd(target);
+        int(exact + 1 / 2);
+    }
+}
+
+main() is int {
+    let show_prices = (rates is ExchangeRates) is void {
+        let out = Stdout();
+        let price = CatalogPrice(usd_cents: 102);
+        out.writeln("102 USD cents -> USD cents: ", price.in_currency(Currency.usd, rates).string());
+        out.writeln("102 USD cents -> EUR cents: ", price.in_currency(Currency.eur, rates).string());
+        out.writeln("102 USD cents -> GBP pence: ", price.in_currency(Currency.gbp, rates).string());
+        out.writeln("101 USD cents -> EUR cents: ", CatalogPrice(usd_cents: 101).in_currency(Currency.eur, rates).string());
+        out.writeln("101 USD cents -> GBP pence: ", CatalogPrice(usd_cents: 101).in_currency(Currency.gbp, rates).string());
+        out.writeln("0 USD cents -> GBP pence: ", CatalogPrice(usd_cents: 0).in_currency(Currency.gbp, rates).string());
+        out.writeln(try {
+            price.in_currency(Currency.cad, rates);
+            "missing CAD rate: unexpectedly accepted";
+        } catch PricingFailure.missing_rate { "missing CAD rate: refused"; });
+    };
+
+    let out = Stdout();
+    out.writeln("deterministic fake");
+    show_prices(ExchangeRates.fake());
+    out.writeln("rate sheet");
+    show_prices(RateSheet(rates: [Currency.eur: 3 / 4, Currency.gbp: 2 / 3]));
+    out.writeln(try {
+        CatalogPrice(usd_cents: -1);
+        "negative price: unexpectedly accepted";
+    } catch PricingFailure.invalid_price { "negative price: refused"; });
+    out.writeln(try {
+        RateSheet(rates: [Currency.eur: 0.rat()]);
+        "zero rate: unexpectedly accepted";
+    } catch PricingFailure.invalid_rate { "zero rate: refused"; });
+    out.writeln(try {
+        RateSheet(rates: [Currency.usd: 2.rat()]);
+        "non-identity USD rate: unexpectedly accepted";
+    } catch PricingFailure.invalid_rate { "non-identity USD rate: refused"; });
+    0;
+}

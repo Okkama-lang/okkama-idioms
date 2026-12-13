@@ -1,0 +1,61 @@
+module semantic_fakes/orders;
+
+import "io/stdout" take Stdout;
+
+object OrderScenario {
+    OrderScenario();
+
+    async show(storage is OrderStorage, reference is string) is string {
+        match await storage.find(reference) {
+            case Maybe.some(order) { order.summary(); }
+            case Maybe.none { "not found"; }
+        };
+    }
+
+    async run(storage is OrderStorage) is int {
+        let out = Stdout();
+        let original = Order();
+        await storage.save("A-41", original);
+        let selected = match await storage.find("A-41") {
+            case Maybe.some(order) { order; }
+            case Maybe.none { panic "draft not saved"; }
+        };
+        out.writeln("initial: ", selected.summary());
+        try {
+            let unexpected = selected.place();
+            out.writeln("empty order accepted: ", unexpected.summary());
+        }
+        catch OrderError.empty_order {
+            out.writeln("empty order rejected");
+        };
+
+        let filled = selected.add(3);
+        out.writeln("predecessor: ", selected.summary());
+        await storage.save("A-41", filled);
+        let retrieved = match await storage.find("A-41") {
+            case Maybe.some(order) { order; }
+            case Maybe.none { panic "filled order not saved"; }
+        };
+        out.writeln("filled: ", retrieved.summary());
+        let placed = retrieved.place();
+        await storage.save("A-41", placed);
+        let current = match await storage.find("A-41") {
+            case Maybe.some(order) { order; }
+            case Maybe.none { panic "placed order not saved"; }
+        };
+        try {
+            let unexpected = current.add(1);
+            out.writeln("amendment after placement accepted: ", unexpected.summary());
+        }
+        catch OrderError.already_placed {
+            out.writeln("amendment after placement rejected");
+        };
+        out.writeln("saved: ", await self.show(storage, "A-41"));
+        out.writeln("missing: ", await self.show(storage, "A-99"));
+        let bulk = Order().add(9223372036854775808);
+        await storage.save("A-81", bulk);
+        out.writeln("bulk quantity: ", await self.show(storage, "A-81"));
+        out.writeln("original reference retained: ", await self.show(storage, "A-41"));
+        0;
+    }
+}

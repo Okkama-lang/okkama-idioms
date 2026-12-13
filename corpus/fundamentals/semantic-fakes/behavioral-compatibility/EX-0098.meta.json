@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0098",
+  "title": "Behavioral Compatibility",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-064",
+    "OI-013",
+    "OI-029"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "0.9.0-dev at 4d7d3201188505ccb114b58855b3ba0c000720f9 with matching stdlib",
+  "rules": []
+}

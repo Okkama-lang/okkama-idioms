@@ -1,0 +1,38 @@
+module semantic_fakes/orders;
+
+import "db/sqlite" take SqliteMemory, SqliteConnection;
+import "db/value" take DbText, DbInteger;
+import "strings/parse" take Number;
+
+object SqliteOrderStorage does OrderStorage {
+    has database is SqliteConnection;
+    SqliteOrderStorage(:database);
+
+    async save(reference is string, order is Order) is void {
+        let record = order::Stored;
+        let placed = if record::placed { 1; } else { 0; };
+        await database.execution(
+            "INSERT INTO orders (reference, units, placed) VALUES (?, ?, ?) ON CONFLICT(reference) DO UPDATE SET units = excluded.units, placed = excluded.placed",
+            DbText(reference), DbText(record::units.string()), DbInteger(placed)
+        );
+    }
+
+    async find(reference is string) is Maybe<Order> {
+        let rows = await database.query(
+            "SELECT units, placed FROM orders WHERE reference = ?", DbText(reference)
+        ).all(1);
+        if rows.size() == 0 {
+            Maybe.none;
+        } else {
+            let row = rows[0];
+            Maybe.some(Order(units: Number(row.text("units")).int(), placed: row.int("placed") == 1));
+        }
+    }
+}
+
+async main() is int {
+    let database = await SqliteMemory().connection();
+    defer database.close();
+    await database.execution("CREATE TABLE orders (reference TEXT PRIMARY KEY, units TEXT NOT NULL, placed INTEGER NOT NULL CHECK (placed IN (0, 1)))");
+    await OrderScenario().run(SqliteOrderStorage(database: database));
+}

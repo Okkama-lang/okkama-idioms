@@ -1,0 +1,72 @@
+module behavioral_compatibility;
+
+import "async/atomic" take Atomic;
+import "fs/directory" take Directory;
+import "fs/error" take FileError;
+import "fs/file" take File;
+import "fs/path" take Path;
+
+enum NotesError is Error = (invalid_pickup, unavailable);
+
+role PickupNotes {
+    put(pickup is int, note is string) is void;
+    lookup(pickup is int) is Maybe<string>;
+
+    fake {
+        has notes is Atomic<%int:string> = Atomic([:]);
+
+        put(pickup is int, note is string) is void {
+            confirm pickup > 0 else throw NotesError.invalid_pickup;
+            notes.replace(notes.value() + [pickup: note]);
+        }
+
+        lookup(pickup is int) is Maybe<string> {
+            confirm pickup > 0 else throw NotesError.invalid_pickup;
+            let snapshot = notes.value();
+            if snapshot.has(pickup) {
+                Maybe.some(snapshot[pickup]);
+            }
+            else {
+                Maybe.none;
+            }
+        }
+    }
+}
+
+object DirectoryNotes does PickupNotes {
+    has root is Path;
+
+    DirectoryNotes(:root);
+
+    put(pickup is int, note is string) is void {
+        confirm pickup > 0 else throw NotesError.invalid_pickup;
+        try {
+            File(path: root.child(pickup.string() + ".txt")).text().replace(note);
+        }
+        catch failure is FileError {
+            throw NotesError.unavailable;
+        }
+    }
+
+    lookup(pickup is int) is Maybe<string> {
+        confirm pickup > 0 else throw NotesError.invalid_pickup;
+        try {
+            let file = File(path: root.child(pickup.string() + ".txt"));
+            defer file.close();
+            Maybe.some(file.text().content());
+        }
+        catch FileError.not_found(path) {
+            let available = try {
+                Directory(path: root).existence();
+            }
+            catch failure is FileError {
+                throw NotesError.unavailable;
+            };
+            confirm available else throw NotesError.unavailable;
+            Maybe.none;
+        }
+        catch failure is FileError {
+            throw NotesError.unavailable;
+        };
+    }
+}

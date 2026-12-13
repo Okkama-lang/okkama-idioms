@@ -1,0 +1,5 @@
+module semantic_fakes/orders;
+
+async main() is int {
+    await OrderScenario().run(OrderStorage.fake());
+}

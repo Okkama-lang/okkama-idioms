@@ -1,0 +1,70 @@
+module semantic_fakes/sessions;
+
+import "async/atomic" take Atomic;
+import "io/stdout" take Stdout;
+
+object Session {
+    has customer is string;
+    has expires_at is int;
+    Session(:customer, :expires_at);
+
+    customer_at(now is int) is Maybe<string> {
+        if now < expires_at { Maybe.some(customer); } else { Maybe.none; }
+    }
+}
+
+role SessionStorage {
+    issue(token is string, session is Session) is void;
+    active_customer(token is string, now is int) is Maybe<string>;
+    invalidate(token is string) is void;
+
+    fake {
+        has sessions is Atomic<%string:Session> = Atomic([:]);
+
+        issue(token is string, session is Session) is void {
+            sessions.replace(sessions.value() + [token: session]);
+        }
+
+        active_customer(token is string, now is int) is Maybe<string> {
+            let current = sessions.value();
+            if current.has(token) { current[token].customer_at(now); } else { Maybe.none; }
+        }
+
+        invalidate(token is string) is void {
+            let current = sessions.value();
+            if current.has(token) {
+                sessions.replace(current - [token: current[token]]);
+            }
+        }
+    }
+}
+
+object AccountPage {
+    has sessions is SessionStorage;
+    AccountPage(:sessions);
+
+    greeting(token is string, now is int) is string {
+        match sessions.active_customer(token, now) {
+            case Maybe.some(customer) { "welcome " + customer; }
+            case Maybe.none { "sign in"; }
+        };
+    }
+}
+
+main() is int {
+    let sessions is SessionStorage = SessionStorage.fake();
+    let page = AccountPage(sessions: sessions);
+    let out = Stdout();
+    sessions.issue("first", Session(customer: "Mira", expires_at: 20));
+    sessions.issue("second", Session(customer: "Bo", expires_at: 40));
+    sessions.issue("third", Session(customer: "Ari", expires_at: 40));
+    out.writeln("unknown: ", page.greeting("unknown", 10));
+    out.writeln("last valid tick: ", page.greeting("first", 19));
+    out.writeln("at expiry: ", page.greeting("first", 20));
+    out.writeln("before invalidation: ", page.greeting("second", 21));
+    sessions.invalidate("second");
+    sessions.invalidate("second");
+    out.writeln("after invalidation: ", page.greeting("second", 21));
+    out.writeln("other token: ", page.greeting("third", 21));
+    0;
+}

@@ -1,0 +1,43 @@
+module behavioral_compatibility;
+
+import "io/stdout" take Stdout;
+
+object PickupNotesCheck {
+    PickupNotesCheck();
+
+    note_text(note is Maybe<string>) is string {
+        match note {
+            case Maybe.some(text) {
+                if text == "" {
+                    "present blank";
+                }
+                else {
+                    text;
+                }
+            }
+            case Maybe.none {
+                "missing";
+            }
+        };
+    }
+
+    verify(notes is PickupNotes) is void {
+        let out = Stdout();
+        out.writeln("unknown pickup: ", self.note_text(notes.lookup(12)));
+        notes.put(12, "use west entrance");
+        notes.put(13, "");
+        out.writeln("initial note: ", self.note_text(notes.lookup(12)));
+        out.writeln("blank note: ", self.note_text(notes.lookup(13)));
+        notes.put(12, "use east entrance");
+        out.writeln("revised note: ", self.note_text(notes.lookup(12)));
+        out.writeln("other note unchanged: ", self.note_text(notes.lookup(13)));
+        let invalid = try {
+            notes.put(0, "invalid");
+            "unexpected success";
+        }
+        catch NotesError.invalid_pickup {
+            "rejected";
+        };
+        out.writeln("invalid pickup: ", invalid);
+    }
+}

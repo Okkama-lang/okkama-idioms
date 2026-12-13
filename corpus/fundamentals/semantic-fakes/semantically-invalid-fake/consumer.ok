@@ -1,0 +1,35 @@
+module semantically_invalid_fake;
+
+import "io/stdout" take Stdout;
+
+main() is int {
+    let queue is DeliveryQueue = DeliveryQueue.fake();
+    let out = Stdout();
+    for [42, 42, 43, 43] -> notice {
+        let result = if queue.enqueue_once(notice) {
+            "queued";
+        }
+        else {
+            "already pending";
+        };
+        out.writeln("notice ", notice.string(), ": ", result);
+    }
+    for 0..5 -> attempt {
+        match queue.take_next() {
+            case Maybe.some(notice) {
+                out.writeln("worker receives: ", notice.string());
+            }
+            case Maybe.none {
+                out.writeln("worker finds an empty queue");
+                last;
+            }
+        };
+    }
+    let scheduled_again = if queue.enqueue_once(42) { "queued"; } else { "rejected"; };
+    out.writeln("notice 42 after drain: ", scheduled_again);
+    match queue.take_next() {
+        case Maybe.some(notice) { out.writeln("worker receives again: ", notice.string()); }
+        case Maybe.none { out.writeln("no rescheduled notice"); }
+    };
+    0;
+}
