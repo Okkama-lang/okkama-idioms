@@ -8,7 +8,7 @@ object Arrival {
 
     item() is DbText { DbText(sku); }
 
-    cap Recorded {
+    cap ArrivalRow {
         item is DbText { self.item(); }
     }
 }

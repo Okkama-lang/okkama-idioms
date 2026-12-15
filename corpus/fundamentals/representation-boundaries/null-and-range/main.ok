@@ -1,6 +1,6 @@
 module representation_boundaries/example;
 
-import "db/sqlite" take SqliteMemory, SqliteConnection;
+import "db/sqlite" take SqliteMemory;
 import "db/value" take DbText, DbInteger;
 import "io/stdout" take Stdout;
 
@@ -25,11 +25,11 @@ async main() is int {
     let database = await SqliteMemory().connection();
     defer database.close();
     await database.execution("CREATE TABLE adjustments (note TEXT, delta INTEGER NOT NULL)");
-    let notes is @Maybe<string> = [Maybe.none, Maybe.some(""), Maybe.some("limit"), Maybe.none, Maybe.none];
-    let deltas = [0, -9223372036854775808, 9223372036854775807, -9223372036854775809, 9223372036854775808];
+    let notes is @Maybe<string> = [Maybe.none, Maybe.some(""), Maybe.some("limit"), Maybe.some("<NULL>"), Maybe.none, Maybe.none];
+    let deltas = [0, -9223372036854775808, 9223372036854775807, 1, -9223372036854775809, 9223372036854775808];
     let outside = DbInteger(9223372036854775808);
     Stdout().writeln("general value: ", outside.integer());
-    for [0, 1, 2, 3, 4] -> index {
+    for [0, 1, 2, 3, 4, 5] -> index {
         try {
             let adjustment = Adjustment(note: notes[index], delta: deltas[index]);
             let sql = adjustment::Sql;
@@ -40,8 +40,11 @@ async main() is int {
     }
     let rows = await database.query("SELECT note, delta FROM adjustments ORDER BY rowid").all(10);
     for rows -> row {
-        let note = row.maybe("note").text() else "<NULL>";
-        Stdout().writeln("[" + note + "] " + row.int("delta").string());
+        let delta = row.int("delta").string();
+        match row.maybe("note").text() {
+            case Maybe.none { Stdout().writeln("absent: ", delta); }
+            case Maybe.some(note) { Stdout().writeln("text [", note, "]: ", delta); }
+        }
     }
     Stdout().writeln("rows: " + rows.size().string());
     0;

@@ -11,7 +11,7 @@ object StockArrival {
         confirm quantity > 0;
     }
 
-    cap Recorded {
+    cap ArrivalRow {
         item is DbText { DbText(sku); }
         units is DbInteger { DbInteger(quantity); }
     }
@@ -21,7 +21,7 @@ object ArrivalLog {
     has db is SqliteConnection;
     ArrivalLog(:db);
 
-    async record(arrival is StockArrival::Recorded) is void {
+    async record(arrival is StockArrival::ArrivalRow) is void {
         await db.execution("INSERT INTO arrivals VALUES (?, ?)", arrival::item, arrival::units);
     }
 
@@ -38,8 +38,8 @@ async main() is int {
     let log = ArrivalLog(db: db);
     let arrival = StockArrival(sku: "shelf-7", quantity: 3);
     Stdout().writeln("before=", (await log.count()).string());
-    let first = arrival::Recorded;
-    let second = arrival::Recorded;
+    let first = arrival::ArrivalRow;
+    let second = arrival::ArrivalRow;
     Stdout().writeln(first::item.string(), " ", second::units.int().string());
     Stdout().writeln("after reading=", (await log.count()).string());
     await log.record(second);

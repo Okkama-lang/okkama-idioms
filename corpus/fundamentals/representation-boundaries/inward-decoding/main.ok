@@ -1,8 +1,7 @@
 module representation_boundaries/example;
 
 import "db/sqlite" take SqliteMemory, SqliteConnection;
-import "db/value" take DbText;
-import "db/row" take Row;
+import "db/value" take DbText, DbValueKind;
 import "db/read" take RowValueFailure;
 import "io/stdout" take Stdout;
 
@@ -46,8 +45,12 @@ async main() is int {
                     }
                 }
             }
-        } catch RowValueFailure.located(_, _, _, _) {
-            Stdout().writeln("row type mismatch");
+        } catch RowValueFailure.located(column, expected, actual_kind, cause) {
+            if actual_kind == DbValueKind.text {
+                Stdout().writeln("row type mismatch: ", column, " expected ", expected, ", got text; cause: ", cause);
+            } else {
+                Stdout().writeln("unexpected database value kind");
+            }
         } catch AllocationFailure.nonpositive {
             Stdout().writeln("invalid allocation");
         };

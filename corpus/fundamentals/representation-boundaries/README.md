@@ -12,7 +12,7 @@ depends on its own context.
 | [EX-0177](repeated-writes/EX-0177.md) | When can two statements share a mapping without sharing their operation? |
 | [EX-0178](two-views/EX-0178.md) | When do a report and a database need different caps? |
 | [EX-0179](private-refactor/EX-0179.md) | Can a fixed consumer outlive its supplier's private layout? |
-| [EX-0180](null-and-range/EX-0180.md) | How do SQL NULL, empty or zero values, and integer limits stay distinct? |
+| [EX-0180](null-and-range/EX-0180.md) | How do SQL NULL, empty text, literal sentinel text, zero and integer limits stay distinct? |
 | [EX-0181](inward-decoding/EX-0181.md) | Where do external row values acquire controlled domain meaning? |
 | [EX-0182](unknown-target/EX-0182.md) | When is encoding properly owned by the consumer? |
 | [EX-0183](representation-not-effect/EX-0183.md) | How do representation access and writing remain distinct? |
