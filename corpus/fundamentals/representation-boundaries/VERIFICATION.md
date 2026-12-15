@@ -35,3 +35,36 @@ The empty-table observations and source review support the example's purity clai
 Catalogue validator: seven templates and 220 records; ten validation tests
 passed. No other releases, Linux, concurrency, production migration, or
 canonical gate were tested. This is not a replay of Renewal itself.
+
+## Independent review: EO-004-IR-01
+
+Reviewer: independent automated architecture reviewer EO-004-IR-01, not
+involved in drafting the proposal or implementing the examples. Reviewed
+proposal `c6f3152a591c6a56531383405208659b45c6973b` ([PR #50](https://github.com/Okkama-lang/okkama-idioms/pull/50))
+and candidate source `8783c9b7add7b5c10044dd1b389bcb9723b77d04`
+([PR #51](https://github.com/Okkama-lang/okkama-idioms/pull/51)). The following
+record summarizes its independent report. No blocking findings; this is
+not author acceptance.
+
+- EX-0176 and EX-0177: five typed values and unchanged INSERT semantics,
+  apostrophe round trip, two independently observed writes, one shared binding
+  contract. Moving five wrappers in a single write does not remove them.
+- EX-0178 and EX-0179: narrow distinct report and persistence views; one physical
+  consumer and unchanged SQLite values across different private layouts.
+- EX-0180 and EX-0181: register-specific SQLite bounds, NULL and empty kept
+  distinct; strict row decoding preserves typed failure rather than returning absence.
+- EX-0182 and EX-0183: dialect selection remains with the exporter; database
+  mutation follows the explicit recording operation, not cap acquisition.
+  The isolated rejection is not a test of general purity.
+
+The reviewer independently reproduced the full matrix above and validation
+(7 templates, 220 records, 10 unit tests). Four temporary changes, none committed,
+passed the compiler but disagreed with the source/JIT oracle: swap the code/name
+bindings only in the quote write, collapse a NULL note to empty, force a comma
+in the exporter, and write before the read-only observation.
+
+Implementer-side source checks also caught a wrong interval binding, swapped
+quote price/count, and decoding every row as absent. A compiling duplicate
+recording operation was rejected by the oracle's single-row read
+(`TooManyRows.exceeded`). These are focused controls, not a mutation suite
+or additional platform coverage.
