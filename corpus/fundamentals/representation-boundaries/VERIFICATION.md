@@ -68,3 +68,39 @@ quote price/count, and decoding every row as absent. A compiling duplicate
 recording operation was rejected by the oracle's single-row read
 (`TooManyRows.exceeded`). These are focused controls, not a mutation suite
 or additional platform coverage.
+
+## Review corrections: EO-004-IR-02
+
+The source and oracle revision is
+`05c4c6abe62d956cb6e96109e1b4bb17cf08c954`. The table above was reproduced in
+full on this revision using the same official 0.8.2 macOS arm64 kit and bundled
+stdlib: 11 source checks, 11 builds, 11 bytecode verifications, and 44 exact
+outputs across source/bytecode × JIT/interpreter. The EX-0183 legal control and
+exact `self` diagnostic passed; catalogue validation (7 templates, 220 records)
+and all 10 validation tests passed. No other toolchain or platform was tested.
+
+- EX-0176 and EX-0177: `Ledger` consumes `Plan::Stored` before and
+  `Plan::SqlPlan` after; callers select the cap in both variants. SQL,
+  ordering and written rows are unchanged. Six temporary substitutions
+  (passing the full `Plan` at each call site) were rejected as having no action
+  accepting `Plan`; the compiler reported the expected cap parameter.
+- EX-0180: the independent SQLite read distinguishes NULL, empty text and
+  literal `"<NULL>"`. The range checks and zero remain. Binding either
+  literal `"<NULL>"` or empty text instead of actual NULL failed the oracle
+  in all four routes.
+- EX-0181: the oracle checks column `seats`, expected type `int`,
+  `DbValueKind.text` and the exact nonempty rendered
+  `WrongDbValue.detailed(DbValueKind.integer, DbValueKind.text)` cause in
+  the pinned library. Dropping the cause or treating the decode error as
+  absence failed in all four routes.
+- EX-0183: the cap is now `StockArrival::ArrivalRow` in the runnable
+  and compiler-control fixtures. Early or duplicate recording still fails
+  in all four routes. Incorrect interval/quote bindings and a fixed export
+  delimiter also failed in all four routes. No temporary mutant was committed.
+
+EO-004-IR-02, an independent automated reviewer not involved in the
+correction, inspected the exact source commit above, confirmed EX-0178,
+EX-0179, EX-0182 and the proposal were unchanged, and independently
+reproduced the matrix, diagnostic control and catalogue tests. No blocking
+findings. EO-004-IR-01 remains tied to the earlier revision; neither review
+constitutes author acceptance or canonical classification.
