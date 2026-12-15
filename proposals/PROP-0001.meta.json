@@ -1,0 +1,8 @@
+{
+  "kind": "proposal",
+  "id": "PROP-0001",
+  "title": "OI-066: Cross Representation Boundaries Early",
+  "status": "proposed",
+  "revision": "1",
+  "references": ["OI-002", "OI-009", "OI-036", "OI-038", "OI-055"]
+}
