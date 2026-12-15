@@ -1,0 +1,16 @@
+module representation_boundaries/legal;
+
+import "db/value" take DbText;
+
+object Arrival {
+    has sku is string;
+    Arrival(:sku);
+
+    item() is DbText { DbText(sku); }
+
+    cap Recorded {
+        item is DbText { DbText(sku); }
+    }
+}
+
+main() is int { 0; }

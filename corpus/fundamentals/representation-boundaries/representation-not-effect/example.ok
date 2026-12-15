@@ -1,0 +1,49 @@
+module representation_boundaries/representation_not_effect;
+
+import "db/sqlite" take SqliteConnection, SqliteMemory;
+import "db/value" take DbText, DbInteger;
+import "io/stdout" take Stdout;
+
+object StockArrival {
+    has sku is string;
+    has quantity is int;
+    StockArrival(:sku, :quantity) {
+        confirm quantity > 0;
+    }
+
+    cap Recorded {
+        item is DbText { DbText(sku); }
+        units is DbInteger { DbInteger(quantity); }
+    }
+}
+
+object ArrivalLog {
+    has db is SqliteConnection;
+    ArrivalLog(:db);
+
+    async record(arrival is StockArrival::Recorded) is void {
+        await db.execution("INSERT INTO arrivals VALUES (?, ?)", arrival::item, arrival::units);
+    }
+
+    async count() is int {
+        let row = await db.query("SELECT COUNT(*) AS n FROM arrivals").one();
+        row.int("n");
+    }
+}
+
+async main() is int {
+    let db = await SqliteMemory().connection();
+    defer db.close();
+    await db.execution("CREATE TABLE arrivals (item TEXT NOT NULL, units INTEGER NOT NULL)");
+    let log = ArrivalLog(db: db);
+    let arrival = StockArrival(sku: "shelf-7", quantity: 3);
+    Stdout().writeln("before=", (await log.count()).string());
+    let first = arrival::Recorded;
+    let second = arrival::Recorded;
+    Stdout().writeln(first::item.string(), " ", second::units.int().string());
+    Stdout().writeln("after reading=", (await log.count()).string());
+    await log.record(second);
+    let row = await db.query("SELECT item, units FROM arrivals").one();
+    Stdout().writeln("after recording=", (await log.count()).string(), " ", row.text("item"), " ", row.int("units").string());
+    0;
+}

@@ -1,0 +1,4 @@
+fits four, not five
+absent
+row type mismatch
+invalid allocation

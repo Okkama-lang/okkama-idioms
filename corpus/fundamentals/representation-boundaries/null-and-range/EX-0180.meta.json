@@ -1,0 +1,18 @@
+{
+  "kind": "example",
+  "id": "EX-0180",
+  "title": "Nullable and Bounded SQL Values",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-003",
+    "OI-009",
+    "OI-029",
+    "OI-036",
+    "PROP-0001"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.8.2",
+  "rules": []
+}

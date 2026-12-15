@@ -1,0 +1,60 @@
+module representation_boundaries/plan;
+
+import "db/sqlite" take SqliteMemory, SqliteConnection;
+import "db/value" take DbInteger, DbText;
+import "io/stdout" take Stdout;
+
+object Plan {
+    has code is string;
+    has name is string;
+    has price is int;
+    has unit is string;
+    has count is int;
+    Plan(:code, :name, :price, :unit, :count) {
+        confirm code != "" && name != "" && price > 0 && count > 0;
+        confirm unit == "month" || unit == "year";
+    }
+    cap SqlPlan {
+        code is DbText { DbText(code); }
+        name is DbText { DbText(name); }
+        price is DbInteger { DbInteger(price); }
+        unit is DbText { DbText(unit); }
+        count is DbInteger { DbInteger(count); }
+    }
+}
+
+object Ledger {
+    has db is SqliteConnection;
+    Ledger(:db);
+    async add(plan is Plan) is void {
+        let stored = plan::SqlPlan;
+        await db.execution(
+            "INSERT INTO plans (code, name, price, interval_unit, interval_count) VALUES (?, ?, ?, ?, ?)",
+            stored::code, stored::name, stored::price, stored::unit, stored::count,
+        );
+    }
+
+    async record_quote(plan is Plan) is void {
+        let stored = plan::SqlPlan;
+        await db.execution(
+            "INSERT INTO quoted_plans (code, name, price, interval_unit, interval_count) VALUES (?, ?, ?, ?, ?)",
+            stored::code, stored::name, stored::price, stored::unit, stored::count,
+        );
+    }
+}
+
+async main() is int {
+    let db = await SqliteMemory().connection();
+    defer db.close();
+    await db.execution("CREATE TABLE plans (code TEXT PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL, interval_unit TEXT NOT NULL, interval_count INTEGER NOT NULL)");
+    await db.execution("CREATE TABLE quoted_plans (code TEXT PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL, interval_unit TEXT NOT NULL, interval_count INTEGER NOT NULL)");
+    let plan = Plan(code: "plus", name: "Plus O'Neil", price: 1099, unit: "month", count: 3);
+    let ledger = Ledger(db: db);
+    await ledger.add(plan);
+    await ledger.record_quote(plan);
+    let current = await db.query("SELECT code, name, price, interval_unit, interval_count FROM plans").one();
+    Stdout().writeln("current: ", current.text("code"), "|", current.text("name"), "|", current.int("price").string(), "|", current.text("interval_unit"), "|", current.int("interval_count").string());
+    let quoted = await db.query("SELECT code, name, price, interval_unit, interval_count FROM quoted_plans").one();
+    Stdout().writeln("quoted: ", quoted.text("code"), "|", quoted.text("name"), "|", quoted.int("price").string(), "|", quoted.text("interval_unit"), "|", quoted.int("interval_count").string());
+    0;
+}

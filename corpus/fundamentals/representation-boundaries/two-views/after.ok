@@ -1,0 +1,39 @@
+module course_views;
+
+
+import "db/sqlite" take SqliteMemory;
+import "db/value" take DbText, DbInteger;
+import "io/stdout" take Stdout;
+
+object Course {
+    has code is string;
+    has title is string;
+    has fee is int;
+    Course(:code, :title, :fee) {
+        confirm code != "" && title != "" && fee >= 0;
+    }
+
+    cap Listing {
+        code is string { code; }
+        title is string { title; }
+    }
+
+    cap FeeRow {
+        code is DbText { DbText(code); }
+        fee_cents is DbInteger { DbInteger(fee); }
+    }
+}
+
+async main() is int {
+    let course = Course(code: "RC-7", title: "Repair clinic", fee: 1250);
+    let db = await SqliteMemory().connection();
+    await db.execution("CREATE TABLE fees (code TEXT NOT NULL, cents INTEGER NOT NULL)");
+    let values = course::FeeRow;
+    await db.execution("INSERT INTO fees VALUES (?, ?)", values::code, values::fee_cents);
+    let row = await db.query("SELECT code, cents FROM fees").one();
+    let entry is Course::Listing = course::Listing;
+    Stdout().writeln(entry::code + ": " + entry::title);
+    Stdout().writeln("stored: ", row.text("code"), "; ", row.int("cents"));
+    db.close();
+    0;
+}

@@ -1,0 +1,7 @@
+general value: 9223372036854775808
+out of range
+out of range
+[<NULL>] 0
+[] -9223372036854775808
+[limit] 9223372036854775807
+rows: 3
