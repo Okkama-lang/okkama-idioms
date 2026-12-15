@@ -1,0 +1,4 @@
+fits four, not five
+absent
+row type mismatch: seats expected int, got text; cause: WrongDbValue.detailed(DbValueKind.integer, DbValueKind.text)
+invalid allocation

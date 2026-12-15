@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0176",
+  "title": "Typed Plan INSERT",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "PROP-0001",
+    "OI-009",
+    "OI-055"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.8.2",
+  "rules": []
+}

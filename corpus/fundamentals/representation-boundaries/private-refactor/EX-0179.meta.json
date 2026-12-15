@@ -1,0 +1,16 @@
+{
+  "kind": "example",
+  "id": "EX-0179",
+  "title": "Stable Bind Contract Across a Private Refactor",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "PROP-0001",
+    "OI-002",
+    "OI-009"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.8.2",
+  "rules": []
+}

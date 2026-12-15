@@ -1,0 +1,8 @@
+general value: 9223372036854775808
+out of range
+out of range
+absent: 0
+text []: -9223372036854775808
+text [limit]: 9223372036854775807
+text [<NULL>]: 1
+rows: 4

@@ -1,0 +1,4 @@
+before=0
+shelf-7 3
+after reading=0
+after recording=1 shelf-7 3

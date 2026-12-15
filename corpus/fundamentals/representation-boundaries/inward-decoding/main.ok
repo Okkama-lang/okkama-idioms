@@ -1,0 +1,59 @@
+module representation_boundaries/example;
+
+import "db/sqlite" take SqliteMemory, SqliteConnection;
+import "db/value" take DbText, DbValueKind;
+import "db/read" take RowValueFailure;
+import "io/stdout" take Stdout;
+
+enum AllocationFailure is Error = (nonpositive);
+
+object Allocation {
+    has seats is int;
+    Allocation(:seats) {
+        confirm seats > 0 else throw AllocationFailure.nonpositive;
+    }
+
+    accommodates(guests is int) is bool { guests <= seats; }
+}
+
+object Allocations {
+    has database is SqliteConnection;
+    Allocations(:database);
+
+    async load(reference is string) is Maybe<Allocation> {
+        let rows = await database.query("SELECT seats FROM allocations WHERE ref = ?", DbText(reference)).all(1);
+        if rows.size() == 0 { Maybe.none; }
+        else { Maybe.some(Allocation(seats: rows[0].int("seats"))); }
+    }
+}
+
+async main() is int {
+    let database = await SqliteMemory().connection();
+    defer database.close();
+    await database.execution("CREATE TABLE allocations (ref TEXT PRIMARY KEY, seats)");
+    await database.execution("INSERT INTO allocations VALUES ('valid', 4), ('bad_type', 'four'), ('bad_value', 0)");
+    let allocations = Allocations(database: database);
+    for ["valid", "missing", "bad_type", "bad_value"] -> reference {
+        try {
+            match await allocations.load(reference) {
+                case Maybe.none { Stdout().writeln("absent"); }
+                case Maybe.some(allocation) {
+                    if allocation.accommodates(4) && allocation.accommodates(5) == false {
+                        Stdout().writeln("fits four, not five");
+                    } else {
+                        Stdout().writeln("incorrect allocation");
+                    }
+                }
+            }
+        } catch RowValueFailure.located(column, expected, actual_kind, cause) {
+            if actual_kind == DbValueKind.text {
+                Stdout().writeln("row type mismatch: ", column, " expected ", expected, ", got text; cause: ", cause);
+            } else {
+                Stdout().writeln("unexpected database value kind");
+            }
+        } catch AllocationFailure.nonpositive {
+            Stdout().writeln("invalid allocation");
+        };
+    }
+    0;
+}

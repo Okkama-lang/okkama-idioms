@@ -1,0 +1,16 @@
+module representation_boundaries/reject_self;
+
+import "db/value" take DbText;
+
+object Arrival {
+    has sku is string;
+    Arrival(:sku);
+
+    item() is DbText { DbText(sku); }
+
+    cap ArrivalRow {
+        item is DbText { self.item(); }
+    }
+}
+
+main() is int { 0; }

@@ -1,0 +1,132 @@
+{
+  "cases": {
+    "EX-0176": [
+      "typed-insert",
+      [
+        [
+          "before",
+          [
+            "before.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0177": [
+      "repeated-writes",
+      [
+        [
+          "before",
+          [
+            "before.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0178": [
+      "two-views",
+      [
+        [
+          "views",
+          [
+            "after.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0179": [
+      "private-refactor",
+      [
+        [
+          "before",
+          [
+            "before.ok",
+            "consumer.ok"
+          ],
+          "expected.txt"
+        ],
+        [
+          "after",
+          [
+            "after.ok",
+            "consumer.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0180": [
+      "null-and-range",
+      [
+        [
+          "constraints",
+          [
+            "main.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0181": [
+      "inward-decoding",
+      [
+        [
+          "decode",
+          [
+            "main.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0182": [
+      "unknown-target",
+      [
+        [
+          "export",
+          [
+            "example.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ],
+    "EX-0183": [
+      "representation-not-effect",
+      [
+        [
+          "arrival",
+          [
+            "example.ok"
+          ],
+          "expected.txt"
+        ]
+      ]
+    ]
+  },
+  "rejections": {
+    "EX-0183": [
+      [
+        "compiler-rejections/legal.ok",
+        "compiler-rejections/reject-self.ok",
+        "12:26: semantic error: self is not available inside a cap field"
+      ]
+    ]
+  }
+}

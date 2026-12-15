@@ -1,0 +1,34 @@
+module representation_boundaries/unknown_target;
+
+import "io/stdout" take Stdout;
+
+object ExhibitionCard {
+    has artist is string;
+    has title is string;
+    ExhibitionCard(:artist, :title);
+
+    cap Report {
+        credit is string { artist; }
+        work is string { title; }
+    }
+}
+
+object DelimitedExport {
+    has delimiter is string;
+    DelimitedExport(:delimiter);
+
+    hidden quoted(value is string) is string {
+        "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    row(card is ExhibitionCard::Report) is string {
+        self.quoted(card::credit) + delimiter + self.quoted(card::work);
+    }
+}
+
+main() is int {
+    let card = ExhibitionCard(artist: "Ada; Bo", title: "The \"Bird\", 2026")::Report;
+    Stdout().writeln(DelimitedExport(delimiter: ",").row(card));
+    Stdout().writeln(DelimitedExport(delimiter: ";").row(card));
+    0;
+}

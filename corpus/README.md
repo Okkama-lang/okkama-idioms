@@ -17,3 +17,5 @@ The first proposed group is [OI-001: Behavioral Objects](fundamentals/behavioral
 [OI-061: Behavioral Testing](fundamentals/behavioral-testing/README.md) proposes ten candidate cases using native unit tests of public behavior. Its pinned development replay does not change the canonical gate.
 
 See [post-audit verification](POST-AUDIT.md) for the consolidated candidate replay and independent review evidence.
+
+[PROP-0001 / OI-066: Cross Representation Boundaries Early](fundamentals/representation-boundaries/README.md) proposes eight candidates on explicit conversion, ownership and typed caps. Its candidate replay does not change the canonical gate.

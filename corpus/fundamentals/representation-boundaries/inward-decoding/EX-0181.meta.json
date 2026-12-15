@@ -1,0 +1,18 @@
+{
+  "kind": "example",
+  "id": "EX-0181",
+  "title": "Decode Where the Row Gets Meaning",
+  "status": "proposed",
+  "revision": "1",
+  "references": [
+    "OI-002",
+    "OI-003",
+    "OI-029",
+    "OI-038",
+    "PROP-0001"
+  ],
+  "classification": "candidate",
+  "mode": "functional",
+  "language_version": "Okkama 0.8.2",
+  "rules": []
+}

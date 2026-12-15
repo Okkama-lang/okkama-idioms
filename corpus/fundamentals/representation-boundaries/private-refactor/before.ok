@@ -1,0 +1,19 @@
+module fee_contract;
+
+import "db/value" take DbText, DbInteger;
+
+object Fee {
+    has code is string;
+    has cents is int;
+
+    Fee(code is string, dollars is int, pennies is int) {
+        confirm code != "" && dollars >= 0 && pennies >= 0 && pennies < 100;
+        self.code = code;
+        self.cents = dollars * 100 + pennies;
+    }
+
+    cap Sql {
+        code is DbText { DbText(code); }
+        cents is DbInteger { DbInteger(cents); }
+    }
+}
