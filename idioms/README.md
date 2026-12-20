@@ -58,6 +58,10 @@
 
 - [OI-061 — Behavioral Testing](OI-061.md) · Accepted ([decision](../decisions/DEC-0018.md)).
 
+## Development examples
+
+- [Verifying statically keyed behavior](notes/static-key-verification.md): development-only supplement to OI-001 and OI-061; outside the stable corpus.
+
 ## Reserved, not pursued
 
 - OI-048 — Semantic Collections · [Decision not to develop as a standalone idiom](../decisions/OI-048-disposition.md). The historical identifier remains reserved.
