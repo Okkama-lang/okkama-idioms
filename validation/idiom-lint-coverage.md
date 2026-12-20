@@ -18,14 +18,14 @@ Baseline: Okkama develop `d5a96bc740f12b845025eb69da9998bfd0997fd7` and accepted
 | [OI-028](../idioms/OI-028.md) static vs runtime choice | review | Possible structural signal after typed case analysis; intent unknown | Reconstructing a static key vs legitimate runtime parse/allow-list | Who owns interpretation? Research only |
 | [OI-029](../idioms/OI-029.md) semantic absence | review | A union or sentinel does not establish contractual meaning | Missing record vs storage failure; legitimate numeric zero | Could a failed observation masquerade as absence? |
 | [OI-033](../idioms/OI-033.md) equality and identity | compiler + review; [equality boundary conformance][equality] | Operand/type comparability and ADT tag checks; identity scope is domain knowledge | Equal snapshot vs distinct resource with equal stock | Which logical resource scope establishes identity? |
-| [OI-036](../idioms/OI-036.md) semantic failure | compiler + review; [failure conformance][conformance] | Fail capabilities and typed propagation; origin of trust not statically known in general | Program-owned encoded fixture vs external config | Is this a recoverable failure or violated assumption? |
+| [OI-036](../idioms/OI-036.md) semantic failure | compiler + review; [typed throw and catch][throw-catch], [non-error throw rejection][throw-reject] | Fail capabilities and typed propagation; origin of trust not statically known in general | Program-owned encoded fixture vs external config | Is this a recoverable failure or violated assumption? |
 | [OI-038](../idioms/OI-038.md) failure boundaries | lint Warning + review; [hidden-error implementation][lint] and [diagnostic test][hidden] | Public action raises hidden error enum; THIR/registry | Externally uncatchable hidden type vs internal failure handled before boundary | What information survives translation? |
 | [OI-055](../idioms/OI-055.md) effect boundaries | review | Task/effect markers do not establish external atomicity | Retry with durable idempotency vs duplicated effect | What is observed after uncertain completion? |
 | [OI-060](../idioms/OI-060.md) redundant layers | lint candidate + review | One call, unchanged arguments, multiple targets; THIR/registry | Pure routing family vs protocol adapter or generated contract boundary | Is removing the layer observably costly? Sample false positives before escalation [#1635], [#1636] |
 | [OI-060](../idioms/OI-060.md) generated module access | convention until explicit compiler contract | Resolved module identity plus explicit generator visibility manifest | Alias bypass vs legal imports within a generated set | Investigate explicit visibility [#1637]; no special knowledge of Template2 |
 | [OI-061](../idioms/OI-061.md) testing conventions | convention + review; no automated claim | Keep expected results independent and verify through the public contract; a syntactic test does not establish this | Public output oracle vs assertions about generated names; an external effect may require a semantic fake | Do not prescribe production test hooks or treat coverage as proof |
 | [OI-061](../idioms/OI-061.md) behavioral testing | review | Test presence cannot prove a meaningful independent oracle | Two equal-shaped templates swapped; coverage does not detect wrong page | Would a behavioral mutation fail? |
-| [OI-064](../idioms/OI-064.md) semantic fakes | compiler + review; [typed-state and missing-member fake controls][fakes] | Role signature and fake syntax; substitutability remains semantic | Fake preserves absence vs conflates storage failure | Which independently specified contract does each backend satisfy? |
+| [OI-064](../idioms/OI-064.md) semantic fakes | compiler + review; [typed-state][fakes] and [missing-member][fake-missing] fake fixtures | Role signature and fake syntax; substitutability remains semantic | Fake preserves absence vs conflates storage failure | Which independently specified contract does each backend satisfy? |
 | [OI-065](../idioms/OI-065.md) semantic collaboration | review | Call graph reveals dependencies, not who should own a policy | Forwarding wrapper vs distinct orchestration; labels insufficient | Which decisions does each collaborator own? |
 
 ## First queue
@@ -57,7 +57,6 @@ Implementation queue: [parent #1632](https://github.com/Okkama-lang/okkama/issue
 [roles]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L04-objects-roles-caps-successors/roles.nominal-only
 [successor]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L04-objects-roles-caps-successors/caps.snapshot-after-successor
 [equality]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L02-values-and-operators/equality.boundary-values
-[conformance]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases
 [fakes]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L04-objects-roles-caps-successors/fakes.typed-state
 [#1629]: https://github.com/Okkama-lang/okkama/issues/1629
 [#1633]: https://github.com/Okkama-lang/okkama/issues/1633
@@ -65,3 +64,6 @@ Implementation queue: [parent #1632](https://github.com/Okkama-lang/okkama/issue
 [#1635]: https://github.com/Okkama-lang/okkama/issues/1635
 [#1636]: https://github.com/Okkama-lang/okkama/issues/1636
 [#1637]: https://github.com/Okkama-lang/okkama/issues/1637
+[fake-missing]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L04-objects-roles-caps-successors/fakes.missing-rejected
+[throw-catch]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L07-errors-cleanup-and-lifetimes/error-enum.throw-and-catch
+[throw-reject]: https://github.com/Okkama-lang/okkama/tree/d5a96bc740f12b845025eb69da9998bfd0997fd7/conformance/cases/L07-errors-cleanup-and-lifetimes/throw.reject-non-error-object
