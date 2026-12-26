@@ -186,3 +186,10 @@ dispatching even simulated attempts:
 python3 evals/pilot/runner.py run --packets "$PRIVATE_PACKETS" \
   --scales "$PRIVATE_SCALES" --limit 0 --budget 48 --out "$PRIVATE_PLAN"
 ```
+
+The minimal stdio MCP server `guide_mcp.py` exposes only `read_d08` (empty
+arguments). Its trusted launcher supplies the pinned binary and expected
+SHA-256, the parent-owned trace path and the opaque attempt ID. The
+authenticated provider tool inventory and process confinement must still be
+verified independently. Do not put this server or its trusted settings under
+the control of the reviewing model.
