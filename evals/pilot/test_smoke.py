@@ -42,9 +42,13 @@ class Smoke(unittest.TestCase):
                     "billing": "included_only", "supplemental_usd": "0",
                     "isolation": "guide_only_verified", "guide_commit": smoke.GUIDE_COMMIT,
                     "guide_sha256": "0"*64, "transport_sha256": smoke.file_hash(exe),
-                    "verified_at": smoke.stamp()}))
+                    "verified_at": smoke.stamp(), "run_directory": str(root.resolve())}))
                 token.chmod(0o600)
                 smoke.run_attempt(root, profile, exe, token, 10)
+            other = root / "other-series"
+            other.mkdir()
+            smoke.run_attempt(other, "sol", exe, token, 10)
+            self.assertEqual(smoke.report(other)["started"], 0)
             snapshot = smoke.report(root)
             self.assertEqual(snapshot["started"], 4)
             self.assertEqual(snapshot["successful"], 4)
@@ -53,6 +57,16 @@ class Smoke(unittest.TestCase):
             for profile in smoke.MODELS:
                 smoke.run_attempt(root, profile, exe, None, 10)
             self.assertEqual(smoke.report(root), snapshot)
+            record = root / "sol" / "state.json"
+            original = smoke.load(record)
+            missing_stream = {**original, "streams": {k: v for k, v in original["streams"].items() if k != "stdout"}}
+            smoke.save(record, smoke.encode(missing_stream))
+            with self.assertRaises(ValueError):
+                smoke.report(root)
+            smoke.save(record, smoke.encode({**original, "prompt_sha256": "wrong"}))
+            with self.assertRaises(ValueError):
+                smoke.report(root)
+            smoke.save(record, smoke.encode(original))
             (root / "sol" / "stdout").write_text("modified")
             with self.assertRaises(ValueError):
                 smoke.report(root)

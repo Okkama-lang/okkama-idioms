@@ -158,11 +158,13 @@ A separately certified transport may be supplied with `--transport` (absolute
 executable) and `--preflight` (directory of operator-controlled files).
 There is no bundled automatically trusted live launcher. Each
 `<profile>.json` is an owner-only, non-symlink file containing `profile`, the
-exact `model`, `effort: "high"`, `billing: "included_only"`,
+exact `model`, `effort: "high"`, the canonical absolute `run_directory`,
+`billing: "included_only"`,
 `supplemental_usd: "0"`, `isolation: "guide_only_verified"`, UTC ISO-8601
 `verified_at` (15-minute validity), `transport_sha256`, `guide_commit`, and
 `guide_sha256`. These assertions record evidence checked outside this program;
-the JSON does not prove provider billing or OS isolation. Never issue one on
+the JSON does not prove provider billing or OS isolation. Issue gates only for
+one series at a time. Never issue one on
 the basis of CLI authentication, a zero credit balance alone, or a read-only
 project directory.
 
