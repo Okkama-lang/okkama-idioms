@@ -28,7 +28,7 @@ acknowledgement is not silently retried. The simulator can inject an outage,
 timeout or invalid JSON on the next new attempt. These are fixture outcomes, not
 claims about provider behaviour. No unsuccessful outcome receives a score.
 `--limit` bounds new attempts per invocation; zero only materialises the plan.
-A changed input requires a separate run directory. The report command reads the
+The immutable `--budget` bounds all attempts in the run across resumes, including unknowns; changing it requires a separate directory. Changed packets also require a separate directory. The report command reads the
 manifest and persisted outcomes without taking new attempts.
 
 An optional local `--packets` JSON list must contain twelve entries, each

@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -45,7 +46,9 @@ def matrix(cases, cross=False):
             raise ValueError("Packets accept only brief and files")
         files = case["files"]
         if not isinstance(files, dict) or not files or any(
-            not isinstance(s, str) or not s.strip() for s in files.values()
+            not isinstance(name, str) or not re.fullmatch(
+                r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*", name)
+            or not isinstance(s, str) or not s.strip() for name, s in files.items()
         ):
             raise ValueError("files must map names to nonempty source strings")
     for offset, profile in enumerate(PROFILES):
@@ -73,7 +76,7 @@ def simulate(job, packet, fault):
 
 def parse(raw, packet):
     answer = json.loads(raw)
-    if set(answer) != {"score", "file", "line", "evidence"}:
+    if not isinstance(answer, dict) or set(answer) != {"score", "file", "line", "evidence"}:
         raise ValueError("Unexpected response shape")
     mark, line = answer["score"], answer["line"]
     if not (type(mark) is int and 0 <= mark <= 2 or mark in ("IE", "N/A")):
@@ -118,6 +121,17 @@ def report(root, plan):
             raw = (root / job / "raw.txt").read_text(encoding="utf-8")
             if digest(raw) != record["raw_sha256"]:
                 raise ValueError(f"Response digest mismatch: {job}")
+            packet = load(root / job / "packet.json")
+            if digest(packet) != plan["packet_digests"][job]:
+                raise ValueError(f"Packet digest mismatch: {job}")
+            try:
+                replay = parse(raw, packet)
+            except (ValueError, TypeError, KeyError):
+                if record["status"] != "invalid_output":
+                    raise ValueError(f"Persisted outcome mismatch: {job}")
+            else:
+                if record.get("result") != replay or record["status"] != "completed":
+                    raise ValueError(f"Persisted answer mismatch: {job}")
         records.append({"job": job, **record})
     routes = []
     for job, _ in read_jobs(root, plan):
@@ -147,6 +161,7 @@ def main():
     ap.add_argument("--packets", type=Path)
     ap.add_argument("--cross", action="store_true", help="Synthetic no-self cross-review")
     ap.add_argument("--limit", type=int, default=48, help="Maximum new attempts in this invocation")
+    ap.add_argument("--budget", type=int, help="Immutable run-wide attempt cap (default 48)")
     ap.add_argument("--inject", choices=["interrupt", "outage", "timeout", "invalid"])
     args = ap.parse_args()
     if not 0 <= args.limit <= 48:
@@ -170,13 +185,18 @@ def main():
         if args.cross and args.packets:
             ap.error("--cross is for synthetic authored fixtures only")
         jobs = dict(matrix(cases, cross=args.cross))
-        plan = {"format": 1, "mode": "offline", "profiles": list(PROFILES),
+        existing = load(manifest) if manifest.exists() else None
+        budget = args.budget if args.budget is not None else (existing["budget"] if existing else 48)
+        if not 0 <= budget <= 48:
+            ap.error("budget must be 0..48")
+        plan = {"format": 2, "budget": budget, "packet_digests": {k: digest(v) for k,v in jobs.items()}, "mode": "offline", "profiles": list(PROFILES),
                 "jobs": list(jobs), "cross": args.cross, "packets_sha256": digest(cases)}
         if manifest.exists() and load(manifest) != plan:
             ap.error("Run inputs changed. Choose a new directory.")
         if not manifest.exists():
             save(manifest, encode(plan))
-        left = args.limit
+        used = sum(r["status"] != "planned" for _, r in read_jobs(root, plan))
+        left = min(args.limit, max(0, budget - used))
         interrupted = False
         for job, record in read_jobs(root, plan):
             if not left:

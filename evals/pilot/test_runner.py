@@ -63,6 +63,12 @@ class Pilot(unittest.TestCase):
         self.command("report")
         self.assertEqual(path.read_bytes(), before)
 
+    def test_run_budget_survives_resume(self):
+        self.command("run", "--budget", "3", "--limit", "2")
+        self.assertEqual(self.command(), {"completed": 3, "planned": 45})
+        self.assertEqual(self.command(), {"completed": 3, "planned": 45})
+        self.command("run", "--budget", "4", status=2)
+
     def test_packet_boundary(self):
         self.command("run", "--limit", "1")
         packet = json.loads((self.out / "p1-v01" / "packet.json").read_text())
