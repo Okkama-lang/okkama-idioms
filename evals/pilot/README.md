@@ -135,3 +135,52 @@ directory already exists. Raw bytes are persisted before decoding and are
 retained even on malformed output. This command is not a live-run importer or
 a substitute for the attempt ledger. The Claude plan leaves tools disabled
 until a confined and traceable guide transport is verified.
+
+## Four-profile subscription smoke
+
+`smoke.py` accepts only the built-in greenhouse fixture. It never reads the
+corpus or author keys. It reserves a profile durably before launching the
+transport, runs sequentially, and does not retry any reserved profile, even an
+empty reservation after interruption. Keep one owner-private output directory
+for the entire series. A new directory means a different series, not a retry.
+Results include initial and requested model information, stdout/stderr hashes,
+the provider transcript's observed identity, usage (when disclosed), and the
+separately written guide events. No USD charge is inferred from transcript usage.
+
+```sh
+python3 evals/pilot/smoke.py run --out "$PRIVATE_RUN"
+python3 evals/pilot/smoke.py report --out "$PRIVATE_RUN"
+```
+
+Without a trusted preflight and transport, the first command records four
+skipped profiles and starts none. Report only replays persisted state.
+A separately certified transport may be supplied with `--transport` (absolute
+executable) and `--preflight` (directory of operator-controlled files).
+There is no bundled automatically trusted live launcher. Each
+`<profile>.json` is an owner-only, non-symlink file containing `profile`, the
+exact `model`, `effort: "high"`, `billing: "included_only"`,
+`supplemental_usd: "0"`, `isolation: "guide_only_verified"`, UTC ISO-8601
+`verified_at` (15-minute validity), `transport_sha256`, `guide_commit`, and
+`guide_sha256`. These assertions record evidence checked outside this program;
+the JSON does not prove provider billing or OS isolation. Never issue one on
+the basis of CLI authentication, a zero credit balance alone, or a read-only
+project directory.
+
+Trusted transport interface: arguments are profile, exact model, effort, and
+absolute parent-private route journal path. Input is one synthetic prompt on
+stdin; provider-native stdout/stderr are captured unmodified. The transport
+must keep the route destination out of the model's filesystem and bind the
+trusted logging gateway to this attempt; text printed by the model is not a
+guide event. The trusted process confines provider tools and owns authentication
+separately. A trace is accepted only from the journal and only with a successful
+logged pinned `okkama agents evaluate D-08`. Example transport in tests is
+synthetic, not a certification or proof of zero additional costs.
+
+Full 12×4 execution is deliberately unavailable. To create its offline-only
+48-slot plan after verifying the approved digest and scales, without
+dispatching even simulated attempts:
+
+```sh
+python3 evals/pilot/runner.py run --packets "$PRIVATE_PACKETS" \
+  --scales "$PRIVATE_SCALES" --limit 0 --budget 48 --out "$PRIVATE_PLAN"
+```
