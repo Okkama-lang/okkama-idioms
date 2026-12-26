@@ -49,6 +49,20 @@ class Pilot(unittest.TestCase):
         inputfile.write_text(json.dumps([{"brief": "changed", "files": {"main.ok":"// sample"}}]*12))
         self.command("run", "--packets", str(inputfile), status=2)
 
+    def test_cross_excludes_self_and_replays_simulated_routes(self):
+        self.assertEqual(self.command("run", "--cross"), {"completed": 36})
+        manifest = json.loads((self.out / "manifest.json").read_text())
+        for job in manifest["jobs"]:
+            reviewer, case = int(job[1]), int(job[-2:])
+            self.assertNotEqual(reviewer, (case - 1) % 4 + 1)
+        path = self.out / "routes.jsonl"
+        before = path.read_bytes()
+        events = [json.loads(line) for line in before.splitlines()]
+        self.assertEqual(len(events), 72)
+        self.assertTrue(all(e["simulated"] for e in events))
+        self.command("report")
+        self.assertEqual(path.read_bytes(), before)
+
     def test_packet_boundary(self):
         self.command("run", "--limit", "1")
         packet = json.loads((self.out / "p1-v01" / "packet.json").read_text())

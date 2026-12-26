@@ -42,5 +42,13 @@ outside the public repository.
 The earlier local Python prototype demonstrated live adapters and cross-review
 on fixtures. This slice borrows its atomic record/resume approach but does not
 publish the older experiment task, source fixtures, or executable adapters.
-Live execution, real cost limits, CLI observation instrumentation, author
-adjudication and automated blind cross-review are not implemented here.
+The separate synthetic no-self cross-review excludes one assigned fixture author
+per case (36 tasks):
+```sh
+python3 evals/pilot/runner.py run --cross --out /tmp/okkama-pilot-cross
+```
+Completed simulated routes emit two labelled events, `read_help` and
+`read_guide_section`, gathered into `routes.jsonl` by both run and report.
+These are not measured command invocations.
+Live execution, real cost limits, instrumentation of real CLI commands, author
+adjudication and real-model blind cross-review are not implemented here.

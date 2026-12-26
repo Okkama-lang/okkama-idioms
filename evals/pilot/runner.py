@@ -37,7 +37,7 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def matrix(cases):
+def matrix(cases, cross=False):
     if not isinstance(cases, list) or len(cases) != 12:
         raise ValueError("Provide exactly twelve packets")
     for case in cases:
@@ -51,6 +51,8 @@ def matrix(cases):
     for offset, profile in enumerate(PROFILES):
         for index in range(12):
             n = (index + offset * 3) % 12
+            if cross and profile == n % len(PROFILES) + 1:
+                continue  # Synthetic authorship; never included in packet text.
             yield f"p{profile}-v{n+1:02d}", cases[n]
 
 
@@ -96,6 +98,8 @@ def attempt(root, job, packet, fault):
     if fault in ("outage", "timeout"):
         save(state, encode({"status": fault}))
         return True
+    save(dest / "route.jsonl", encode({"event": "read_help", "simulated": True}) + "\n"
+         + encode({"event": "read_guide_section", "simulated": True}) + "\n")
     raw = simulate(job, packet, fault)
     save(dest / "raw.txt", raw)
     try:
@@ -115,6 +119,13 @@ def report(root, plan):
             if digest(raw) != record["raw_sha256"]:
                 raise ValueError(f"Response digest mismatch: {job}")
         records.append({"job": job, **record})
+    routes = []
+    for job, _ in read_jobs(root, plan):
+        trace = root / job / "route.jsonl"
+        if trace.exists():
+            routes.extend({"job": job, **json.loads(line)}
+                          for line in trace.read_text(encoding="utf-8").splitlines())
+    save(root / "routes.jsonl", "".join(encode(r) + "\n" for r in routes))
     totals = Counter(r["status"] for r in records)
     save(root / "evidence.jsonl", "".join(encode(r) + "\n" for r in records))
     from io import StringIO
@@ -134,6 +145,7 @@ def main():
     ap.add_argument("mode", choices=["run", "report"])
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--packets", type=Path)
+    ap.add_argument("--cross", action="store_true", help="Synthetic no-self cross-review")
     ap.add_argument("--limit", type=int, default=48, help="Maximum new attempts in this invocation")
     ap.add_argument("--inject", choices=["interrupt", "outage", "timeout", "invalid"])
     args = ap.parse_args()
@@ -146,7 +158,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manifest = root / "manifest.json"
         if args.mode == "report":
-            if args.inject or args.packets or not manifest.exists():
+            if args.inject or args.packets or args.cross or not manifest.exists():
                 ap.error("report requires only an existing run directory")
             print(encode(report(root, load(manifest))))
             return 0
@@ -155,9 +167,11 @@ def main():
              "files": {"main.ok": f"// Synthetic packet {i+1}\n"}}
             for i in range(12)
         ]
-        jobs = dict(matrix(cases))
+        if args.cross and args.packets:
+            ap.error("--cross is for synthetic authored fixtures only")
+        jobs = dict(matrix(cases, cross=args.cross))
         plan = {"format": 1, "mode": "offline", "profiles": list(PROFILES),
-                "jobs": list(jobs), "packets_sha256": digest(cases)}
+                "jobs": list(jobs), "cross": args.cross, "packets_sha256": digest(cases)}
         if manifest.exists() and load(manifest) != plan:
             ap.error("Run inputs changed. Choose a new directory.")
         if not manifest.exists():
