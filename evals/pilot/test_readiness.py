@@ -1,3 +1,4 @@
+import fcntl
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -84,3 +85,17 @@ class Adjudication(unittest.TestCase):
         self.assertIsNone(report["normative_accuracy"])
         with self.assertRaises(ValueError):
             adjudicate.compare(pilot.out, {**registry, "packets_sha256": "other"}, {})
+
+        with (pilot.out / ".lock").open("r") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaises(BlockingIOError):
+                adjudicate.compare(pilot.out, registry, {})
+        state = pilot.out / "p1-v01" / "state.json"
+        record = runner.load(state)
+        del record["raw_sha256"]
+        state.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, "digest state"):
+            adjudicate.compare(pilot.out, registry, {})
+        state.write_text(json.dumps({"status": "timeout", "result": record["result"]}))
+        with self.assertRaisesRegex(ValueError, "result state"):
+            adjudicate.compare(pilot.out, registry, {})

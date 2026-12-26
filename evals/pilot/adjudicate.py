@@ -1,5 +1,6 @@
 """Analyze persisted private rehearsal evidence without sending it to any provider."""
 import argparse
+import fcntl
 from collections import Counter
 from pathlib import Path
 
@@ -7,6 +8,12 @@ from runner import encode, load, read_jobs, report
 
 
 def compare(root, registry, reasons):
+    with (root / ".lock").open("r") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _compare_locked(root, registry, reasons)
+
+
+def _compare_locked(root, registry, reasons):
     plan = load(root / "manifest.json")
     if registry["packets_sha256"] != plan["packets_sha256"]:
         raise ValueError("Approval registry names a different corpus")

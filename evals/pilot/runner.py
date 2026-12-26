@@ -117,7 +117,12 @@ def attempt(root, job, packet, fault, maximum=2):
 def report(root, plan):
     records = []
     for job, record in read_jobs(root, plan):
-        if "raw_sha256" in record:
+        terminal_response = record["status"] in ("completed", "invalid_output")
+        if terminal_response != ("raw_sha256" in record):
+            raise ValueError(f"Unexpected response digest state: {job}")
+        if (record["status"] == "completed") != ("result" in record):
+            raise ValueError(f"Unexpected parsed result state: {job}")
+        if terminal_response:
             raw = (root / job / "raw.txt").read_text(encoding="utf-8")
             if digest(raw) != record["raw_sha256"]:
                 raise ValueError(f"Response digest mismatch: {job}")
