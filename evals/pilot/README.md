@@ -113,3 +113,17 @@ token counts are yet available for a budget estimate, and the Codex CLI does
 not advertise a per-invocation USD cap. Do not use the plan as a launch
 command until those controls have been verified and the author specifically
 authorizes the live run.
+
+Exercise the allowlisted navigation gateway independently of all providers:
+
+```sh
+python3 evals/pilot/guide.py --okkama /absolute/pinned/okkama \
+  --sha256 VERIFIED_BINARY_SHA256 --trace /absolute/private/guide.jsonl \
+  --job standalone-smoke -- evaluate D-08
+```
+
+This actually executes the pinned binary and logs the command selector, exit
+status, timeout and output digests. It accepts allowlisted guide routes, not
+arbitrary commands. A standalone smoke does not show that a model selected
+the route. Provider integration must keep this trace separate from synthetic
+navigation and stop unlogged alternate paths to the same guide.
