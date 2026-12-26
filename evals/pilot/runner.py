@@ -74,12 +74,12 @@ def simulate(job, packet, fault):
                    "line": 1, "evidence": "Synthetic fixture; not a review."})
 
 
-def parse(raw, packet):
+def parse(raw, packet, maximum=2):
     answer = json.loads(raw)
     if not isinstance(answer, dict) or set(answer) != {"score", "file", "line", "evidence"}:
         raise ValueError("Unexpected response shape")
     mark, line = answer["score"], answer["line"]
-    if not (type(mark) is int and 0 <= mark <= 2 or mark in ("IE", "N/A")):
+    if not (type(mark) is int and 0 <= mark <= maximum or mark in ("IE", "N/A")):
         raise ValueError("Invalid score")
     if not isinstance(answer["evidence"], str) or not answer["evidence"].strip():
         raise ValueError("Missing evidence")
@@ -89,7 +89,7 @@ def parse(raw, packet):
     return answer
 
 
-def attempt(root, job, packet, fault):
+def attempt(root, job, packet, fault, maximum=2):
     dest = root / job
     dest.mkdir(exist_ok=True)
     state = dest / "state.json"
@@ -106,7 +106,7 @@ def attempt(root, job, packet, fault):
     raw = simulate(job, packet, fault)
     save(dest / "raw.txt", raw)
     try:
-        result = parse(raw, packet)
+        result = parse(raw, packet, maximum)
         record = {"status": "completed", "result": result}
     except (ValueError, TypeError, KeyError):
         record = {"status": "invalid_output"}
@@ -125,7 +125,7 @@ def report(root, plan):
             if digest(packet) != plan["packet_digests"][job]:
                 raise ValueError(f"Packet digest mismatch: {job}")
             try:
-                replay = parse(raw, packet)
+                replay = parse(raw, packet, plan.get("maxima", {}).get(job, 2))
             except (ValueError, TypeError, KeyError):
                 if record["status"] != "invalid_output":
                     raise ValueError(f"Persisted outcome mismatch: {job}")
@@ -159,6 +159,7 @@ def main():
     ap.add_argument("mode", choices=["run", "report"])
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--packets", type=Path)
+    ap.add_argument("--scales", type=Path, help="Private JSON array of twelve maxima, each 2 or 10")
     ap.add_argument("--cross", action="store_true", help="Synthetic no-self cross-review")
     ap.add_argument("--limit", type=int, default=48, help="Maximum new attempts in this invocation")
     ap.add_argument("--budget", type=int, help="Immutable run-wide attempt cap (default 48)")
@@ -173,7 +174,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manifest = root / "manifest.json"
         if args.mode == "report":
-            if args.inject or args.packets or args.cross or not manifest.exists():
+            if args.inject or args.packets or args.scales or args.cross or not manifest.exists():
                 ap.error("report requires only an existing run directory")
             print(encode(report(root, load(manifest))))
             return 0
@@ -191,6 +192,12 @@ def main():
             ap.error("budget must be 0..48")
         plan = {"format": 2, "budget": budget, "packet_digests": {k: digest(v) for k,v in jobs.items()}, "mode": "offline", "profiles": list(PROFILES),
                 "jobs": list(jobs), "cross": args.cross, "packets_sha256": digest(cases)}
+        if args.scales:
+            scales = load(args.scales)
+            if (not isinstance(scales, list) or len(scales) != 12
+                    or any(type(v) is not int or v not in (2, 10) for v in scales)):
+                ap.error("--scales requires a JSON array of twelve values (2 or 10)")
+            plan["maxima"] = {job: scales[int(job[-2:]) - 1] for job in jobs}
         if manifest.exists() and load(manifest) != plan:
             ap.error("Run inputs changed. Choose a new directory.")
         if not manifest.exists():
@@ -203,7 +210,7 @@ def main():
                 break
             if record["status"] != "planned":
                 continue
-            interrupted = not attempt(root, job, jobs[job], args.inject)
+            interrupted = not attempt(root, job, jobs[job], args.inject, plan.get("maxima", {}).get(job, 2))
             args.inject = None
             left -= 1
             if interrupted:

@@ -52,3 +52,64 @@ Completed simulated routes emit two labelled events, `read_help` and
 These are not measured command invocations.
 Live execution, real cost limits, instrumentation of real CLI commands, author
 adjudication and real-model blind cross-review are not implemented here.
+
+## RC1 readiness (still offline)
+
+Rehearse the entire matrix and regenerate reports without model calls:
+
+```sh
+python3 evals/pilot/runner.py run --out /tmp/calibration-rehearsal
+python3 evals/pilot/runner.py report --out /tmp/calibration-rehearsal
+```
+
+For a private rehearsal, add `--packets PRIVATE_PACKETS --scales PRIVATE_SCALES`
+to **every** run or resume. The latter is a twelve-element JSON array; each item
+is 2 or 10, in packet order. These values affect score parsing, never packet
+content. Use a fresh private output directory if changing the corpus or scales.
+The output directory contains private source and raw responses when supplied
+with private inputs; do not put it in a repository. A process interruption after
+dispatch leaves the attempt unknown, and both unknown and failed attempts count
+against the immutable attempt cap. No automatic retries.
+
+Compare with a private author registry after the run, separately from provider
+inputs:
+
+```sh
+python3 evals/pilot/adjudicate.py --out PRIVATE_OUT --approvals PRIVATE_APPROVALS
+```
+
+The registry is bound to the entire corpus fingerprint and validated by packet
+digest. Unapproved packets, including those returned for revision, are excluded.
+N/A and insufficient evidence (`IE`) are separate from scores and execution
+failure. Numeric agreement is not agreement in reasoning. Optional
+`--reasons` takes a private JSON map from attempt ID to independently assigned
+`sound`, `unsound`, or `insufficient`. Unreviewed reasons remain unreviewed.
+Comparison with synthetic outputs never establishes normative accuracy.
+
+`providers.py` outputs a **non-executable readiness plan** and decodes raw
+provider transcript fixtures. It selects four explicit slugs, no fallbacks,
+and high effort; it does not contact a provider or prove entitlement. The
+caller's eventual execution boundary must record unmodified stdout and stderr,
+exit status, usage, and executed guide calls before parsing. Claude parser
+requires the observed assistant model to match; Codex emits execution and token
+usage events, and an explicitly requested model is not a serving-model
+attestation. A shell-looking string in a response is not evidence of an executed
+guide operation. The offline runner's navigation records remain marked simulated.
+
+```sh
+python3 evals/pilot/providers.py --claude /absolute/path/to/claude \
+  --codex /absolute/path/to/codex --workspace /absolute/new/workspace \
+  --claude-budget 0.10
+```
+
+The number in this planning example is illustrative, not a quote, consent, or
+guaranteed billed cap. This outputs 12 cases × 4 profiles, maximum sequential
+parallelism of one. A future live driver needs fresh per-attempt OS-level
+confinement where neither the provider shell nor its subprocesses can read
+siblings, private adjudication files, or unrelated user data; a fresh cwd and
+a no-resume flag are not enough. A signed-in account and a model in a local
+catalog are not evidence that a live request would accept it. No observed
+token counts are yet available for a budget estimate, and the Codex CLI does
+not advertise a per-invocation USD cap. Do not use the plan as a launch
+command until those controls have been verified and the author specifically
+authorizes the live run.
