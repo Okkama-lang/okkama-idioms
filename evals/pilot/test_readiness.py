@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import adjudicate
@@ -35,6 +37,17 @@ class ProviderContracts(unittest.TestCase):
         data = '\n'.join(map(json.dumps, [{"type": "item.completed",
             "item": {"type": "agent_message", "text": "{}"}}, {"type": "turn.completed"}]))
         self.assertEqual(providers.transcript("sol", data)["observed_models"], [])
+
+    def test_quarantines_invalid_fixture_and_does_not_overwrite(self):
+        with TemporaryDirectory() as root:
+            job = Path(root) / "trial"
+            raw = b"not valid JSON"
+            record = providers.ingest_fixture("opus", raw, job)
+            self.assertEqual(record["status"], "invalid_transcript")
+            self.assertEqual((job / "raw.jsonl").read_bytes(), raw)
+            with self.assertRaises(FileExistsError):
+                providers.ingest_fixture("opus", b"replacement", job)
+            self.assertEqual((job / "raw.jsonl").read_bytes(), raw)
 
     def test_score_contract(self):
         packet = {"files": {"main.ok": "x;"}}

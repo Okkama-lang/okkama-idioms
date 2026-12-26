@@ -127,3 +127,11 @@ status, timeout and output digests. It accepts allowlisted guide routes, not
 arbitrary commands. A standalone smoke does not show that a model selected
 the route. Provider integration must keep this trace separate from synthetic
 navigation and stop unlogged alternate paths to the same guide.
+
+To exercise the transcript boundary with an already captured **synthetic**
+fixture, use `python3 evals/pilot/providers.py ingest-fixture --profile opus
+--input FIXTURE_JSONL --out NEW_PRIVATE_JOB_DIR`. This fails if the job
+directory already exists. Raw bytes are persisted before decoding and are
+retained even on malformed output. This command is not a live-run importer or
+a substitute for the attempt ledger. The Claude plan leaves tools disabled
+until a confined and traceable guide transport is verified.

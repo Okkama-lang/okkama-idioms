@@ -3,7 +3,9 @@
 An external, independently verified confinement and billing boundary is a prerequisite
 for executing the plans. A directory change alone is not a confidentiality boundary.
 """
+import hashlib
 import json
+import os
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -29,7 +31,7 @@ def invocation(profile, executable, workspace, claude_budget=None):
         return [executable, "--print", "--model", model, "--effort", "high",
                 "--output-format", "stream-json", "--verbose", "--no-session-persistence",
                 "--safe-mode", "--strict-mcp-config", "--permission-prompts", "none",
-                "--tools", "Bash,Read", "--max-budget-usd", str(cap)]
+                "--tools", "", "--max-budget-usd", str(cap)]
     return [executable, "exec", "--model", model, "--effort", "high", "--ephemeral",
             "--ignore-user-config", "--ignore-rules", "--no-read-memories", "--no-subagents",
             "--web-search", "disabled", "--sandbox", "read-only", "--skip-git-repo-check",
@@ -67,8 +69,48 @@ def transcript(profile, text):
             "usage": usage, "provider_reported_cost_usd": cost}
 
 
+def ingest_fixture(profile, fixture, directory):
+    """Quarantine new fixture evidence before interpreting provider output."""
+    if profile not in MODELS:
+        raise ValueError("Unknown profile")
+    directory.mkdir(mode=0o700, exist_ok=False)
+    with (directory / "raw.jsonl").open("xb") as stream:
+        stream.write(fixture)
+        stream.flush()
+        os.fsync(stream.fileno())
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    record = {"fixture": True, "profile": profile, "raw_sha256": hashlib.sha256(fixture).hexdigest()}
+    try:
+        record.update(status="decoded", transcript=transcript(profile, fixture.decode("utf-8")))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        record["status"] = "invalid_transcript"
+    with (directory / "result.json").open("x", encoding="utf-8") as stream:
+        json.dump(record, stream, allow_nan=False)
+    return record
+
+
 def main():
     import argparse
+    import sys
+
+    if sys.argv[1:2] == ["ingest-fixture"]:
+        cli = argparse.ArgumentParser(description="Quarantine and decode a local fixture only")
+        cli.add_argument("mode")
+        cli.add_argument("--profile", choices=MODELS, required=True)
+        cli.add_argument("--input", type=Path, required=True)
+        cli.add_argument("--out", type=Path, required=True)
+        options = cli.parse_args()
+        os.umask(0o077)
+        try:
+            rec = ingest_fixture(options.profile, options.input.read_bytes(), options.out)
+        except (OSError, ValueError) as exc:
+            cli.error(str(exc))
+        print(json.dumps({k: rec[k] for k in ("status", "fixture", "raw_sha256")}))
+        return 0 if rec["status"] == "decoded" else 1
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--claude", required=True, help="Absolute executable path")
@@ -97,4 +139,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
